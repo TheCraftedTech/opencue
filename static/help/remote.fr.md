@@ -38,6 +38,8 @@ Quand vous le désactivez, les écouteurs sont refermés immédiatement.
 
 > **Pare-feu Windows :** à la première activation de l'accès distant, Windows peut demander si OpenCue peut communiquer sur le réseau. Autorisez-le pour votre réseau **privé** ; sinon les autres appareils ne peuvent pas se connecter.
 
+**Contrôleurs matériels :** avec l'interrupteur *Autoriser les contrôleurs matériels* (par défaut : désactivé), des appareils faits maison, par exemple un pupitre à faders, peuvent se connecter avec le même mot de passe et opérer et modifier le show via l'interface matérielle – sans l'interface web. Le désactiver les déconnecte aussitôt. La connexion d'un appareil est décrite dans le guide *API REST*, section 3.
+
 ---
 
 ## 3. Connecter un appareil

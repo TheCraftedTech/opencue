@@ -276,7 +276,7 @@ export function createTestSpot(sim, ctx) {
   function depthPass() {
     if (!exists || !cone.visible) return;
     const renderer = sim.renderer;
-    renderer.getDrawingBufferSize(bufferSize);
+    sim.drawSize(bufferSize);
     const scale = sim.quality.level >= 4 ? 1 : 0.5;
     const w = Math.max(1, Math.round(bufferSize.x * scale));
     const h = Math.max(1, Math.round(bufferSize.y * scale));

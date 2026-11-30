@@ -18,8 +18,11 @@ Cue.fixture_values[...]["values"].
 
 from __future__ import annotations
 
+import base64
+import binascii
+import hashlib
 import re
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 # Kanaele, deren rohes DMX-Byte die 3D-Simulation braucht (Slot des Farbrads nachschlagen); sie gehen als "wheels" im Live-Strom (fixtures_live) mit
 WHEEL_CHANNELS = ("Color1", "Color2", "Shutter1", "Shutter1Strobe")      # Shutter/Strobe: Bereiche nachschlagen (/api/fixture-types/<Typ>/shutter)
@@ -352,3 +355,218 @@ def abstract_from_dmx(fx, buf, grand_master: float) -> Dict[str, Any]:
     if wheels:
         out["wheels"] = wheels
     return out
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Aussehen des Lichts (REST-API: Feld "look") - dieselben Regeln wie look() in static/js/tile_beam.js, hier aus dem DMX-Stand:
+#   Farbe = RGB / CMY, mit dem Filter der Farbraeder multipliziert; Gobos = Bilder der gewaehlten festen Slots; Shutter = offen / zu / Strobe.
+# Die Typdaten (Raeder, Shutter, Gobo-Kanaele) kommen aus app/fixture_manager.py. Ihr erstes Einlesen liest die GDTF-Datei: load_look() deshalb NIE in der Ereignisschleife aufrufen.
+GOBO_MAX_BYTES = 100_000
+_OPEN_SLOT = re.compile(r"^(open|offen|white|weiss|wei(ss|\u00df))", re.IGNORECASE)
+_PNG = b"\x89PNG\r\n\x1a\n"
+_look_tables: Dict[str, tuple] = {}                  # Typ -> (die Typdaten, aus denen die Tabelle entstand; Tabelle)
+_gobo_images: Dict[str, bytes] = {}                  # Kennung -> Bilddatei (unveraendert aus der GDTF)
+
+
+def _is_open(slot) -> bool:
+    return not slot or bool(_OPEN_SLOT.match(str(slot.get("name") or "")))
+
+
+def _gobo_id(image: Any) -> Optional[str]:
+    """Kennung eines Slot-Bildes ("data:image/png;base64,..."): die ersten 16 Zeichen der SHA-1-Pruefsumme. None: kein PNG (SVG wird nicht ausgeliefert) oder zu gross."""
+    if not isinstance(image, str) or not image.startswith("data:image/png;base64,"):
+        return None
+    try:
+        data = base64.b64decode(image.split(",", 1)[1], validate=True)
+    except (binascii.Error, ValueError):
+        return None
+    if not data.startswith(_PNG) or len(data) > GOBO_MAX_BYTES:
+        return None
+    key = hashlib.sha1(data).hexdigest()[:16]
+    _gobo_images[key] = data
+    return key
+
+
+def look_ready(type_id: str) -> bool:
+    """Liegen die Typdaten im Speicher (look_table liest dann keine Datei)?"""
+    from app import fixture_manager
+    return fixture_manager.derived_ready(type_id)
+
+
+def load_look(type_id: str) -> Dict[str, Any]:
+    """Nachschlagetabelle eines Typs (kann die GDTF-Datei einlesen: in einem Thread aufrufen)."""
+    from app import fixture_manager
+    source = (fixture_manager.get_fixture_wheels(type_id), fixture_manager.get_fixture_shutter(type_id), fixture_manager.get_fixture_beamfx(type_id))
+    cached = _look_tables.get(type_id)
+    if cached is not None and all(a is b for a, b in zip(cached[0], source)):
+        return cached[1]
+    wheels, shutter, beamfx = source
+    for wheel in wheels or []:                            # alle Gobo- / Prismenbilder bekommen ihre Kennung (GET /gobos/{id}, auch fuer die Raeder-Liste)
+        if wheel.get("type") in ("gobo", "prism"):
+            for slot in wheel.get("slots") or []:
+                _gobo_id(slot.get("image"))
+    table: Dict[str, Any] = {"colors": [], "shutter": [], "gobos": []}
+    for wheel in wheels or []:
+        if wheel.get("type") == "color":
+            table["colors"].append((wheel.get("attribute_name"), wheel.get("slots") or []))
+    for attribute, ranges in (shutter or {}).items():
+        table["shutter"].append((attribute, ranges))
+    for attribute, channel in sorted((beamfx or {}).items()):                      # Rad 1 zuerst
+        if channel.get("role") != "select" or channel.get("type") != "gobo":
+            continue
+        wheel = next((w for w in wheels or [] if w.get("type") == channel.get("type") and w.get("name") == channel.get("wheel")), None)
+        wheel = wheel or next((w for w in wheels or [] if w.get("attribute_name") == attribute), None)
+        images = {}
+        for slot in (wheel or {}).get("slots") or []:
+            if not _is_open(slot) and slot.get("image"):
+                key = _gobo_id(slot["image"])
+                if key:
+                    images[slot.get("index")] = key
+        table["gobos"].append((attribute, channel.get("ranges") or [], images))
+    _look_tables[type_id] = (source, table)
+    return table
+
+
+def gobo_image(gobo_id: str) -> Optional[bytes]:
+    return _gobo_images.get(gobo_id)
+
+
+def _range_at(ranges, value):
+    return next((r for r in ranges or [] if r["from"] <= value <= r["to"]), None)
+
+
+def _color_slot(slots, value):
+    best, best_distance = None, 1e9
+    for slot in slots:
+        if slot["dmx_from"] <= value <= slot["dmx_to"]:
+            return slot
+        distance = min(abs(value - slot["dmx_from"]), abs(value - slot["dmx_to"]))
+        if distance < best_distance:
+            best, best_distance = slot, distance
+    return best if best_distance <= 2 else None
+
+
+def light_look(fx, values: Dict[str, Any], table: Dict[str, Any]) -> Dict[str, Any]:
+    """{"color": "#rrggbb", "gobos": [Kennungen], "shutter": "open" | "closed" | "strobe"} - unabhaengig von der Helligkeit. values = abstract_from_dmx(...) mit "wheels"."""
+    color = values.get("color")
+    if color:
+        rgb: List[int] = [int(color["r"]), int(color["g"]), int(color["b"])]
+    elif all(k in fx.values for k in ("Red", "Green", "Blue")):                    # ohne Dimmer-Kanal bei Master 0 / Blackout: die eingestellte Farbe
+        rgb = [int(fx.values[k]) for k in ("Red", "Green", "Blue")]
+    else:
+        rgb = [255, 255, 255]
+    raw = values.get("wheels") or {}
+    for attribute, slots in table["colors"]:
+        value = raw.get(attribute)
+        if value is None:
+            continue
+        slot = _color_slot(slots, value)
+        if slot is None or _is_open(slot) or not isinstance(slot.get("color"), (list, tuple)):
+            continue
+        rgb = [int(rgb[i] * slot["color"][i] / 255.0 + 0.5) for i in range(3)]
+    closed = strobe = False
+    for attribute, ranges in table["shutter"]:
+        value = raw.get(attribute)
+        if value is None:
+            continue
+        found = _range_at(ranges, value)
+        if found is None:
+            continue
+        if found.get("kind") == "closed":
+            closed = True
+        elif found.get("kind") != "open":
+            strobe = True
+    gobos: List[str] = []
+    for attribute, ranges, images in table["gobos"]:
+        value = raw.get(attribute)
+        if value is None:
+            continue
+        found = _range_at(ranges, value)
+        if found is None or found.get("kind") == "scroll":
+            continue
+        key = images.get(found.get("slot"))
+        if key:
+            gobos.append(key)
+    return {"color": "#%02x%02x%02x" % tuple(max(0, min(255, c)) for c in rgb), "gobos": gobos,
+            "shutter": "closed" if closed else "strobe" if strobe else "open"}
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Gobo- und Prismenraeder eines Scheinwerfers (REST-API GET /fixtures/{ref}/wheels) - dieselben Regeln wie _rebuildWheelFaders, _renderWheelStrip und _wheelChannel in static/js/app.js,
+# fuer den gepatchten Modus. Liest die Typdaten (app/fixture_manager.py): nicht in der Ereignisschleife aufrufen.
+MAX_WHEELS = 6
+MAX_SLOTS = 40
+MAX_ROTATIONS = 2
+_WHEEL_FALLBACK = {"gobo": re.compile(r"^(Gobo1|Gobo)$", re.IGNORECASE), "prism": re.compile(r"^(Prism1|Prism)$", re.IGNORECASE)}
+_SELECT_CHANNEL = re.compile(r"^(Gobo|Prism)(\d*)$")
+
+
+def _byte_value(value: Any) -> int:
+    try:
+        return max(0, min(255, int(value)))
+    except (TypeError, ValueError):
+        return 0
+
+
+def wheel_controls(fx, buf) -> List[Dict[str, Any]]:
+    """[{name, type: gobo | prism, select: {key, name, value}, rotation: [...], slots: [{name, from, to, value, image, facets}]}] - Gobo-Raeder zuerst, dann Prismen.
+    `key`: das abstrakte Attribut (gobo, gobo_spin, gobo2, gobo2_spin, prism), sonst "ch<Offset>"; value = aktueller DMX-Wert aus buf."""
+    from app import fixture_manager
+    offsets = fixture_channel_offsets(fx)
+    wheels = fixture_manager.get_fixture_wheels(fx.fixture_type) or []
+    beamfx = fixture_manager.get_fixture_beamfx(fx.fixture_type) or {}
+    known = beam_attr_by_channel(offsets)
+
+    def channel(name: str) -> Dict[str, Any]:
+        offset = offsets[name]
+        index = fx.start_channel - 1 + offset
+        return {"key": known.get(name) or f"ch{offset}", "name": name, "value": int(buf[index]) if 0 <= index < len(buf) else 0}
+
+    def rotation(wtype: str, wheel_name: str, select_name: str) -> List[Dict[str, Any]]:
+        names = [attr for attr, info in beamfx.items() if info.get("role") == "spin" and info.get("type") == wtype and info.get("wheel") == wheel_name and attr in offsets
+                 and (wheel_name or attr.startswith(select_name))]
+        spin_key = (known.get(select_name) or "") + "_spin"                  # gobo_spin / gobo2_spin gehoert zu diesem Kanal, auch ohne Angabe in der Datei
+        own = next((name for name, attr in known.items() if attr == spin_key), None)
+        if own is not None and own not in names and (own not in beamfx or not beamfx[own].get("wheel")):
+            names.append(own)
+        names.sort(key=lambda name: 0 if str(known.get(name, "")).endswith("_spin") else 1)          # der Kanal mit dem bekannten Namen zuerst (sonst Reihenfolge der Datei)
+        return [channel(name) for name in names[:MAX_ROTATIONS]]
+
+    found: Dict[str, List[Dict[str, Any]]] = {"gobo": [], "prism": []}
+    typed = [w for w in wheels if w.get("type") in found]
+    claimed: Dict[int, str] = {}
+    for number, wheel in enumerate(typed):                                 # zuerst die Raeder, deren Kanal die Datei nennt ...
+        if wheel.get("attribute_name") in offsets:
+            claimed[number] = wheel["attribute_name"]
+    for number, wheel in enumerate(typed):                                 # ... dann die Suche nach dem Namen (nie ein schon vergebener Kanal)
+        if number not in claimed:
+            pattern = _WHEEL_FALLBACK[wheel["type"]]
+            name = next((c for c in offsets if pattern.match(c) and c not in claimed.values()), None)
+            if name is not None:
+                claimed[number] = name
+    for number, wheel in enumerate(typed):
+        name = claimed.get(number)
+        if name is None:
+            continue                                                       # dieser Modus hat keinen Kanal fuer das Rad
+        prism = wheel["type"] == "prism"
+        slots = []
+        for slot in (wheel.get("slots") or [])[:MAX_SLOTS]:
+            slots.append({"name": str(slot.get("name") or ""), "from": _byte_value(slot.get("dmx_from")), "to": _byte_value(slot.get("dmx_to")), "value": _byte_value(slot.get("dmx_center")),
+                          "image": _gobo_id(slot.get("image")), "facets": int(slot.get("facets") or 0) if prism else 0})
+        found[wheel["type"]].append({"name": str(wheel.get("name") or name)[:32], "type": wheel["type"], "select": channel(name), "rotation": rotation(wheel["type"], wheel.get("name"), name), "slots": slots})
+    used = set(claimed.values())
+    for name in offsets:                                                   # Gobo- / Prismenkanaele ohne Rad (bei Prismen haeufig): die Bereiche der Datei als Muster
+        match = _SELECT_CHANNEL.match(name)
+        if match is None or name in used:
+            continue
+        wtype = match.group(1).lower()
+        info = beamfx.get(name) or {}
+        slots = []
+        for r in info.get("ranges") or []:
+            if r.get("kind") == "slot":
+                low, high = _byte_value(r.get("from")), _byte_value(r.get("to"))
+                slots.append({"name": str(r.get("name") or ""), "from": low, "to": high, "value": (low + high) // 2, "image": None, "facets": 0})
+        label = f"{match.group(1)} {match.group(2) or 1}"
+        found[wtype].append({"name": label, "type": wtype, "select": channel(name), "rotation": rotation(wtype, info.get("wheel") or "", name), "slots": slots[:MAX_SLOTS]})
+    return (found["gobo"] + found["prism"])[:MAX_WHEELS]
+

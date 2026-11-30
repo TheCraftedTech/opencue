@@ -4,6 +4,37 @@
 
 All notable changes to OpenCue, newest first. Each entry describes **what you get**, not how it was built. The date is the day the feature was finished. The version number lives in `app/version.py`; every release gets a `vMAJOR.MINOR.PATCH` tag. The format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## v2.4.0 – 2026-11-30
+
+OpenCue 2.4.0 fixes visible problems with the **Grand Master**, **moving heads in the 3D view** and **gobo wheels**, and opens the console for **self-built hardware**.
+
+**OpenCue hardware controller:** development of an OpenCue hardware controller has started. It is **not finished yet**. It might become publicly available at some point - but really only *might*; whether its code will be published is not decided either. This release contains the groundwork in the program.
+
+### Added
+
+- **Sign-in for hardware controllers** (*Settings → Remote control → Allow hardware controllers*, off by default): devices without a browser, for example a desk with faders, can sign in with the remote access password and operate and edit the show through the hardware interface (`/api/v1` and its WebSocket) - no API token needed. Allowed: operating, cue lists and cues, variables, effects, the command line; not: raw DMX, effect scripts, patch, showfiles, media, layouts, settings. Changing the password, switching remote access or this switch off disconnects them at once.
+- **Interface (API) for devices with their own screen:**
+  - effects name their category and the attributes they really set, so a position effect that uses only one axis leaves the other one operable;
+  - fixtures carry their place in the *Layout* view; fixture states carry the **look of the light** (colour including the colour wheel, selected gobo images, shutter);
+  - the **gobo and prism wheels** of a fixture with all slots and images (`GET /fixtures/{ref}/wheels`);
+  - **aiming**: auto focus, auto zoom and "set point in the 3D view", calculated by the 3D simulation of a connected device;
+  - the faders of all cue lists as a live event, the local time of the console and the defaults for new cues.
+- **About OpenCue** shows a *Powered by TheCraftedTech* card with links to the maker's website and GitHub (works offline).
+
+### Changed
+
+- **API:** the event `cuelists` now also fires when a cue's times, trigger or play mode change. Moving a cue list fader through the API no longer adds an entry to the command history.
+- **Guide** *REST API* describes the new functions (all six languages, also for the assistant).
+
+### Fixed
+
+- **No more flashes when moving the Grand Master or using Blackout.** Dimmed fixtures could light up for a moment - on the DMX line and in the 3D view - especially after dimmer effects and cue changes; they now stay dark. Brightness changed while the console was dark no longer shows the old value for a moment when you come back, and a running cue fade can no longer put an older value on the line for an instant.
+- **3D simulation: pan and tilt of moving heads** (for example the Eurolite TMH-S400) move the right parts again: pan turns the yoke, tilt the head, in both directions - and aiming at a point hits it. Broken since 2.2.0 for fixtures whose file links both channels to the base.
+- **3D simulation: no more black frames** when brightness or position changes, or when the display switches its resolution.
+- **Gobo wheels on the right channel.** With some fixture files (for example the Robe Robin Esprite) clicking a gobo of the static wheel wrote to a control channel (where reset functions live) instead of the gobo channel.
+- **Wheels on 16-bit channels:** the slot buttons and colours of such wheels use the right DMX values.
+- **Light design:** the GDTF logo is visible again.
+
 ## v2.3.0 – 2026-11-24
 
 OpenCue 2.3.0 brings the **MVR export** (your rig and your 3D stage to Vectorworks, Capture, Depence ...), the **3D simulation in its own window** that keeps the console smooth, a calm **editor mode** for the 3D stage and a sharper picture at rest.

@@ -48,7 +48,7 @@ from app import console_defaults
 from app.dmx_engine import DMX_UNIVERSE_SIZE, dmx_engine
 from app.fx_engine import fx_engine
 from app.dmx_resolve import (
-    apply_abstract_values, beam_attr_by_channel, beam_channels, byte_to_pct, current_abstract_values,
+    abstract_from_dmx, apply_abstract_values, beam_attr_by_channel, beam_channels, byte_to_pct, current_abstract_values,
     fixture_channel_offsets, pct_to_byte, preset_to_abstract, raw_offset,
 )
 from app.state_manager import Cue, CueList, state
@@ -1280,65 +1280,103 @@ def restore_dmx_universes(universes: Dict[int, Dict[int, int]]) -> None:
         )
 
 
-async def _rescale_dimmers(broadcast: Broadcast) -> None:
-    """Berechnet die Dimmer-Kanaele aus dem unskalierten Wert in Fixture.values mit dem Grand Master (bzw. Blackout) neu.
-    Pan/Tilt und Beam bleiben unberuehrt; Geraete OHNE Dimmer-Kanal (reine RGB-Geraete) dunkeln ueber ihre Farbe ab (nur bei Master 0 / Blackout)."""
+def _unscaled_dimmer(fx, current: int, effect: bool, previous: float) -> Optional[int]:
+    """Der Dimmer-Wert eines Geraets OHNE Master (0-255). previous = der Master, mit dem der jetzige Pufferwert `current` entstanden ist. Massgeblich ist, was wirklich ausgegeben wird
+    (der Puffer) - nicht ein frueher gemerkter Wert: nach Effekten oder Ueberblendungen ist der veraltet und ergaebe ein falsches, kurz helles Signal."""
+    stored = fx.values.get("Dimmer")
+    if previous <= 0:                                                       # es lief mit Master 0 / Blackout: der Puffer sagt nichts, es gilt der gemerkte Wert
+        return None if effect else stored                                   # ein Effekt schreibt seinen Wert selbst wieder
+    if stored is not None:
+        expected = int(round(stored * previous / 100.0))
+        if abs(expected - current) <= 1 and (expected > 0) == (current > 0):
+            return stored                                                   # passt zum Puffer: der genauere Wert (keine Rundungsfehler beim Hin- und Herschieben)
+    base = max(0, min(255, int(round(current * 100.0 / previous))))
+    if not effect:
+        fx.values["Dimmer"] = base                                          # fuer das Wiederherstellen nach Master 0 / Blackout
+    return base
+
+
+def _rescale_color(fx, offsets: Dict[str, int], buf: List[int], effect: bool, previous: float, master: float,
+                   batches: Dict[int, Dict[int, int]]) -> None:
+    """Geraete OHNE Dimmer-Kanal (nur Farbe) dunkeln nur bei Master 0 / Blackout ueber die Farbe ab - und nur beim Wechsel dorthin bzw. zurueck wird etwas geschrieben."""
+    if (previous > 0) == (master > 0):
+        return
+    if master <= 0:
+        color = abstract_from_dmx(fx, buf, previous).get("color")
+        if color is None:
+            return
+        if not effect:
+            fx.values.update({"Red": color["r"], "Green": color["g"], "Blue": color["b"]})
+    else:
+        if effect or not all(k in fx.values for k in ("Red", "Green", "Blue")):
+            return
+        color = {"r": fx.values["Red"], "g": fx.values["Green"], "b": fx.values["Blue"]}
+    apply_abstract_values(fx, {"color": color}, offsets, batches, pct_values=True, grand_master=master)
+
+
+async def _rescale_dimmers(broadcast: Broadcast, previous: float) -> None:
+    """Rechnet die Dimmer-Kanaele auf den jetzt gueltigen Grand Master (bzw. Blackout) um; previous = der wirksame Master davor.
+    Pan/Tilt, Farbe und Beam bleiben unberuehrt (Ausnahme: Geraete ohne Dimmer-Kanal, siehe _rescale_color)."""
     universe_batches: Dict[int, Dict[int, int]] = {}
-    affected_universes: Set[int] = set()
+    snapshots: Dict[int, List[int]] = {}
     for fx in state.fixtures.values():
-        raw = fx.values.get("Dimmer")
         offsets = fixture_channel_offsets(fx)
+        if fx.universe not in snapshots:
+            snapshots[fx.universe] = dmx_engine.get_universe_snapshot(fx.universe)
+        buf = snapshots[fx.universe]
+        effects = state.fx_assignments.get(fx.id) or {}
+        master = state.effective_master(fx.id)
         offset = offsets.get("Dimmer")
         if offset is None:
-            if all(k in fx.values for k in ("Red", "Green", "Blue")):
-                apply_abstract_values(fx, {"color": {"r": fx.values["Red"], "g": fx.values["Green"], "b": fx.values["Blue"]}}, offsets, universe_batches,
-                                      pct_values=True, grand_master=state.effective_master(fx.id))
-                affected_universes.add(fx.universe)
+            _rescale_color(fx, offsets, buf, "color" in effects, previous, master, universe_batches)
             continue
-        if raw is None:
+        index = fx.start_channel - 1 + offset
+        if not 0 <= index < len(buf):
             continue
-        universe_batches.setdefault(fx.universe, {})[fx.start_channel + offset] = max(
-            0, min(255, int(round(raw * state.effective_master(fx.id) / 100.0))),
-        )
-        affected_universes.add(fx.universe)
+        base = _unscaled_dimmer(fx, buf[index], "dimmer" in effects, previous)
+        if base is None:
+            continue
+        value = max(0, min(255, int(round(base * master / 100.0))))
+        if value != buf[index]:
+            universe_batches.setdefault(fx.universe, {})[index + 1] = value
 
     for universe, ch_map in universe_batches.items():
         dmx_engine.commit_batch(universe, ch_map)
-    for universe in affected_universes:
+    for universe in universe_batches:
         await broadcast("dmx_universe_changed", {
             "universe": universe, "values": dmx_engine.get_universe_snapshot(universe),
         })
 
 
-def _remember_unscaled_output() -> None:
-    """Vor dem Blackout: Helligkeit/Farbe jedes Geraets, die noch nicht in Fixture.values stehen (z. B. von einem Effekt geschrieben), aus dem DMX-Puffer
-    uebernehmen (mit herausgerechnetem Master) - sonst gaebe es nach dem Blackout nichts wiederherzustellen."""
-    master = state.effective_master("")
-    if master <= 0:
+# Vom Server gesetzt: liefert die seit dem letzten Senden geaenderten Live-Werte (fixtures_live) der Geraete dieser Universen.
+live_values_provider: Optional[Callable[[Set[int]], Dict[str, Any]]] = None
+
+
+async def _publish_live(broadcast: Broadcast) -> None:
+    """Nach Master 0 / Blackout: die Live-Werte VOR der Meldung 'Master wieder oben' senden. Waehrend des Dunkelseins kann sich ein Dimmer geaendert haben, ohne dass sich der
+    DMX-Puffer aendert - die Anzeige wuerde sonst kurz den alten, hellen Wert zeigen."""
+    if live_values_provider is None:
         return
-    for fx in state.fixtures.values():
-        offsets = fixture_channel_offsets(fx)
-        buf = dmx_engine.get_universe_snapshot(fx.universe)
-        base = fx.start_channel - 1
-        off = offsets.get("Dimmer")
-        if off is not None and "Dimmer" not in fx.values and 0 <= base + off < len(buf):
-            fx.values["Dimmer"] = max(0, min(255, int(round(buf[base + off] * 100.0 / master))))
-        elif off is None and not all(k in fx.values for k in ("Red", "Green", "Blue")):
-            for key, name in (("Red", "ColorAdd_R"), ("Green", "ColorAdd_G"), ("Blue", "ColorAdd_B")):
-                o = offsets.get(name)
-                if o is not None and 0 <= base + o < len(buf):
-                    fx.values[key] = buf[base + o]
+    values = live_values_provider({fx.universe for fx in state.fixtures.values()})
+    if values:
+        await broadcast("fixtures_live", {"values": values})
 
 
 async def set_blackout(enabled: Optional[bool], broadcast: Broadcast) -> bool:
     """Blackout: alle Helligkeiten auf 0 und wieder zurueck auf den Stand davor (enabled=None schaltet um). Die Werte bleiben unveraendert: waehrend
     des Blackouts lassen sich Helligkeiten weiter einstellen, sichtbar werden sie erst wieder nach 'Blackout Off'."""
     target = (not state.blackout) if enabled is None else bool(enabled)
-    if target and not state.blackout:
-        _remember_unscaled_output()                         # was nur im DMX-Puffer steht, bleibt fuer das Wiederherstellen erhalten
+    previous = state.effective_master("")
     state.blackout = target
-    await broadcast("blackout_changed", {"enabled": state.blackout})              # ZUERST melden (Knoepfe reagieren sofort) - das Neuberechnen aller Dimmer folgt
-    await _rescale_dimmers(broadcast)
+    fx_engine.sync_master()
+    if target:
+        await broadcast("blackout_changed", {"enabled": True})              # ZUERST melden (Knoepfe reagieren sofort) - das Neuberechnen aller Dimmer folgt
+        await _rescale_dimmers(broadcast, previous)
+    else:
+        await _rescale_dimmers(broadcast, previous)
+        if previous <= 0 < state.effective_master(""):
+            await _publish_live(broadcast)
+        await broadcast("blackout_changed", {"enabled": False})
     return state.blackout
 
 
@@ -1353,10 +1391,13 @@ async def _cmd_blackout(rest: List[str], broadcast: Broadcast) -> Dict[str, Any]
 
 
 async def set_grand_master(value: float, broadcast: Broadcast) -> None:
-    """Skaliert nur die Dimmer-Kanaele neu - aus dem unskalierten Dimmer-Wert
-    in Fixture.values. Farben, Pan/Tilt und Beam bleiben unberuehrt."""
+    """Skaliert nur die Dimmer-Kanaele neu (siehe _rescale_dimmers). Farben, Pan/Tilt und Beam bleiben unberuehrt."""
+    previous = state.effective_master("")
     state.grand_master = max(0.0, min(100.0, float(value)))
-    await _rescale_dimmers(broadcast)
+    fx_engine.sync_master()
+    await _rescale_dimmers(broadcast, previous)
+    if previous <= 0 < state.effective_master(""):
+        await _publish_live(broadcast)
     await broadcast("grand_master_changed", {"value": state.grand_master})
 
 

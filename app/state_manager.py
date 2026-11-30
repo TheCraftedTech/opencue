@@ -520,6 +520,7 @@ class StateManager:
         self.https_enabled: bool = False         # Netzwerk-Zugriff ueber https (eigener Schalter, unabhaengig von http)
         self.https_port: int = DEFAULT_HTTPS_PORT
         self.mdns_enabled: bool = True           # Netzwerk-Name opencue.local (mDNS) zusaetzlich zu den IP-Adressen (app/mdns.py); gilt, sobald der Netzwerk-Zugriff an ist
+        self.controller_enabled: bool = False    # Hardware-Controller (eigene Geraete ohne Browser) duerfen sich mit dem Fernzugriffs-Passwort anmelden; gilt nur mit Netzwerk-Zugriff + Passwort (app/remote.py, app/api_v1.py)
         # True waehrend ein Remote-Client seine eigene Panel-Liste bearbeitet:
         # unterdrueckt das Schreiben der Host-Konfiguration (siehe app/remote.py).
         self._panel_scope_active: bool = False
@@ -2471,6 +2472,12 @@ class StateManager:
         self.save_app_config()
         return True
 
+    def set_controller_enabled(self, enabled: Any) -> bool:
+        """"Hardware-Controller erlauben" ein/aus. Gilt sofort (beim Ausschalten widerruft der Server die Sitzungen der Controller)."""
+        self.controller_enabled = bool(enabled)
+        self.save_app_config()
+        return self.controller_enabled
+
     def set_mdns_enabled(self, enabled: Any) -> bool:
         """Netzwerk-Name (mDNS) ein/aus. Gilt sofort."""
         self.mdns_enabled = bool(enabled)
@@ -2582,7 +2589,7 @@ class StateManager:
             "artnet_enabled": False, "artnet_ip": DEFAULT_ARTNET_IP, "artnet_bind_ip": DEFAULT_ARTNET_BIND_IP, "sacn_enabled": False, "default_universe": MIN_UNIVERSE,
             "enttec_enabled": False, "enttec_port": "", "enttec_universe": MIN_UNIVERSE,
             "theme": default_theme(), "panel_defaults": dict(DEFAULT_PANEL_DEFAULTS),
-            "remote": {"enabled": False, "port": DEFAULT_SERVER_PORT, "https_enabled": False, "https_port": DEFAULT_HTTPS_PORT, "mdns_enabled": True},
+            "remote": {"enabled": False, "port": DEFAULT_SERVER_PORT, "https_enabled": False, "https_port": DEFAULT_HTTPS_PORT, "mdns_enabled": True, "controller_enabled": False},
             "backup": dict(_backups.DEFAULTS),
         }
 
@@ -2859,6 +2866,7 @@ class StateManager:
             self.http_enabled = old
             self.https_enabled = old and bool(data.get("https_enabled", False))
         self.mdns_enabled = bool(data.get("mdns_enabled", True))
+        self.controller_enabled = bool(data.get("controller_enabled", False))
         password = data.get("remote_password", self.remote_password)
         self.remote_password = password if isinstance(password, str) else ""             # das gespeicherte Passwort bleibt, wie es ist (auch ein fruehere Voreinstellung wird nicht angetastet)
         if not self.remote_password and (self.http_enabled or self.https_enabled):       # Netzwerk-Zugriff ohne jedes Passwort gibt es nicht: er bleibt aus, bis eins gesetzt ist
@@ -3135,6 +3143,7 @@ class StateManager:
             "https_enabled": self.https_enabled,
             "https_port": self.https_port,
             "mdns_enabled": self.mdns_enabled,
+            "controller_enabled": self.controller_enabled,
             "theme_schema": THEME_SCHEMA,
             "theme": self.theme_payload(),
             "panel_defaults": dict(self.panel_defaults),

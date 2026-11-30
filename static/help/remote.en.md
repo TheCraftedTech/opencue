@@ -38,6 +38,8 @@ When you switch it off again, the listeners are closed again, immediately.
 
 > **Windows firewall:** when remote access is switched on for the first time, Windows may ask whether OpenCue may communicate on the network. Allow it for your **private** network; otherwise other devices cannot connect.
 
+**Hardware controllers:** with the switch *Allow hardware controllers* (default: off) self-built devices, for example a desk with faders, may sign in with the same password and operate and edit the show through the hardware interface – without the web interface. Switching it off disconnects them at once. How a device signs in is described in the guide *REST API*, section 3.
+
 ---
 
 ## 3. Connecting a device

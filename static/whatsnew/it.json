@@ -1,6 +1,38 @@
 {
  "releases": [
   {
+   "version": "2.4.0",
+   "date": "2026-11-30",
+   "title": "Master e 3D corretti, interfaccia per il vostro hardware",
+   "items": [
+    {
+     "icon": "bulb",
+     "title": "Master senza lampi",
+     "text": "Muovendo il Grand Master o usando il blackout gli apparecchi spenti non si accendono più per un attimo – né sulla linea DMX né nella vista 3D."
+    },
+    {
+     "icon": "stage",
+     "title": "3D: teste mobili e immagine",
+     "text": "Il pan muove di nuovo la forcella e il tilt la testa (es. TMH-S400), e cambiando intensità o posizione non appare più un fotogramma nero."
+    },
+    {
+     "icon": "wheel",
+     "title": "Ruote gobo sul canale giusto",
+     "text": "Con alcuni file un pulsante gobo scriveva sul canale di controllo. Le ruote su canali a 16 bit impostano ora i valori corretti."
+    },
+    {
+     "icon": "gear",
+     "title": "Per il vostro hardware",
+     "text": "Le console autocostruite possono accedere con la password dell'accesso remoto (disattivato di serie) e ricevono effetti, layout, gobo e puntamento tramite l'interfaccia."
+    },
+    {
+     "icon": "info",
+     "title": "Controller hardware OpenCue",
+     "text": "Lo sviluppo è iniziato, non è ancora finito. Forse un giorno sarà pubblico – davvero solo forse, e anche la pubblicazione del codice è da decidere."
+    }
+   ]
+  },
+  {
    "version": "2.3.0",
    "date": "2026-11-24",
    "title": "Esportazione MVR e 3D in una finestra propria",

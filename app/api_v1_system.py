@@ -23,6 +23,7 @@ from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import Field
 
 from app import paths as _paths
+from app import remote
 from app.api_v1 import ApiError, _fixture_dict, _group_of, _message, _resolve_fixture, _route, _srv, _timecode_dict
 from app.api_v1_manage import Strict, _clean_values, _resolve_variable, _targets
 
@@ -637,7 +638,8 @@ async def delete_media(media_id: str) -> Dict[str, Any]:
 
 @_route("/system", "read.status", "Program, outputs and network settings")
 async def get_system() -> Dict[str, Any]:
-    """Version, language, the DMX outputs (Art-Net, sACN, USB-DMX) with their addresses, the default universe, remote access and the data folder."""
+    """Version, language, the DMX outputs (Art-Net, sACN, USB-DMX) with their addresses, the default universe, remote access, the data folder and the defaults for new cues
+    (Settings -> Defaults: `cue_play_mode`, `cue_trigger`)."""
     from app.version import APP_NAME, APP_VERSION
     srv = _srv()
     st = srv.state
@@ -646,7 +648,8 @@ async def get_system() -> Dict[str, Any]:
                         "enttec": {"enabled": st.enttec_enabled, "port": st.enttec_port, "universe": st.enttec_universe}},
             "universes": sorted(set(srv.dmx_engine.universe_numbers()) | {fx.universe for fx in st.fixtures.values()}),
             "remote": {"enabled": bool(st.remote_enabled), "clients": len(srv._remote_client_infos())}, "data_folder": str(_paths.get_data_root()),
-            "blackout": bool(st.blackout), "grand_master": st.grand_master}
+            "blackout": bool(st.blackout), "grand_master": st.grand_master,
+            "defaults": {"cue_play_mode": st.console_defaults.get("cue_play_mode"), "cue_trigger": st.console_defaults.get("cue_trigger")}}
 
 
 @_route("/layouts", "read.show", "Saved layouts of the console")
@@ -656,12 +659,21 @@ async def list_layouts() -> Dict[str, Any]:
 
 
 # ------------------------------------------------------------------------------------------------------------------ Ereignisse (Server-Sent Events)
+_CUE_SIGNATURE = ("number", "name", "fade", "delay", "trigger", "timecode_ms", "audio_source", "audio_value", "midi_type", "midi_number", "midi_channel", "midi_value", "clock_time",
+                  "play_mode", "fade_color", "delay_color", "fade_pos", "delay_pos", "fade_beam", "delay_beam", "fade_zoom", "delay_zoom", "fx_fade_in", "fx_fade_out", "mib")
+
+
+def _cue_signature(cue) -> tuple:
+    """Was an einem Cue das Ereignis `cuelists` ausloest: Nummer, Name, Zeiten (auch die Gruppenzeiten), Ausloeser und Abspielart."""
+    return tuple(getattr(cue, key) for key in _CUE_SIGNATURE) + (tuple(cue.clock_days),)
+
+
 class EventHub:
     """Verteilt Zustandsaenderungen der Show an alle offenen Ereignis-Stroeme. Eine Hintergrundaufgabe vergleicht ~10x pro Sekunde kleine Fingerabdruecke des
     Zustands (aktive Cues, Blackout, Master, Timecode, Auswahl, Effekte, ...) und laeuft nur, solange ein Strom offen ist. Befehle kommen ueber einen Abgriff am Ereignisbus."""
 
     INTERVAL = 0.1
-    DEFAULT = ("cue", "cuelists", "blackout", "master", "timecode", "selection", "effects", "fixtures", "variables", "show", "command", "audio")
+    DEFAULT = ("cue", "cuelists", "cuelist_fader", "blackout", "master", "timecode", "selection", "effects", "fixtures", "variables", "show", "command", "audio")
     ALL = DEFAULT + ("beat", "hit", "notebook")  # beat / hit (jeder Schlag) nur auf ausdrueckliche Anfrage: mehrere Meldungen pro Sekunde; notebook (Chat und Notizen) nur mit der Berechtigung read.notes
     LIVE = ("command", "beat", "hit", "notebook")  # kommen als Ereignis, nicht aus dem Zustandsvergleich
 
@@ -686,12 +698,13 @@ class EventHub:
             active[cl.id] = (cl.name, cue.number if cue else None, cue.name if cue else None)
         return {
             "cue": active,
-            "cuelists": [(cl.id, cl.name, len(cl.cues), tuple((c.number, c.name) for c in cl.cues)) for cl in st.cuelists.values()] + [st.active_cuelist_id],
+            "cuelists": [(cl.id, cl.name, len(cl.cues), tuple(_cue_signature(c) for c in cl.cues)) for cl in st.cuelists.values()] + [st.active_cuelist_id],
+            "cuelist_fader": tuple((cl.id, cl.name, round(float(st.cuelist_master(cl.id)), 2)) for cl in st.cuelists.values()),       # Fader der Cue-Listen (auch ohne eigenen Eintrag: Startwert)
             "blackout": bool(st.blackout), "master": round(float(st.grand_master), 2),
             "timecode": (bool(tc["running"]), tc["direction"], tc["rate"]),
             "selection": tuple(st.selected_fixture_ids),
             "effects": (tuple(sorted((fid, c, a.get("fx_id")) for fid, cats in st.fx_assignments.items() for c, a in cats.items())), tuple(sorted(st.fx_effects))),
-            "fixtures": tuple((fx.id, fx.name, fx.universe, fx.start_channel) for fx in st.fixtures.values()) + (tuple((g, tuple(m)) for g, m in st.groups.items()),),
+            "fixtures": tuple((fx.id, fx.name, fx.universe, fx.start_channel, fx.layout_x, fx.layout_y) for fx in st.fixtures.values()) + (tuple((g, tuple(m)) for g, m in st.groups.items()),),
             "variables": tuple((p.id, p.name, json.dumps(p.values, sort_keys=True)) for p in st.presets.values()),
             "show": (st.showfile_name, bool(st.is_dirty), st.showfile_path),
             "audio": self._audio_signature(),
@@ -712,6 +725,8 @@ class EventHub:
                                  for cl in st.cuelists.values()]}
         if kind == "cuelists":
             return {"cuelists": [{"id": cl.id, "name": cl.name, "cue_count": len(cl.cues)} for cl in st.cuelists.values()], "active_cuelist": st.active_cuelist_id}
+        if kind == "cuelist_fader":
+            return {"cuelists": [{"id": cl.id, "name": cl.name, "value": float(st.cuelist_master(cl.id))} for cl in st.cuelists.values()]}
         if kind == "blackout":
             return {"enabled": bool(st.blackout)}
         if kind == "master":
@@ -815,7 +830,7 @@ def _sse(item: Dict[str, Any]) -> str:
 
 @_route("/events", "read.status", "Live events (Server-Sent Events stream)", query_token=True)
 async def stream_events(request: Request, events: Optional[str] = None, access_token: Optional[str] = None) -> StreamingResponse:
-    """A stream that stays open and reports changes as they happen: `cue` (active cue of a list changed), `cuelists`, `blackout`, `master`, `timecode`, `selection`, `effects`, `fixtures`,
+    """A stream that stays open and reports changes as they happen: `cue` (active cue of a list changed), `cuelists`, `cuelist_fader` (the faders of the cue lists, percent), `blackout`, `master`, `timecode`, `selection`, `effects`, `fixtures`,
     `variables`, `show`, `command` (a console command ran) and `audio` (source opened / closed, tempo, signal present); on request only (`?events=beat,hit`): `beat` (every beat) and `hit` (every bass drum / snare / hi-hat hit); `notebook` (a chat message or a note changed: `op` = created | renamed | deleted | message | message_deleted | note, needs the permission `read.notes`). The first messages (`event: hello`, then one event per kind) carry the current state.
     `?events=cue,blackout` limits the stream to those kinds. Browsers' EventSource cannot send headers: use `?access_token=<token>` there (the token then appears in URLs - prefer fetch with the header)."""
     wanted = {e.strip() for e in (events or "").split(",") if e.strip()} or set(hub.DEFAULT)
@@ -828,6 +843,8 @@ async def stream_events(request: Request, events: Optional[str] = None, access_t
         raise ApiError(403, "forbidden", "This token does not have the permission 'read.notes' (needed for the 'notebook' event).")
     key = hub.subscribe()
     queue = hub.queues[key]
+    by_session = str((getattr(request.state, "api_token", None) or {}).get("id", "")).startswith("session:")      # Hardware-Controller (Passwort): der Strom endet beim Widerruf
+    revoked_at = remote.revocations
 
     async def generate() -> AsyncIterator[str]:
         try:
@@ -842,7 +859,7 @@ async def stream_events(request: Request, events: Optional[str] = None, access_t
                     item = await asyncio.wait_for(queue.get(), timeout=1.0)
                 except asyncio.TimeoutError:
                     item = None
-                if await request.is_disconnected():
+                if await request.is_disconnected() or (by_session and remote.revocations != revoked_at):
                     break
                 if item is not None:
                     if item["event"] in wanted:

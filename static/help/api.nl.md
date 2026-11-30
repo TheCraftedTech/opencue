@@ -104,6 +104,18 @@ Alleen een **hash** van het token wordt op schijf opgeslagen, nooit het token ze
 
 **Voorinstellingen** in het venster: *Alleen lezen* (de vier leesrechten), *Bedienen* (lezen plus cuelijsten, tijdcode, blackout/master, audio, programmer, chats en notities en de knoppen / faders / schakelaars van de console – geen opdrachten, geen DMX direct), *Show bewerken* (Bedienen plus cuelijsten en cues, variabelen, effecten), *Volledige toegang* en *Standaard*.
 
+### Hardwarecontrollers: aanmelden met het wachtwoord
+
+Een zelfgebouwd apparaat zonder browser (bijvoorbeeld een paneel met faders en eigen firmware) kan zich met het **wachtwoord van de toegang op afstand** aanmelden in plaats van met een token. Voorwaarden: **toegang op afstand** aan, een wachtwoord ingesteld en onder *Instellingen → Afstandsbediening* de schakelaar **Hardwarecontrollers toestaan** aan (standaard: uit). Een API-token en de schakelaar *REST-API aan* zijn niet nodig.
+
+1. `GET /remote/ping` → `{"ok": true, "enabled": true, "controller": true}` (`controller: false` = niet toegestaan).
+2. `POST /auth/login` met `{"password": "…", "client": "controller"}` → `200 {"ok": true}` en de cookie `oc_session` (12 uur geldig). Schakelaar uit: `403 {"ok": false, "reason": "controller_disabled"}`; vijf foute wachtwoorden blokkeren 60 s (`429`).
+3. HTTP-aanroepen onder `/api/v1` en de WebSocket `/api/v1/ws` met de kop `Cookie: oc_session=…` en **zonder** `Origin`-kop (met `Origin` telt de cookie niet). De WebSocket antwoordt meteen met `hello`, een bericht `auth` is niet nodig.
+
+**Rechten:** *Bedienen* plus *Cue-lijsten en cues*, *Variabelen*, *Effecten* en *Commando's*. Niet: ruwe DMX, effectscripts, patch, shows, media, lay-outs, DMX-uitgangen en taal. Let op: met *Commando's* kan een apparaat ook dingen uitlokken die de opdrachtregel kan – geef het wachtwoord alleen aan apparaten die je vertrouwt.
+
+**Einde van de aanmelding:** wordt het wachtwoord gewijzigd, dan eindigt de verbinding met code `4401`; gaat de toegang op afstand of de schakelaar uit, met `4403`. Verloopt de sessie na 12 uur, dan blijft een open verbinding bestaan; bij de volgende verbinding komt `401` en meldt het apparaat zich opnieuw aan. De cookie opent noch de webinterface noch andere adressen.
+
 ---
 
 ## 4. Regels voor alle verzoeken
@@ -163,18 +175,19 @@ Alle paden beginnen met `/api/v1`. Het recht in de rechterkolom is wat het token
 | GET | `/` | Index: versie, links, wat dit token mag | Status |
 | GET | `/status` | Totale status: show, blackout, master, tijdcode, selectie, actieve cuelijst, DMX-uitgangen, aantallen | Status |
 | GET | `/blackout` · `/master` · `/timecode` · `/selection` | Eén deel van de status | Status |
-| GET | `/system` | Versie, taal, DMX-uitgangen (Art-Net, sACN, USB), universa, toegang op afstand, gegevensmap | Status |
+| GET | `/system` | Versie, taal, DMX-uitgangen (Art-Net, sACN, USB), universa, toegang op afstand, gegevensmap, standaardwaarden voor nieuwe cues | Status |
 | GET | `/showfile` | Naam van de geladen show, of hij niet-opgeslagen wijzigingen en een bestand heeft | Status |
 | GET | `/programmer` | Selectie, de met de hand ingestelde waarden (procent, kleur + hex, ruwe kanalen), de variabelen die ze volgen, lopende effecten | Status |
 | GET | `/audio` · `/audio/devices` | De live audio-analyse en de instellingen / elke audio-ingang | Status |
 | GET | `/system/usb-ports` · `/command/suggest?text=` | Seriële poorten voor USB-DMX / aanvullingen voor een opdracht (zoals Tab in de opdrachtregel) | Status |
 | GET | `/events` | **Live-stroom** van wijzigingen (Server-Sent Events, paragraaf 6) | Status |
-| GET | `/fixtures` | Alle projectoren. Optioneel `?universe=`, `?group=`, `?include_state=true` | Showgegevens |
+| GET | `/fixtures` | Alle projectoren. Optioneel `?universe=`, `?group=`, `?include_state=true`. Met de plaats in de weergave “Layout” (`layout_x`, `layout_y`). | Showgegevens |
 | GET | `/fixtures/{fixture}` | Eén projector met elk kanaal (adres, actuele DMX-waarde) en zijn toestand | Showgegevens |
+| GET | `/fixtures/{fixture}/wheels` | De gobo- en prismawielen van de projector in de gepatchte modus, met alle posities | Showgegevens |
 | GET | `/fixture-types` | De projectorbibliotheek: id, naam, fabrikant, modi met aantal kanalen (`?q=` filtert) | Showgegevens |
 | GET | `/groups` · `/variable-groups` · `/effect-groups` | Projectorgroepen, variabelegroepen, effectgroepen | Showgegevens |
 | GET | `/variables` · `/variables/{ref}` | Alle variabelen / één (met hoeveel cue-items hem gebruiken) | Showgegevens |
-| GET | `/effects` · `/effects/{ref}` · `/effects/assignments` | Effecten / één effect met zijn typegegevens / welk effect op welke projector loopt | Showgegevens |
+| GET | `/effects` · `/effects/{ref}` · `/effects/assignments` | Effecten / één effect met zijn typegegevens / welk effect op welke projector loopt; de lijst noemt `category` en `attrs` | Showgegevens |
 | GET | `/effect-scripts` · `/effect-scripts/{name}` | Alle effecttypen (categorie, tags, instellingen) / de brontekst van één type | Showgegevens |
 | GET | `/cuelists` · `/cuelists/{list}` | Alle cuelijsten met actieve cue, fader en afspeelstatus / één lijst met al zijn cues | Showgegevens |
 | GET | `/cuelists/{list}/cues` | De cues van een lijst; `?detail=true` voegt **toe wat elke cue wijzigt** | Showgegevens |
@@ -184,7 +197,9 @@ Alle paden beginnen met `/api/v1`. Het recht in de rechterkolom is wat het token
 | GET | `/layouts` | Opgeslagen indelingen van de console | Showgegevens |
 | GET | `/widgets` | De Knop-/Fader-/Schakelaar-panelen van de console: opdrachten, faderlimieten en waarde, schakelaarstatus | Showgegevens |
 | GET | `/dmx` · `/dmx/{universe}` | De universa en hun waarden (`?first=&last=`, `?nonzero=true`) | DMX-uitgang |
-| GET | `/fixtures/state` | De live toestand van **elke** projector (wat de console nu uitvoert) | DMX-uitgang |
+| GET | `/fixtures/state` | De live toestand van **elke** projector (wat de console nu uitvoert), met `look` (kleur, gobo, shutter) | DMX-uitgang |
+| GET | `/stage` | 3D-simulatie: stand van het richten voor de selectie (zie het einde van hoofdstuk 6) | Showgegevens |
+| GET | `/gobos/{id}` | De afbeelding van een gobo (PNG), id uit `look.gobos` | Showgegevens |
 
 ### Bedienen
 
@@ -194,13 +209,15 @@ Alle paden beginnen met `/api/v1`. Het recht in de rechterkolom is wat het token
 | POST | `/commands` | `{"commands": ["…", "…"], "stop_on_error": false}` – tot 100 | Consoleopdrachten |
 | POST | `/cuelists/{list}/go` | optioneel `{"cue": "2"}` (zonder: de volgende cue) | Cuelijsten |
 | POST | `/cuelists/{list}/back` · `/pause` · `/resume` · `/stop` | – | Cuelijsten |
-| PUT | `/cuelists/{list}/fader` | `{"value": 70}` (procent) | Cuelijsten |
+| PUT | `/cuelists/{list}/fader` | `{"value": 70}` (procent) – komt niet in de opdrachtgeschiedenis | Cuelijsten |
 | PUT | `/timecode` | `{"action": "play" \| "pause" \| "stop" \| "seek" \| "rate", "position": …, "direction": 1, "rate": 1}` | Tijdcode |
 | PUT | `/blackout` | `{"enabled": true}` (zonder waarde: omschakelen) | Blackout en master |
 | PUT | `/master` | `{"value": 80}` (procent) | Blackout en master |
 | PUT | `/audio` | `{"running": true, "device": "demo", "settings": {"mode": "manual", "bpm": 128}}` – elk veld optioneel | Audio |
 | POST | `/audio/tap` | – (één tik van de tempoknop) | Audio |
 | PUT | `/selection` | `{"fixtures": [1, 2], "mode": "set" \| "add" \| "remove" \| "clear"}` (ook `group`) | Programmer en selectie |
+| POST | `/stage/auto` | `{"kind": "focus"}` · `{"kind": "zoom", "radius": 0.8}` – 3D-simulatie: autofocus / autozoom voor de selectie | Programmer en selectie |
+| PUT | `/stage/aim` | `{"armed": true}` – 3D-simulatie: richtmodus aan / uit | Programmer en selectie |
 | PUT | `/programmer/values` | `{"fixtures": [1, 2], "values": {"dimmer": 80, "color": "#ff0000"}}` | Programmer en selectie |
 | POST | `/programmer/variables` | `{"variable": "Warm white", "fixtures": [1, 2]}` – past een variabele toe en koppelt hem | Programmer en selectie |
 | POST | `/widgets/{id}/press` | – (voert de opdracht van een knop uit) | Console-knoppen, -faders, -schakelaars |
@@ -687,11 +704,47 @@ event: command
 data: {"command": "Fixture 1 At 10", "success": true, "message": "OK: …", "time": "21:14:03"}
 ```
 
-De verbinding blijft open. Eerst komen `hello` en één bericht per soort met de **huidige toestand**, daarna elke wijziging. Soorten: `cue` (actieve cue van een lijst gewijzigd), `cuelists` (lijsten / cues toegevoegd, verwijderd, hernoemd), `blackout`, `master`, `timecode` (gestart, gestopt, snelheid), `selection`, `effects`, `fixtures`, `variables`, `show` (naam / niet-opgeslagen wijzigingen), `command` (een consoleopdracht liep, van waar ook), `audio` (bron geopend / gesloten, tempo, signaal aanwezig). Alleen op verzoek (`?events=beat,hit`): `beat` (elke beat, met het tempo) en `hit` (elke slag van basdrum / snare / hi-hat: `{"drum": "kick", "strength": 0.9}`). `?events=` beperkt de stroom. Wijzigingen worden binnen ongeveer 0,1 s opgemerkt. Elke 15 s komt een commentaarregel (`: keep-alive`); er lopen hoogstens 20 stromen tegelijk. Vraagt het recht *Status*. Op verzoek ook `notebook` (een chatbericht of notitie is gewijzigd; vereist het recht *Chats en notities lezen*).
+De verbinding blijft open. Eerst komen `hello` en één bericht per soort met de **huidige toestand**, daarna elke wijziging. Soorten: `cue` (actieve cue van een lijst gewijzigd), `cuelists` (lijsten / cues toegevoegd, verwijderd, hernoemd, tijden, trigger of afspeelmodus gewijzigd), `blackout`, `master`, `timecode` (gestart, gestopt, snelheid), `selection`, `effects`, `fixtures`, `variables`, `show` (naam / niet-opgeslagen wijzigingen), `command` (een consoleopdracht liep, van waar ook), `audio` (bron geopend / gesloten, tempo, signaal aanwezig). Alleen op verzoek (`?events=beat,hit`): `beat` (elke beat, met het tempo) en `hit` (elke slag van basdrum / snare / hi-hat: `{"drum": "kick", "strength": 0.9}`). `?events=` beperkt de stroom. Wijzigingen worden binnen ongeveer 0,1 s opgemerkt. Elke 15 s komt een commentaarregel (`: keep-alive`); er lopen hoogstens 20 stromen tegelijk. Vraagt het recht *Status*. Op verzoek ook `notebook` (een chatbericht of notitie is gewijzigd; vereist het recht *Chats en notities lezen*). Voor faderweergaven: `cuelist_fader` meldt de faders van **alle** cue-lijsten in procenten (`{"cuelists":[{"id":…,"name":…,"value":100.0}]}`), ook als ze aan de console worden bewogen.
 
 In een browser kan `EventSource` geen headers versturen: gebruik dan `?access_token=<token>`, of `fetch()` met een header en lees de stroom. Het token verschijnt dan in het adres, geef zo'n pagina dus een eigen token met alleen *Status*.
 
 ---
+
+### Voor apparaten met een eigen scherm: effecten, layout, licht, 3D-simulatie
+
+Een apparaat dat de console met een eigen scherm bedient (bijvoorbeeld de hardwarecontroller) heeft deze gegevens nodig.
+
+- **Effecten** (`GET /effects`): `category` is `dimmer`, `color`, `position`, `zoom`, `focus` of `gobo`; `attrs` noemt wat het effect echt instelt. Gebruikt een positie-effect maar één as, dan blijft de andere bedienbaar: joystick met twee keer hetzelfde attribuut, bijv. `"axes": {"x": "tilt", "y": "tilt"}` en `x` = 0. `y` telt, alleen dit attribuut wordt geschreven, het effect op de andere as loopt door.
+- **Layout**: `layout_x` / `layout_y` van elke projector (eenheid = één tegel, ook negatief). Een tegel verschuiven geeft de gebeurtenis `fixtures`.
+- **Uiterlijk van het licht**: `look` in `state` en in het abonnement `fixtures`. `color` is de lichtkleur inclusief kleurenwiel (onafhankelijk van de helderheid, `#ffffff` zonder kleursysteem), `gobos` de afbeeldingen van de gekozen posities (wiel 1 eerst; leeg zonder gobo, bij een open of doorlopend wiel), `shutter` is `open`, `closed` of `strobe`. `GET /gobos/{id}` levert de afbeeldingen (alleen PNG tot 100 kB; een dag te cachen).
+- **Standaardwaarden voor nieuwe cues**: `GET /system` → `defaults`.
+- **Gobo- en prismawielen** (`GET /fixtures/{fixture}/wheels`): eerst de gobowielen, dan de prisma's (hoogstens 6, elk 40 posities; `[]` zonder zulke wielen). `select.key` en `rotation[].key` zeggen waarmee je instelt: `gobo`, `gobo_spin`, `gobo2`, `gobo2_spin`, `prism` in procenten (DMX × 100 / 255) of `ch<N>` als DMX-waarde; `value` is de huidige DMX-waarde. Per positie: het bereik `from` / `to`, de `value` waarmee ze netjes staat, `image` (id voor `GET /gobos/{id}` of `null`) en bij prisma's `facets`. Een prisma zonder positie “open” in het apparaatbestand gaat uit met een waarde buiten het bereik (meestal 0).
+- **3D-simulatie**: er wordt gerekend in de 3D-simulatie van een verbonden apparaat, bij voorkeur op de computer met OpenCue. Alle aanroepen gelden voor de selectie van de console. `available` false: geen apparaat heeft een simulatie met geplaatste projectoren; dan antwoorden `auto` en `aim` met `409 sim_unavailable` (ook als er 2 s geen antwoord komt). `GET /stage` is hoogstens 1,5 s oud en antwoordt meteen.
+
+```text
+GET /api/v1/fixtures/1/wheels
+{"wheels": [{"name": "gobo rotating", "type": "gobo", "select": {"key": "gobo", "name": "Gobo1", "value": 0},
+             "rotation": [{"key": "gobo_spin", "name": "Gobo1SelectSpin", "value": 0}],
+             "slots": [{"name": "gobo1", "from": 10, "to": 19, "value": 14, "image": "7c051cf0fe91e16f", "facets": 0}, …]}, …]}
+
+GET /api/v1/effects
+{"effects": [{"id": "…", "name": "Pan/Tilt Circle", "group": "", "script": "circle", "params": {}, "category": "position", "attrs": ["pan", "tilt"]}]}
+
+GET /api/v1/fixtures/1
+{"fid": 1, "name": "TMH-S400 CMY 1", …, "layout_x": -3.0, "layout_y": 2.5, "state": {…, "look": {"color": "#ff00ff", "gobos": ["7c051cf0fe91e16f"], "shutter": "open"}}}
+
+GET /api/v1/system
+{…, "defaults": {"cue_play_mode": "tracking", "cue_trigger": "go"}}
+
+GET /api/v1/stage
+{"available": true, "aimable": 3, "armed": false, "radius": 0.5, "zoom": {"kind": "all", "min": 0.68, "max": 3.74}}
+
+POST /api/v1/stage/auto   {"kind": "zoom", "radius": 0.8}
+{"done": 3, "skipped": 0, "miss": 0, "clamped": 0}
+
+PUT /api/v1/stage/aim     {"armed": true}
+{"armed": true}
+```
 
 ## 7. Kleine programma's
 
@@ -783,8 +836,9 @@ Het token kan op drie manieren worden verstuurd (microcontrollers vinden het adr
 1. in het adres: `ws://opencue.local:8000/api/v1/ws?access_token=oc_xxxxxxxx`
 2. in de header: `Authorization: Bearer oc_xxxxxxxx` (of `X-API-Key`)
 3. als **eerste bericht** binnen 5 s: `{"op": "auth", "token": "oc_xxxxxxxx"}`
+4. als **hardwarecontroller** (paragraaf 3) met de cookie `oc_session` en zonder `Origin` – `hello` komt meteen.
 
-Daarna stuurt OpenCue `{"op": "hello", ...}` met de toegestane rechten, bewerkingen, onderwerpen en limieten. Fouten sluiten de verbinding met een code: `4401` (token ontbreekt / fout), `4403` (API uit, alleen deze pc, toegang op afstand uit, token uitgeschakeld), `4429` (te veel mislukte pogingen / te veel verbindingen). Dezelfde regels als voor HTTP gelden: *REST-API aan*, *Bereikbaar vanaf*, uitsluiting na mislukte pogingen. Er zijn hoogstens 10 verbindingen tegelijk open.
+Daarna stuurt OpenCue `{"op": "hello", ...}` met de toegestane rechten, bewerkingen, onderwerpen en limieten. Fouten sluiten de verbinding met een code: `4401` (token ontbreekt / fout), `4403` (API uit, alleen deze pc, toegang op afstand uit, token uitgeschakeld), `4429` (te veel mislukte pogingen / te veel verbindingen). Dezelfde regels als voor HTTP gelden: *REST-API aan*, *Bereikbaar vanaf*, uitsluiting na mislukte pogingen. Er zijn hoogstens 10 verbindingen tegelijk open. `hello` en `pong` geven de tijd: `server_ms` (UTC, milliseconden sinds 1970) en `utc_offset_minutes` (verschil tussen de lokale tijd van de computer en UTC in minuten, zomertijd meegerekend, bijv. `60` of `120`). Lokale tijd = `server_ms` + `utc_offset_minutes` × 60000.
 
 Elk bericht is een JSON-object met `"op"`. Een optionele **`"id"`** (elk getal of elke tekst) komt terug in het antwoord: `{"op": "ack", "id": 7, ...}` bij succes, `{"op": "error", "id": 7, "code": "...", "message": "..."}` bij een fout. Zonder `id` worden alleen fouten beantwoord. Een foutief bericht beëindigt de verbinding nooit.
 
@@ -803,7 +857,7 @@ Elk bericht is een JSON-object met `"op"`. Een optionele **`"id"`** (elk getal o
 | `timecode` | Tijdcode | De tijdcode bedienen: `{"op":"timecode","action":"play"}` (ook `pause`, `stop`, `seek`, `rate`) – of `{"op":"timecode","action":"sync","position":12345,"running":true}`: OpenCue **volgt** een externe klok (positie in ms of `"0:12.345"`; afwijkingen onder 60 ms worden niet gecorrigeerd zodat de klok niet jittert; een sprong verplaatst hem zonder cues te laten afgaan) |
 | `audio_in` | Audio | Audio **in** – zie hieronder |
 | `subscribe`, `unsubscribe` | per onderwerp | **Abonneren** op live waarden – zie hieronder |
-| `ping` | – | Antwoord `{"op":"pong","t":<uw t>,"server_ms":...}`: de rondreistijd meten, klokken vergelijken |
+| `ping` | – | Antwoord `{"op":"pong","t":<uw t>,"server_ms":...,"utc_offset_minutes":...}`: de rondreistijd meten, klokken vergelijken |
 
 Doelen (`set`, `joystick`, `select`) heten zoals in de HTTP-routes: `"fixtures": [1, 2, "Front 3"]`, `"fixture": 5`, `"group": "Front"` en / of `"selection": true` (de selectie van de console). Zonder een van deze wordt de selectie gebruikt.
 
@@ -842,7 +896,7 @@ Meer velden: `stick` (een naam als een apparaat meerdere stokken heeft; standaar
 |---|---|---|
 | `audio` | Status | `{"op":"audio","t":ms,"running":true,"v":{"a_level":0.62,"a_bass":0.9,"a_bpm":124,...}}` – de audiovariabelen van de audio-analyse; `"keys": ["a_level","a_bass"]` beperkt ze |
 | `dmx` | DMX | `"universes": [1]` (tot 8): eerst `{"op":"dmx","universe":1,"full":true,"values":[512 numbers]}`, daarna alleen `{"op":"dmx","universe":1,"changes":{"17":255}}` (kanaal → waarde) |
-| `fixtures` | DMX | `{"op":"fixtures","values":{"3":{"pan":12.5,"tilt":50,"dimmer":100,"color":{...}}}}` – live waarden per projector**nummer**, alleen de gewijzigde |
+| `fixtures` | DMX | `{"op":"fixtures","values":{"3":{"pan":12.5,"tilt":50,"dimmer":100,"color":{...}}}}` – live waarden per projector**nummer**, alleen de gewijzigde; met `look`, ook als alleen een gobo- of kleurenwiel draait |
 | `timecode` | Status | `{"op":"timecode","ms":83400,"text":"00:01:23.400","running":true,"direction":1,"rate":1}` – terwijl de klok loopt bij elke tik (tot 60 Hz), anders alleen bij een wijziging (start, stop, sprong, snelheid) |
 | `events` | Status | zoals `GET /events`: `{"op":"event","event":"cue","data":{...}}`; `"events": ["cue","blackout"]` kiest (standaard: de standaardsoorten; `beat` en `hit` alleen op verzoek). De huidige toestand komt eerst |
 

@@ -1176,6 +1176,8 @@
   "SETTINGS_REMOTE_MDNS_WAIT": "Recherche du nom dans le réseau et enregistrement en cours...",
   "SETTINGS_REMOTE_MDNS_NEEDS_ACCESS": "Le nom s'applique dès que HTTP ou HTTPS est autorisé ci-dessous.",
   "SETTINGS_REMOTE_MDNS_ERROR": "Aucun nom réseau : {msg}",
+  "SETTINGS_REMOTE_CONTROLLER": "Autoriser les contrôleurs matériels",
+  "SETTINGS_REMOTE_CONTROLLER_HINT": "Des appareils faits maison, par exemple un pupitre à faders, peuvent se connecter avec le mot de passe de l'accès à distance et opérer et modifier le show.",
   "SETTINGS_REMOTE_HTTPS_PORT": "Port HTTPS",
   "SETTINGS_REMOTE_HTTPS_PORT_INVALID": "Le port https doit être compris entre 1024 et 65535 et différer du port HTTP.",
   "REMOTE_CLIENTS_TITLE": "Clients distants",

@@ -1,6 +1,38 @@
 {
  "releases": [
   {
+   "version": "2.4.0",
+   "date": "2026-11-30",
+   "title": "Master en 3D hersteld, interface voor eigen hardware",
+   "items": [
+    {
+     "icon": "bulb",
+     "title": "Master zonder flitsen",
+     "text": "Bij het bewegen van de Grand Master of bij blackout lichten donkere projectoren niet meer even op – niet op de DMX-lijn en niet in de 3D-weergave."
+    },
+    {
+     "icon": "stage",
+     "title": "3D: moving heads en beeld",
+     "text": "Pan draait weer de beugel en tilt de kop (bijv. TMH-S400), en bij het wijzigen van helderheid of positie verschijnt geen zwart beeld meer."
+    },
+    {
+     "icon": "wheel",
+     "title": "Gobowielen op het juiste kanaal",
+     "text": "Bij sommige apparaatbestanden schreef een goboknop naar het stuurkanaal. Wielen op 16-bits kanalen zetten nu de juiste waarden."
+    },
+    {
+     "icon": "gear",
+     "title": "Voor eigen hardware",
+     "text": "Zelfgebouwde lichttafels kunnen inloggen met het wachtwoord voor toegang op afstand (standaard uit) en krijgen effecten, layout, gobo's en richten via de interface."
+    },
+    {
+     "icon": "info",
+     "title": "OpenCue-hardwarecontroller",
+     "text": "De ontwikkeling is begonnen, hij is nog niet af. Misschien wordt hij ooit openbaar – echt alleen misschien, en of de code gepubliceerd wordt is ook open."
+    }
+   ]
+  },
+  {
    "version": "2.3.0",
    "date": "2026-11-24",
    "title": "MVR-export en 3D in een eigen venster",

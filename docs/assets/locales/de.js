@@ -216,6 +216,8 @@
   "feat.fixtures.editor": "Eigene Scheinwerfer mit dem Editor bauen",
   "feat.rem.c.t": "Chat und Notizen",
   "feat.rem.3": "Ein Chat-Panel lässt Konsole, iPads und Handys einander schreiben und führt Notizen und Checklisten zum Abhaken – alles auf dem Server gespeichert. Alles lässt sich als Markdown speichern und ist über die REST-API erreichbar.",
+  "feat.rem.d.t": "Eigene Hardware",
+  "feat.rem.4": "Selbstgebaute Hardware-Controller können sich mit dem Fernzugriffs-Passwort anmelden und die Show über dieselbe Schnittstelle bedienen und bearbeiten – standardmäßig ausgeschaltet.",
   "feat.files.d.t": "Installer und Updates",
   "feat.files.4": "Ein Installer für Windows 10 / 11 in sechs Sprachen. Beim Start prüft OpenCue bei GitHub, ob es eine neuere Version gibt – in den Einstellungen abschaltbar. Das Update-Fenster zeigt die Versionshinweise, und nach einem Update listet ein Fenster „Was ist neu“ die neuen Funktionen in deiner Sprache.",
 

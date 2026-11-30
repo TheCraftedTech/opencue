@@ -37,12 +37,13 @@ from typing import Any, Deque, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.security import APIKeyHeader, HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
 from app import paths as _paths
 from app import remote
+from app import sim_aim
 from app.timecode import format_timecode, parse_timecode_ms
 from app.version import APP_NAME, APP_VERSION
 
@@ -90,6 +91,10 @@ PRESETS = {
     "edit": _OPERATE + ["write.show", "write.variables", "write.effects"],
     "full": list(CAPABILITY_IDS),
 }
+# Rechte eines angemeldeten Hardware-Controllers (Anmeldung mit dem Fernzugriffs-Passwort, Einstellung "Hardware-Controller erlauben"): bedienen, Cue-Listen und Cues,
+# Variablen, Effekte, Befehlszeile. Nicht: rohes DMX, Effekt-Skripte, Patch, Showfiles, Medien, Layout, Einstellungen.
+CONTROLLER_CAPABILITIES = PRESETS["operate"] + ["write.show", "write.variables", "write.effects", "write.command"]
+CONTROLLER_NAME = "Hardware-Controller"
 
 
 class ApiError(Exception):
@@ -352,6 +357,20 @@ def authenticate(ip: str, host: Optional[str], secret: Optional[str]) -> Dict[st
     return item
 
 
+def session_item(session_token: Optional[str], origin: Optional[str]) -> Optional[Dict[str, Any]]:
+    """Eintrag (wie ein Token) fuer einen Hardware-Controller, der sich per Passwort angemeldet hat - sonst None. Nur OHNE "Origin"-Kopf: die API erlaubt jede Herkunft (CORS), keine
+    Webseite darf eine Anmeldung mitbenutzen. Haengt nicht an "REST-API an" und "Erreichbar von", sondern an Fernzugriff + "Hardware-Controller erlauben"."""
+    if origin is not None or not session_token:
+        return None
+    from app.state_manager import state
+    if not (state.remote_enabled and state.controller_enabled):
+        return None
+    cid = remote.controller_session(session_token)
+    if cid is None:
+        return None
+    return {"id": "session:" + cid, "name": CONTROLLER_NAME, "capabilities": list(CONTROLLER_CAPABILITIES), "enabled": True}
+
+
 def require(capability: str, query_token: bool = False):
     """Abhaengigkeit einer Route: gueltiges, aktives Token mit dieser Berechtigung (sonst 401/403). query_token: das Token darf auch als ?access_token=... kommen
     (nur fuer den Ereignis-Strom: der EventSource des Browsers kann keinen Kopf senden)."""
@@ -363,10 +382,12 @@ def require(capability: str, query_token: bool = False):
         secret = (credentials.credentials if credentials and credentials.scheme.lower() == "bearer" else None) or api_key
         if not secret and query_token:
             secret = request.query_params.get("access_token") or request.query_params.get("token")
-        item = authenticate(ip, request.client.host if request.client else None, secret)
+        session = None if secret else session_item(request.cookies.get(remote.SESSION_COOKIE), request.headers.get("origin"))      # ein mitgeschicktes Token hat Vorrang
+        item = session or authenticate(ip, request.client.host if request.client else None, secret)
         if capability not in item.get("capabilities", []):
             raise ApiError(403, "forbidden", f"This token does not have the permission '{capability}'.")
-        store.touch(item)
+        if session is None:
+            store.touch(item)
         request.state.api_token = item
         return item
 
@@ -408,24 +429,36 @@ def _group_of() -> Dict[str, str]:
 def _fixture_dict(fx, groups: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
     info = _fixture_type(fx)
     groups = groups if groups is not None else _group_of()
+    if fx.layout_x is None or fx.layout_y is None:
+        _srv().state._ensure_layout_positions()                         # Ansicht "Layout": jeder Scheinwerfer hat einen Platz (wie in der Weboberflaeche)
     return {
         "id": fx.id, "fid": fx.fid, "name": fx.name, "type": info.get("name") or fx.fixture_type, "manufacturer": info.get("manufacturer", ""),
         "type_id": fx.fixture_type, "mode": fx.mode, "universe": fx.universe, "start_channel": fx.start_channel,
         "end_channel": fx.start_channel + max(1, fx.channel_count) - 1, "channel_count": fx.channel_count,
-        "group": groups.get(fx.id), "sort_index": fx.sort_index,
+        "group": groups.get(fx.id), "sort_index": fx.sort_index, "layout_x": fx.layout_x, "layout_y": fx.layout_y,
     }
 
 
 def _live_state(fx, snapshots: Dict[int, List[int]]) -> Dict[str, Any]:
-    """Aktueller Zustand (aus dem DMX-Puffer): dimmer/pan/tilt/Strahl-Attribute in %, color als r/g/b (0-255) und hex."""
-    from app.dmx_resolve import abstract_from_dmx
+    """Aktueller Zustand (aus dem DMX-Puffer): dimmer/pan/tilt/Strahl-Attribute in %, color als r/g/b (0-255) und hex, look (Aussehen des Lichts; vorher _prepare_look aufrufen)."""
+    from app.dmx_resolve import abstract_from_dmx, light_look, load_look, look_ready
     srv = _srv()
     if fx.universe not in snapshots:
         snapshots[fx.universe] = srv.dmx_engine.get_universe_snapshot(fx.universe)
     values = abstract_from_dmx(fx, snapshots[fx.universe], srv.state.effective_master(fx.id)) or {}
+    look = light_look(fx, values, load_look(fx.fixture_type)) if look_ready(fx.fixture_type) else None
     if isinstance(values.get("color"), dict):
         values["color"] = {**values["color"], "hex": _to_hex(values["color"])}
+    if look is not None:
+        values["look"] = look
     return values
+
+
+async def _prepare_look(fixtures) -> None:
+    """Die Typdaten dieser Scheinwerfer laden - in einem Thread: ein erstes Einlesen der GDTF-Datei dauert und darf die Ereignisschleife nicht anhalten."""
+    from app.dmx_resolve import load_look
+    for type_id in sorted({fx.fixture_type for fx in fixtures}):
+        await asyncio.to_thread(load_look, type_id)
 
 
 def _resolve_fixture(ref: str):
@@ -594,6 +627,15 @@ class AudioBody(BaseModel):
     settings: Optional[Dict[str, Any]] = Field(None, description="Settings to change: gain, auto_gain, sensitivity, smoothing, latency_ms, mode ('auto' | 'manual'), bpm (manual tempo 30-300), phase_follow, demo_bpm, autostart. Unknown keys are ignored, numbers are limited to their range.")
 
 
+class StageAutoBody(BaseModel):
+    kind: str = Field(..., description="focus | zoom")
+    radius: Optional[float] = Field(None, ge=0.05, le=20, description="Zoom: radius of the light circle in metres (remembered like in the dialog of the web interface). Left out: the last one.")
+
+
+class StageAimBody(BaseModel):
+    armed: bool = Field(..., description="true: aim mode on (the next tap in the 3D view of that device aims the selected fixtures), false: off.")
+
+
 class ChannelBody(BaseModel):
     value: Optional[int] = Field(None, ge=0, le=255, description="DMX value 0-255.")
     percent: Optional[float] = Field(None, ge=0, le=100, description="Alternative: percent of the channel (0-100).")
@@ -696,8 +738,11 @@ async def get_selection() -> Dict[str, Any]:
 # ---- Show
 @_route("/fixtures", "read.show", "List fixtures")
 async def list_fixtures(universe: Optional[int] = None, group: Optional[str] = None, include_state: bool = False) -> Dict[str, Any]:
-    """All fixtures of the show (sorted by number). `include_state=true` adds the current values (dimmer %, colour, pan/tilt ...)."""
+    """All fixtures of the show (sorted by number), each with its place in the "Layout" view (`layout_x`, `layout_y`, unit = one tile). `include_state=true` adds the current
+    values (dimmer %, colour, pan/tilt ..., and `look`: colour of the light, gobo images, shutter)."""
     st = _srv().state
+    if include_state:
+        await _prepare_look(list(st.fixtures.values()))
     groups = _group_of()
     snapshots: Dict[int, List[int]] = {}
     items = []
@@ -715,8 +760,10 @@ async def list_fixtures(universe: Optional[int] = None, group: Optional[str] = N
 
 @_route("/fixtures/state", "read.dmx", "Current state of all fixtures")
 async def fixtures_state() -> Dict[str, Any]:
-    """Per fixture the values the console currently outputs (read from the DMX buffer): dimmer/pan/tilt/zoom ... in %, colour as r/g/b (0-255) and hex."""
+    """Per fixture the values the console currently outputs (read from the DMX buffer): dimmer/pan/tilt/zoom ... in %, colour as r/g/b (0-255) and hex, and `look`
+    (`color` of the light including colour wheels, `gobos`: image ids for GET /gobos/{id}, `shutter`: open | closed | strobe)."""
     st = _srv().state
+    await _prepare_look(list(st.fixtures.values()))
     snapshots: Dict[int, List[int]] = {}
     return {"fixtures": [{"id": fx.id, "fid": fx.fid, "name": fx.name, "state": _live_state(fx, snapshots)}
                          for fx in sorted(st.fixtures.values(), key=lambda f: (f.fid if f.fid else 1e9, f.start_channel))]}
@@ -727,6 +774,7 @@ async def get_fixture(ref: str) -> Dict[str, Any]:
     """`ref` is the fixture number (FID), its id or an unambiguous name. Includes every channel with address and current DMX value, and the current state."""
     from app.dmx_resolve import fixture_channel_offsets
     srv = _srv()
+    await _prepare_look([_resolve_fixture(ref)])
     fx = _resolve_fixture(ref)
     snapshots: Dict[int, List[int]] = {}
     item = _fixture_dict(fx)
@@ -739,6 +787,31 @@ async def get_fixture(ref: str) -> Dict[str, Any]:
     item["channels"] = channels
     item["state"] = _live_state(fx, snapshots)
     return item
+
+
+@_route("/gobos/{gobo_id}", "read.show", "Image of a gobo")
+async def get_gobo(gobo_id: str):
+    """The image of a gobo slot, unchanged from the fixture file (`image/png`). The ids come from `look.gobos` of the fixture state; they stay the same for the same image."""
+    from app.dmx_resolve import gobo_image
+    data = gobo_image(gobo_id)
+    if data is None:                                                   # z. B. nach einem Neustart: die Bilder der Typen der Show nachladen
+        await _prepare_look(list(_srv().state.fixtures.values()))
+        data = gobo_image(gobo_id)
+    if data is None:
+        raise ApiError(404, "not_found", "No gobo image with this id.")
+    return Response(content=data, media_type="image/png", headers={"Cache-Control": "max-age=86400"})
+
+
+@_route("/fixtures/{ref}/wheels", "read.show", "Gobo and prism wheels of a fixture")
+async def get_fixture_wheels_of(ref: str) -> Dict[str, Any]:
+    """The gobo and prism wheels of this fixture in its patched mode (gobo wheels first; at most 6 wheels with 40 slots). `select.key` / `rotation[].key` is what to set it with:
+    `gobo`, `gobo_spin`, `gobo2`, `gobo2_spin`, `prism` (percent = DMX x 100 / 255) or `ch<N>` (DMX value); `value` the current DMX value. Slots: `from` / `to` (DMX range),
+    `value` (puts the slot on cleanly), `image` (id for GET /gobos/{id} or null), `facets` (prisms). Fixture without such wheels: an empty list."""
+    from app.dmx_resolve import wheel_controls
+    srv = _srv()
+    fx = _resolve_fixture(ref)
+    buf = srv.dmx_engine.get_universe_snapshot(fx.universe)
+    return {"wheels": await asyncio.to_thread(wheel_controls, fx, buf)}          # im Thread: ein erstes Einlesen der GDTF-Datei dauert
 
 
 @_route("/groups", "read.show", "List fixture groups")
@@ -755,9 +828,72 @@ async def list_variables() -> Dict[str, Any]:
 
 @_route("/effects", "read.show", "List effects")
 async def list_effects() -> Dict[str, Any]:
+    """All effects. `category`: dimmer | color | position | zoom | focus | gobo; `attrs`: the attributes the effect really sets (a position effect may use only `pan` or only `tilt`)."""
+    from app.fx_script import registry
     st = _srv().state
-    return {"effects": [{"id": key, "name": fx.get("name", key), "group": fx.get("group", ""), "script": fx.get("kind", ""), "params": fx.get("params", {})}
-                        for key, fx in st.fx_effects.items()]}
+    items = []
+    for key, fx in st.fx_effects.items():
+        script = registry.get(fx.get("kind", ""))
+        items.append({"id": key, "name": fx.get("name", key), "group": fx.get("group", ""), "script": fx.get("kind", ""), "params": fx.get("params", {}),
+                      "category": script.category if script is not None else None, "attrs": list(script.used_attrs) if script is not None else []})
+    return {"effects": items}
+
+
+# ---- 3D-Simulation: Anleuchten (die Berechnung laeuft im Browser eines verbundenen Geraets, app/sim_aim.py)
+def _sim_devices() -> List[Any]:
+    """Verbundene Geraete mit Simulation, das beste zuerst. Eine gesperrte Konsole (Sichermodus) zaehlt nicht: ihre Werte wuerden verworfen."""
+    srv = _srv()
+    st = srv.state
+    bus = srv.event_bus
+    locked = bool(st.locked and st.lock_enabled)
+    return sim_aim.relay.candidates(lambda c: bus.is_connected(c) and not (locked and bus.is_local(c)), bus.is_local)
+
+
+def _no_sim() -> ApiError:
+    return ApiError(409, "sim_unavailable", "No connected device has a 3D simulation with placed fixtures (or it did not answer).")
+
+
+@_route("/stage", "read.show", "3D simulation: aiming status for the selection")
+async def get_stage() -> Dict[str, Any]:
+    """`available`: a connected device shows a 3D simulation with placed fixtures (the console computer is preferred). For the console selection: `aimable` (how many can aim),
+    `armed` (aim mode on), `radius` (last used zoom radius, metres), `zoom` (possible radii: `kind` one | all | span, `min`, `max`; or null). At most 1.5 s old."""
+    srv = _srv()
+    return await sim_aim.relay.status(srv.event_bus.send_to, _sim_devices(), list(srv.state.selected_fixture_ids))
+
+
+@_route("/stage/auto", "write.programmer", "3D simulation: auto focus / auto zoom", method="post")
+async def post_stage_auto(body: StageAutoBody) -> Dict[str, Any]:
+    """Auto focus or auto zoom for the selected fixtures, calculated by the 3D simulation. `done`, `skipped` (fixture cannot do it), `miss` (beam hits no surface),
+    `clamped` (zoom at its limit). 409 `sim_unavailable` without a simulation."""
+    if body.kind not in ("focus", "zoom"):
+        raise ApiError(400, "bad_request", "kind must be focus or zoom.")
+    srv = _srv()
+    data: Dict[str, Any] = {"kind": body.kind, "ids": list(srv.state.selected_fixture_ids)}
+    if body.kind == "zoom" and body.radius is not None:
+        data["radius"] = body.radius
+    _device, reply = await sim_aim.relay.request(srv.event_bus.send_to, _sim_devices(), "auto", data)
+    result = reply.get("result") if reply else None
+    if not isinstance(result, dict):
+        raise _no_sim()
+    sim_aim.relay.forget_status()
+    return {key: int(result.get(key) or 0) for key in ("done", "skipped", "miss", "clamped")}
+
+
+@_route("/stage/aim", "write.programmer", "3D simulation: aim mode on / off", method="put")
+async def put_stage_aim(body: StageAimBody) -> Dict[str, Any]:
+    """Switches the aim mode like the button "Set point in 3D simulation". 409 `sim_unavailable` without a simulation."""
+    srv = _srv()
+    devices = _sim_devices()
+    data = {"armed": body.armed, "ids": list(srv.state.selected_fixture_ids)}
+    device, reply = await sim_aim.relay.request(srv.event_bus.send_to, devices, "arm", data)
+    if reply is None:
+        raise _no_sim()
+    if not body.armed:                                                 # aus: auf jedem Geraet, das noch im Zielmodus sein koennte
+        for other in _sim_devices():
+            if other is not device:
+                await sim_aim.relay.request(srv.event_bus.send_to, [other], "arm", data)
+    sim_aim.relay.forget_status()
+    return {"armed": reply.get("armed") is True}
 
 
 @_route("/showfiles", "read.show", "Saved showfiles")
@@ -886,9 +1022,9 @@ async def put_master(body: MasterBody) -> Dict[str, Any]:
     return {"value": _srv().state.grand_master}
 
 
-async def _cue_command(ref: str, suffix: str) -> Dict[str, Any]:
+async def _cue_command(ref: str, suffix: str, log: bool = True) -> Dict[str, Any]:
     cl = _resolve_cuelist(ref)
-    result = await _run_command(f"Cuelist {_quoted(cl.name)} {suffix}")
+    result = await _run_command(f"Cuelist {_quoted(cl.name)} {suffix}", log=log)
     return {"cuelist": {"id": cl.id, "name": cl.name}, **result}
 
 
@@ -924,7 +1060,8 @@ async def cuelist_stop(ref: str) -> Dict[str, Any]:
 
 @_route("/cuelists/{ref}/fader", "write.cue", "Set the fader of a cue list", method="put")
 async def cuelist_fader(ref: str, body: FaderBody) -> Dict[str, Any]:
-    return await _cue_command(ref, f"Fader {body.value:g}")
+    """Does not appear in the command history (a fader moves many times per second)."""
+    return await _cue_command(ref, f"Fader {body.value:g}", log=False)
 
 
 @_route("/timecode", "write.timecode", "Control the timecode", method="put")
@@ -1135,6 +1272,7 @@ table{border-collapse:collapse;width:100%;margin:.4rem 0}td,th{border-top:1px so
 <h2>Authentication</h2><p>Create a token in OpenCue under <b>Settings &rarr; API</b> (on the console). Send it with every request:</p>
 <pre>curl -H "Authorization: Bearer oc_xxxxxxxx" http://127.0.0.1:8000/api/v1/status</pre>
 <p>From another device the API is reachable when <i>Allow access from the network</i> (Remote) is switched on; then use the console's address. Each token has permissions; a request without the needed one gets <code>403</code>, a missing or wrong token <code>401</code>.</p>
+<p><b>Hardware controllers</b> (self-built devices without a browser) may sign in with the remote access password instead of a token when <i>Allow hardware controllers</i> is on (Settings &rarr; Remote control): <code>POST /auth/login</code> with <code>{"password": "...", "client": "controller"}</code> returns the cookie <code>oc_session</code>. Send it (and <b>no</b> <code>Origin</code> header) with the HTTP calls under <code>/api/v1</code> and with the WebSocket <code>/api/v1/ws</code> - it logs in at once, without an <code>auth</code> message. Permissions: operate, edit cue lists / cues / variables / effects, command line. <code>GET /remote/ping</code> tells whether it is allowed (<code>"controller": true</code>).</p>
 <h2>WebSocket <code>/api/v1/ws</code> (hardware, fast control)</h2>
 <p>One open connection, JSON text frames, the same token and permissions. Log in with <code>?access_token=&lt;token&gt;</code>, the <code>Authorization</code> header or a first message <code>{"op":"auth","token":"oc_..."}</code> (within 5 s). An optional <code>"id"</code> in a message comes back in the <code>ack</code> / <code>error</code> answer. Targets: <code>fixtures</code> (list), <code>fixture</code>, <code>group</code>, <code>selection: true</code>.</p>
 <table><tr><th>op</th><th>Permission</th><th>Fields</th></tr>

@@ -685,6 +685,26 @@
     ]
   },
   {
+    "name": "Plus Jakarta Sans (font)",
+    "version": "2020",
+    "license": "OFL-1.1",
+    "purpose": "Font of the \"Powered by\" card in the About dialog (static/vendor/tct-card)",
+    "url": "https://github.com/tokotype/PlusJakartaSans",
+    "files": [
+      "Plus Jakarta Sans (font)/PlusJakartaSans-OFL.txt"
+    ]
+  },
+  {
+    "name": "IBM Plex Mono (font)",
+    "version": "1",
+    "license": "OFL-1.1",
+    "purpose": "Font of the \"Powered by\" card in the About dialog (static/vendor/tct-card)",
+    "url": "https://github.com/IBM/plex",
+    "files": [
+      "IBM Plex Mono (font)/IBMPlexMono-OFL.txt"
+    ]
+  },
+  {
     "name": "Microsoft Edge WebView2",
     "version": "Runtime installed separately",
     "license": "Microsoft software licence terms",

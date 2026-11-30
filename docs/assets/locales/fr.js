@@ -199,6 +199,8 @@
   "feat.fixtures.editor": "Créer ses propres projecteurs avec l'éditeur",
   "feat.rem.c.t": "Chat et notes",
   "feat.rem.3": "Un panneau de chat permet à la console, aux iPad et aux téléphones de s'écrire, et garde des notes et des listes à cocher – le tout enregistré sur le serveur. Tout peut être enregistré en Markdown et reste accessible via l'API REST.",
+  "feat.rem.d.t": "Votre propre matériel",
+  "feat.rem.4": "Des contrôleurs faits maison peuvent se connecter avec le mot de passe d'accès distant et piloter et modifier le show par la même interface – désactivé par défaut.",
   "feat.files.d.t": "Installateur et mises à jour",
   "feat.files.4": "Un installateur Windows 10 / 11 en six langues. Au démarrage, OpenCue vérifie sur GitHub s'il existe une version plus récente – désactivable dans les réglages. La fenêtre de mise à jour affiche les notes de version et, après une mise à jour, une fenêtre « Nouveautés » liste les nouvelles fonctions dans votre langue.",
   "feat.cues.title": "Cues et executors",

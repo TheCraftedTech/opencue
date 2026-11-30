@@ -57,7 +57,7 @@ import sys
 import socket
 import threading
 import time
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Container, Dict, List, Optional, Tuple
 
 logger = logging.getLogger("opencue.dmx")
 
@@ -179,7 +179,9 @@ class DMXEngine:
         self.on_output_event: Optional[Any] = None                                # fn(dict): Ereignisse des Ausgabe-Prozesses (z. B. USB-Adapter getrennt)
         self._artnet_quiet_until = 0.0                                          # nach dem Ausschalten von Art-Net noch kurz Nullen senden (sauber verstummen), danach Stille
         self.clock_stats = {"ticks": 0, "late_ticks": 0, "max_late_ms": 0.0}    # Messwerte des Takts (Selbstkontrolle / Test)
-        self._output_queue: queue.Queue = queue.Queue(maxsize=200)
+        self._output_queue: queue.Queue = queue.Queue()                          # nur Sendeauftraege je Universum (nie Werte: die stehen schon im Puffer), darum klein
+        self._push_pending: set = set()                                           # Universen, deren Sendeauftrag noch wartet
+        self._push_lock = threading.Lock()
         self._output_thread = threading.Thread(
             target=self._output_loop,
             daemon=True,
@@ -289,24 +291,29 @@ class DMXEngine:
     def _output_loop(self) -> None:
         """Kernschleife des dedizierten DMX-Ausgabe-Threads.
 
-        Laeuft als Daemon ausserhalb des asyncio-Event-Loops und verarbeitet
-        alle DMX-Schreiboperationen sequenziell. Entkopplung von asyncio
-        verhindert, dass hohe UI-Last oder WebSocket-Ticks jemals zu
-        Unterbrechungen im DMX-Signal (30–44 Hz) fuehren.
+        Laeuft als Daemon ausserhalb des asyncio-Event-Loops und uebernimmt das
+        Senden (Netzwerk / USB). Entkopplung von asyncio verhindert, dass hohe
+        UI-Last oder WebSocket-Ticks jemals zu Unterbrechungen im DMX-Signal
+        (30-44 Hz) fuehren. Ein Auftrag enthaelt NUR das Universum: gesendet wird
+        immer der aktuelle Puffer. Braechte er Werte mit, koennte ein aelterer
+        Auftrag einen inzwischen neueren Wert ueberschreiben (kurzes falsches Signal).
         """
         _raise_thread_priority()
         while True:
             item = self._output_queue.get()
             if item is None:
                 break  # Shutdown-Sentinel
-            op, universe, data = item
+            universe = item
             try:
-                if op == "batch":
-                    self.set_channels_batch(universe, data)
-                elif op == "blackout":
-                    self.blackout(universe)
+                with self._push_lock:
+                    self._push_pending.discard(universe)          # VOR dem Senden: was ab jetzt geschrieben wird, bekommt einen eigenen Auftrag
+                if not self._started:
+                    self.start()
+                with self._lock:
+                    self._ensure_universe(universe)
+                    self._push_universe_locked(universe)
             except Exception as exc:
-                logger.error("[DMX] OC-3101 output thread error (op=%s): %s", op, exc)
+                logger.error("[DMX] OC-3101 output thread error (universe=%s): %s", universe, exc)
 
     # ------------------------------------------------------------------
     # Ausgabe als eigener Prozess
@@ -388,18 +395,32 @@ class DMXEngine:
             return proc
         return None                                                              # der Prozess kann die Effekte nicht rechnen (fx_ok False): sie laufen im Hauptprogramm
 
-    def mirror_overlay(self, universe: int, values: bytes, mask: bytes) -> bool:
+    def mirror_overlay(self, universe: int, values: bytes, mask: bytes, master_at: Optional[float] = None,
+                       master_now: Optional[Callable[[], float]] = None, dimmers: Optional[Callable[[int], Container[int]]] = None) -> bool:
         """Uebernimmt die Kanalwerte, die der Effekt-Rechenkern im Ausgabe-Prozess ueber das Bild legt (Maske 1), in den Puffer: der Puffer bleibt die Wahrheit (DMX-Monitor, Live-Anzeige), und beim
-        Ende eines Effekts bleibt sein letzter Wert stehen. Gibt True zurueck, wenn sich etwas geaendert hat."""
+        Ende eines Effekts bleibt sein letzter Wert stehen. Gibt True zurueck, wenn sich etwas geaendert hat.
+        master_at: der Grand Master, mit dem der Rechenkern diese Werte gerechnet hat; master_now: liefert den jetzt gueltigen. Weichen sie ab (der Master wurde eben bewegt, der
+        Rechenkern ist noch einen Takt zurueck), werden die Dimmer-Kanaele (dimmers(universe), 0-basiert) auf den jetzigen Master umgerechnet - ein Wert mit altem Master darf nie in den Puffer."""
         changed = False
         with self._lock:
             if not any(mask) and universe not in self._buffers:
                 return False
             self._ensure_universe(universe)
             buf = self._buffers[universe]
+            now = master_now() if master_now is not None else None                 # unter der Sperre gelesen: ein Master-Wechsel danach schreibt seine Werte nach diesen
+            stale = now is not None and master_at is not None and abs(now - master_at) > 0.01
+            dim_channels = dimmers(universe) if stale and dimmers is not None else ()
             for index in range(DMX_UNIVERSE_SIZE):
-                if mask[index] and buf[index] != values[index]:
-                    buf[index] = values[index]
+                if not mask[index]:
+                    continue
+                value = values[index]
+                if stale and index in dim_channels:
+                    if master_at > 0:
+                        value = max(0, min(255, int(round(value * now / master_at))))
+                    elif now > 0:
+                        continue                                                    # mit Master 0 gerechnet: der Wert dahinter ist unbekannt - der naechste Takt liefert ihn
+                if buf[index] != value:
+                    buf[index] = value
                     changed = True
             if changed:
                 self._push_universe_locked(universe)
@@ -493,12 +514,13 @@ class DMXEngine:
             except Exception as exc:                      # nie die Ausgabe stoeren
                 logger.error("[DMX] change callback failed: %s", exc)
 
-    def update_buffer(self, universe: int, channels: Dict[int, int]) -> None:
-        """Updates the internal snapshot buffer synchronously WITHOUT hardware output.
-        Call before get_universe_snapshot() to guarantee a correct read-back.
-        Hardware output must be scheduled separately via post_batch()."""
+    def update_buffer(self, universe: int, channels: Dict[int, int], guard: Optional[Callable[[], bool]] = None) -> bool:
+        """Updates the internal snapshot buffer synchronously WITHOUT hardware output (output: commit_batch).
+        guard (checked under the lock): False = these values are outdated, nothing is written and False is returned."""
         changed = False
         with self._lock:
+            if guard is not None and not guard():
+                return False
             self._ensure_universe(universe)
             buf = self._buffers[universe]
             for channel, value in channels.items():
@@ -510,34 +532,24 @@ class DMXEngine:
                         changed = True
         if changed:
             self._notify(universe)
+        return True
 
-    def commit_batch(self, universe: int, channels: Dict[int, int]) -> None:
+    def commit_batch(self, universe: int, channels: Dict[int, int], guard: Optional[Callable[[], bool]] = None) -> None:
         """Snapshot-Puffer sofort aktualisieren UND Hardware-Ausgabe einreihen -
         das Standard-Paar fuer alle Befehls- und Wiederanlauf-Pfade, damit
-        get_universe_snapshot() direkt danach den angewandten Zustand liefert."""
-        self.update_buffer(universe, channels)
-        self.post_batch(universe, channels)
+        get_universe_snapshot() direkt danach den angewandten Zustand liefert.
+        Die Reihenfolge der Aufrufe ist die Reihenfolge der Werte."""
+        if not self.update_buffer(universe, channels, guard):
+            return
+        with self._push_lock:
+            if universe in self._push_pending:
+                return                                        # der wartende Auftrag sendet den neuen Stand mit
+            self._push_pending.add(universe)
+        self._output_queue.put(universe)
 
     def post_batch(self, universe: int, channels: Dict[int, int]) -> None:
-        """Non-blockierender DMX-Batch-Update fuer den Ausgabe-Thread.
-
-        Ersetzt set_channels_batch() in allen asyncio-Kontexten (server.py,
-        cue_engine.py), damit kein I/O den asyncio-Loop blockiert. Bei vollem
-        Queue gewinnt der neueste Wert (aeltester wird verworfen).
-        """
-        item = ("batch", universe, dict(channels))
-        try:
-            self._output_queue.put_nowait(item)
-        except queue.Full:
-            # Aeltesten Eintrag verwerfen und neuen einreihen
-            try:
-                self._output_queue.get_nowait()
-            except queue.Empty:
-                pass
-            try:
-                self._output_queue.put_nowait(item)
-            except queue.Full:
-                pass
+        """Non-blockierender DMX-Batch fuer asyncio-Kontexte (cue_engine.py): wie commit_batch - Werte sofort in den Puffer, Senden im Ausgabe-Thread."""
+        self.commit_batch(universe, channels)
 
     def reinitialize_outputs(self) -> Dict[str, object]:
         """Initialisiert alle DMX-Ausgaben neu ohne Neustart der Anwendung.

@@ -557,10 +557,11 @@ class FXEngine:
             self.stats["configs"] += 1
         if not snap["assign"]:
             return
-        runner.master = self._state.effective_master("")
+        master = runner.master = self._state.effective_master("")
         batches, live = runner.tick(now, audio_engine.values() if snap["audio"] else None)
+        current = lambda: self._state.effective_master("") == master          # Grand Master waehrend des Rechnens bewegt: diese Werte sind veraltet (naechster Takt)
         for universe, channels in batches.items():
-            self._dmx.commit_batch(universe, channels)
+            self._dmx.commit_batch(universe, channels, guard=current)
         self._touched_universes.update(batches.keys())
         self._live.update(live)
 
@@ -575,9 +576,7 @@ class FXEngine:
                 self._sig = sig
                 self._sent_at = now
                 self.stats["configs"] += 1
-        master = self._state.effective_master("")
-        if master != self._master_sent and proc.send({"cmd": "fxgm", "gm": master}):
-            self._master_sent = master
+        self._send_master(proc)
         if snap["audio"]:
             proc.send({"cmd": "fxaudio", "a": audio_engine.values()})
         if not snap["assign"]:
@@ -593,14 +592,37 @@ class FXEngine:
                 proc.send(again)
                 self._sent_at = now
             return
-        for universe, (values, mask) in overlay.items():
-            if self._dmx.mirror_overlay(universe, values, mask):
+        for universe, (values, mask, master_at) in overlay.items():
+            if self._dmx.mirror_overlay(universe, values, mask, master_at, lambda: self._state.effective_master(""), self._dimmer_channels):
                 self._touched_universes.add(universe)
         seq = proc.fx_live_seq
         if seq != self._live_seq:
             self._live_seq = seq
             for fid, cat, abstract in proc.fx_live:
                 self._live[(fid, cat)] = abstract
+
+    def _dimmer_channels(self, universe: int) -> set:
+        """Die Dimmer-Kanaele (0-basiert) aller Geraete eines Universums."""
+        found = set()
+        for fx in list(self._state.fixtures.values()):
+            if fx.universe == universe:
+                offset = self._offsets_for(fx).get("Dimmer")
+                if offset is not None:
+                    found.add(fx.start_channel - 1 + offset)
+        return found
+
+    def _send_master(self, proc) -> None:
+        master = self._state.effective_master("")
+        if master != self._master_sent and proc.send_master(master):
+            self._master_sent = master
+
+    def sync_master(self) -> None:
+        """Direkt nach einem Wechsel von Grand Master / Blackout: den Ausgabe-Prozess sofort informieren (nicht erst im naechsten Takt) - eine unmittelbar danach gestartete
+        Ueberblendung rechnet so schon mit dem neuen Master."""
+        with self.lock:
+            proc = self._dmx.fx_process()
+            if proc is not None and self.mode == "process":
+                self._send_master(proc)
 
     def _finish_ramps(self, now: float) -> None:
         """Ausblenden beendet: der Effekt endet auf dem Neutralwert (Zuweisung faellt weg). Eingeblendete Rampen werden nach kurzer Zeit vergessen."""

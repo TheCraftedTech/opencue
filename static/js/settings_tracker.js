@@ -61,7 +61,7 @@
       "settings-default-universe": d.default_universe,
       "settings-panel-defaults-bg-swatch": pd.background_color, "settings-panel-defaults-text-swatch": pd.text_color, "settings-panel-defaults-header-bg-swatch": pd.header_background_color,
       "settings-panel-defaults-shadow": pd.shadow_enabled, "settings-panel-defaults-corners": pd.corner_style,
-      "settings-remote-master": !!(rem.enabled || rem.https_enabled), "settings-remote-enabled": rem.enabled, "settings-remote-port": rem.port, "settings-remote-https-enabled": rem.https_enabled, "settings-remote-https-port": rem.https_port, "settings-remote-mdns": rem.mdns_enabled,
+      "settings-remote-master": !!(rem.enabled || rem.https_enabled), "settings-remote-enabled": rem.enabled, "settings-remote-port": rem.port, "settings-remote-https-enabled": rem.https_enabled, "settings-remote-https-port": rem.https_port, "settings-remote-mdns": rem.mdns_enabled, "settings-remote-controller": rem.controller_enabled,
       "settings-lock-enabled": false, "settings-lock-minutes": "0",
       "settings-tb-layout": true, "settings-tb-stage": true, "settings-tb-show": true, "settings-tb-blackout": true, "settings-tb-timecode": true, "settings-tb-clock": true, "settings-tb-dmx": true, "settings-tb-remote": true, "settings-tb-kiosk": true, "settings-tb-lock": true, "settings-tb-voice": true, "settings-tb-midi": true, "settings-tb-undogo": true,
     };

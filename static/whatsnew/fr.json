@@ -1,6 +1,38 @@
 {
  "releases": [
   {
+   "version": "2.4.0",
+   "date": "2026-11-30",
+   "title": "Master et 3D corrigés, interface pour votre propre matériel",
+   "items": [
+    {
+     "icon": "bulb",
+     "title": "Master sans éclairs",
+     "text": "Déplacer le Grand Master ou utiliser le Blackout ne fait plus s'allumer un instant les projecteurs éteints – ni sur la ligne DMX ni dans la vue 3D."
+    },
+    {
+     "icon": "stage",
+     "title": "3D : lyres et image",
+     "text": "Le pan fait de nouveau tourner la lyre et le tilt la tête (p. ex. TMH-S400), et changer l'intensité ou la position n'affiche plus d'image noire."
+    },
+    {
+     "icon": "wheel",
+     "title": "Roues de gobos sur le bon canal",
+     "text": "Avec certains fichiers, un bouton de gobo écrivait sur le canal de contrôle. Les roues sur canaux 16 bits règlent désormais les bonnes valeurs."
+    },
+    {
+     "icon": "gear",
+     "title": "Pour votre propre matériel",
+     "text": "Les pupitres faits maison peuvent se connecter avec le mot de passe d'accès distant (désactivé par défaut) et reçoivent effets, layout, gobos et pointage par l'interface."
+    },
+    {
+     "icon": "info",
+     "title": "Contrôleur matériel OpenCue",
+     "text": "Le développement a commencé, il n'est pas encore terminé. Il sera peut-être public un jour – vraiment peut-être, et la publication de son code reste ouverte."
+    }
+   ]
+  },
+  {
    "version": "2.3.0",
    "date": "2026-11-24",
    "title": "Export MVR et 3D dans sa propre fenêtre",

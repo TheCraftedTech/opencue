@@ -38,6 +38,8 @@ Zet je het weer uit, dan worden de luisteraars direct weer gesloten.
 
 > **Windows-firewall:** als toegang op afstand voor het eerst wordt ingeschakeld, kan Windows vragen of OpenCue in het netwerk mag communiceren. Sta het toe voor je **privénetwerk**; anders kunnen andere apparaten niet verbinden.
 
+**Hardwarecontrollers:** met de schakelaar *Hardwarecontrollers toestaan* (standaard: uit) mogen zelfgebouwde apparaten, bijvoorbeeld een paneel met faders, zich met hetzelfde wachtwoord aanmelden en de show via de hardware-interface bedienen en bewerken – zonder de webinterface. Zet je hem uit, dan worden ze meteen verbroken. Hoe een apparaat zich aanmeldt, staat in de handleiding *REST-API*, paragraaf 3.
+
 ---
 
 ## 3. Een apparaat verbinden

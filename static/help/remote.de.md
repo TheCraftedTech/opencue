@@ -38,6 +38,8 @@ Schaltest du es wieder aus, werden die Listener sofort wieder geschlossen.
 
 > **Windows-Firewall:** Beim ersten Einschalten fragt Windows eventuell, ob OpenCue im Netzwerk kommunizieren darf. Erlaube es für dein **privates** Netzwerk, sonst können sich andere Geräte nicht verbinden.
 
+**Hardware-Controller:** Mit dem Schalter *Hardware-Controller erlauben* (Standard: aus) dürfen sich selbstgebaute Geräte, zum Beispiel ein Pult mit Fadern, mit demselben Passwort anmelden und die Show über die Hardware-Schnittstelle bedienen und bearbeiten – ohne die Weboberfläche. Schaltest du ihn aus, werden verbundene Geräte sofort getrennt. Wie das Gerät sich anmeldet, steht in der Anleitung *REST-API*, Abschnitt 3.
+
 ---
 
 ## 3. Ein Gerät verbinden

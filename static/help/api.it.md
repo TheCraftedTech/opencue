@@ -104,6 +104,18 @@ Sul disco viene memorizzato solo un **hash** del token, mai il token stesso.
 
 **Preset** nella finestra: *Sola lettura* (i quattro permessi di lettura), *Esercizio* (lettura più liste di cue, timecode, blackout/master, audio, programmer, chat e note e i pulsanti / fader / interruttori della console – niente comandi, niente DMX diretto), *Modifica show* (Esercizio più liste di cue e cue, variabili, effetti), *Accesso completo* e *Predefinito*.
 
+### Controller hardware: accesso con la password
+
+Un dispositivo autocostruito senza browser (per esempio un pannello con fader e firmware proprio) può accedere con la **password dell'accesso remoto** invece che con un token. Requisiti: **accesso remoto** attivo, una password impostata e in *Impostazioni → Controllo remoto* l'interruttore **Consenti controller hardware** attivo (predefinito: disattivo). Non servono un token API né l'interruttore *API REST attiva*.
+
+1. `GET /remote/ping` → `{"ok": true, "enabled": true, "controller": true}` (`controller: false` = non consentito).
+2. `POST /auth/login` con `{"password": "…", "client": "controller"}` → `200 {"ok": true}` e il cookie `oc_session` (valido 12 ore). Con l'interruttore disattivo: `403 {"ok": false, "reason": "controller_disabled"}`; cinque password errate bloccano per 60 s (`429`).
+3. Chiamate HTTP sotto `/api/v1` e WebSocket `/api/v1/ws` con l'intestazione `Cookie: oc_session=…` e **senza** intestazione `Origin` (con `Origin` il cookie non vale). Il WebSocket risponde subito con `hello`, senza messaggio `auth`.
+
+**Permessi:** *Usare* più *Liste e cue*, *Variabili*, *Effetti* e *Comandi*. Non: DMX grezzo, script di effetti, patch, show, media, layout, uscite DMX e lingua. Attenzione: con *Comandi* un dispositivo può anche attivare ciò che la riga di comando permette – dai la password solo a dispositivi di fiducia.
+
+**Fine dell'accesso:** cambiando la password la connessione termina con il codice `4401`; disattivando l'accesso remoto o l'interruttore, con `4403`. Alla scadenza della sessione dopo 12 ore una connessione aperta resta; alla connessione successiva arriva `401` e il dispositivo accede di nuovo. Il cookie non apre né l'interfaccia web né altri indirizzi.
+
 ---
 
 ## 4. Regole per tutte le richieste
@@ -163,18 +175,19 @@ Tutti i percorsi iniziano con `/api/v1`. Il permesso nella colonna di destra è 
 | GET | `/` | Indice: versione, link, cosa può fare questo token | Stato |
 | GET | `/status` | Stato complessivo: show, blackout, master, timecode, selezione, lista di cue attiva, uscite DMX, numeri | Stato |
 | GET | `/blackout` · `/master` · `/timecode` · `/selection` | Una parte dello stato | Stato |
-| GET | `/system` | Versione, lingua, uscite DMX (Art-Net, sACN, USB), universi, accesso remoto, cartella dati | Stato |
+| GET | `/system` | Versione, lingua, uscite DMX (Art-Net, sACN, USB), universi, accesso remoto, cartella dati, valori predefiniti per le nuove cue | Stato |
 | GET | `/showfile` | Nome dello show caricato, se ha modifiche non salvate e un file | Stato |
 | GET | `/programmer` | Selezione, i valori impostati a mano (percentuale, colore + hex, canali grezzi), le variabili che seguono, gli effetti in esecuzione | Stato |
 | GET | `/audio` · `/audio/devices` | L'analisi audio in diretta e le impostazioni / ogni ingresso audio | Stato |
 | GET | `/system/usb-ports` · `/command/suggest?text=` | Porte seriali per DMX USB / completamenti per un comando (come Tab nella riga di comando) | Stato |
 | GET | `/events` | **Flusso in diretta** delle modifiche (Server-Sent Events, sezione 6) | Stato |
-| GET | `/fixtures` | Tutti gli apparecchi. Facoltativi `?universe=`, `?group=`, `?include_state=true` | Dati dello show |
+| GET | `/fixtures` | Tutti gli apparecchi. Facoltativi `?universe=`, `?group=`, `?include_state=true`. Con il posto nella vista «Layout» (`layout_x`, `layout_y`). | Dati dello show |
 | GET | `/fixtures/{fixture}` | Un apparecchio con ogni canale (indirizzo, valore DMX attuale) e il suo stato | Dati dello show |
+| GET | `/fixtures/{fixture}/wheels` | Le ruote gobo e prisma dell'apparecchio nella modalità in patch, con tutte le posizioni | Dati dello show |
 | GET | `/fixture-types` | La libreria apparecchi: id, nome, produttore, modalità con numero di canali (`?q=` filtra) | Dati dello show |
 | GET | `/groups` · `/variable-groups` · `/effect-groups` | Gruppi di apparecchi, gruppi di variabili, gruppi di effetti | Dati dello show |
 | GET | `/variables` · `/variables/{ref}` | Tutte le variabili / una (con quante voci di cue la usano) | Dati dello show |
-| GET | `/effects` · `/effects/{ref}` · `/effects/assignments` | Effetti / un effetto con le informazioni del suo tipo / quale effetto gira su quale apparecchio | Dati dello show |
+| GET | `/effects` · `/effects/{ref}` · `/effects/assignments` | Effetti / un effetto con le informazioni del suo tipo / quale effetto gira su quale apparecchio; l'elenco indica `category` e `attrs` | Dati dello show |
 | GET | `/effect-scripts` · `/effect-scripts/{name}` | Tutti i tipi di effetto (categoria, tag, impostazioni) / il testo sorgente di uno | Dati dello show |
 | GET | `/cuelists` · `/cuelists/{list}` | Tutte le liste di cue con cue attivo, fader e stato di riproduzione / una lista con tutti i suoi cue | Dati dello show |
 | GET | `/cuelists/{list}/cues` | I cue di una lista; `?detail=true` aggiunge **cosa modifica ogni cue** | Dati dello show |
@@ -184,7 +197,9 @@ Tutti i percorsi iniziano con `/api/v1`. Il permesso nella colonna di destra è 
 | GET | `/layouts` | Layout salvati della console | Dati dello show |
 | GET | `/widgets` | I pannelli Pulsante / Fader / Interruttore della console: comandi, limiti e valore del fader, stato dell'interruttore | Dati dello show |
 | GET | `/dmx` · `/dmx/{universe}` | Gli universi e i loro valori (`?first=&last=`, `?nonzero=true`) | Uscita DMX |
-| GET | `/fixtures/state` | Lo stato in diretta di **ogni** apparecchio (ciò che la console emette ora) | Uscita DMX |
+| GET | `/fixtures/state` | Lo stato in diretta di **ogni** apparecchio (ciò che la console emette ora), con `look` (colore, gobo, shutter) | Uscita DMX |
+| GET | `/stage` | Simulazione 3D: stato del puntamento per la selezione (vedi la fine della sezione 6) | Dati dello show |
+| GET | `/gobos/{id}` | L'immagine di un gobo (PNG), identificativo da `look.gobos` | Dati dello show |
 
 ### Esercizio
 
@@ -194,13 +209,15 @@ Tutti i percorsi iniziano con `/api/v1`. Il permesso nella colonna di destra è 
 | POST | `/commands` | `{"commands": ["…", "…"], "stop_on_error": false}` – fino a 100 | Comandi della console |
 | POST | `/cuelists/{list}/go` | `{"cue": "2"}` facoltativo (senza: il cue successivo) | Liste di cue |
 | POST | `/cuelists/{list}/back` · `/pause` · `/resume` · `/stop` | – | Liste di cue |
-| PUT | `/cuelists/{list}/fader` | `{"value": 70}` (percentuale) | Liste di cue |
+| PUT | `/cuelists/{list}/fader` | `{"value": 70}` (percentuale) – senza voce nella cronologia dei comandi | Liste di cue |
 | PUT | `/timecode` | `{"action": "play" \| "pause" \| "stop" \| "seek" \| "rate", "position": …, "direction": 1, "rate": 1}` | Timecode |
 | PUT | `/blackout` | `{"enabled": true}` (senza valore: commuta) | Blackout e master |
 | PUT | `/master` | `{"value": 80}` (percentuale) | Blackout e master |
 | PUT | `/audio` | `{"running": true, "device": "demo", "settings": {"mode": "manual", "bpm": 128}}` – ogni campo facoltativo | Audio |
 | POST | `/audio/tap` | – (un tocco del pulsante del tempo) | Audio |
 | PUT | `/selection` | `{"fixtures": [1, 2], "mode": "set" \| "add" \| "remove" \| "clear"}` (anche `group`) | Programmer e selezione |
+| POST | `/stage/auto` | `{"kind": "focus"}` · `{"kind": "zoom", "radius": 0.8}` – Simulazione 3D: autofocus / autozoom per la selezione | Programmer e selezione |
+| PUT | `/stage/aim` | `{"armed": true}` – Simulazione 3D: modalità puntamento on / off | Programmer e selezione |
 | PUT | `/programmer/values` | `{"fixtures": [1, 2], "values": {"dimmer": 80, "color": "#ff0000"}}` | Programmer e selezione |
 | POST | `/programmer/variables` | `{"variable": "Warm white", "fixtures": [1, 2]}` – applica e collega una variabile | Programmer e selezione |
 | POST | `/widgets/{id}/press` | – (esegue il comando di un pulsante) | Pulsanti, fader, interruttori della console |
@@ -687,11 +704,47 @@ event: command
 data: {"command": "Fixture 1 At 10", "success": true, "message": "OK: …", "time": "21:14:03"}
 ```
 
-La connessione resta aperta. Arrivano prima `hello` e un messaggio per genere con lo **stato attuale**, poi ogni modifica. Generi: `cue` (il cue attivo di una lista è cambiato), `cuelists` (liste / cue aggiunti, rimossi, rinominati), `blackout`, `master`, `timecode` (avviato, fermato, velocità), `selection`, `effects`, `fixtures`, `variables`, `show` (nome / modifiche non salvate), `command` (è stato eseguito un comando di console, da qualsiasi parte), `audio` (sorgente aperta / chiusa, tempo, segnale presente). Solo su richiesta (`?events=beat,hit`): `beat` (ogni battito, con il tempo) e `hit` (ogni colpo di cassa / rullante / hi-hat: `{"drum": "kick", "strength": 0.9}`). `?events=` limita il flusso. Le modifiche vengono rilevate entro circa 0,1 s. Ogni 15 s arriva una riga di commento (`: keep-alive`); al massimo 20 flussi girano contemporaneamente. Richiede il permesso *Stato*. Su richiesta anche `notebook` (un messaggio di chat o una nota è cambiato; richiede il permesso *Leggere chat e note*).
+La connessione resta aperta. Arrivano prima `hello` e un messaggio per genere con lo **stato attuale**, poi ogni modifica. Generi: `cue` (il cue attivo di una lista è cambiato), `cuelists` (liste / cue aggiunti, rimossi, rinominati, tempi, trigger o modalità di riproduzione cambiati), `blackout`, `master`, `timecode` (avviato, fermato, velocità), `selection`, `effects`, `fixtures`, `variables`, `show` (nome / modifiche non salvate), `command` (è stato eseguito un comando di console, da qualsiasi parte), `audio` (sorgente aperta / chiusa, tempo, segnale presente). Solo su richiesta (`?events=beat,hit`): `beat` (ogni battito, con il tempo) e `hit` (ogni colpo di cassa / rullante / hi-hat: `{"drum": "kick", "strength": 0.9}`). `?events=` limita il flusso. Le modifiche vengono rilevate entro circa 0,1 s. Ogni 15 s arriva una riga di commento (`: keep-alive`); al massimo 20 flussi girano contemporaneamente. Richiede il permesso *Stato*. Su richiesta anche `notebook` (un messaggio di chat o una nota è cambiato; richiede il permesso *Leggere chat e note*). Per mostrare i fader: `cuelist_fader` segnala i fader di **tutte** le liste di cue in percentuale (`{"cuelists":[{"id":…,"name":…,"value":100.0}]}`), anche quando vengono mossi alla console.
 
 In un browser `EventSource` non può inviare intestazioni: usate invece `?access_token=<token>`, oppure `fetch()` con un'intestazione e leggete il flusso. Il token compare allora nell'indirizzo, quindi date a una tale pagina un token proprio con solo *Stato*.
 
 ---
+
+### Per dispositivi con uno schermo proprio: effetti, layout, luce, simulazione 3D
+
+Un dispositivo che comanda la console con uno schermo proprio (per esempio il controller hardware) ha bisogno di questi dati.
+
+- **Effetti** (`GET /effects`): `category` è `dimmer`, `color`, `position`, `zoom`, `focus` o `gobo`; `attrs` indica che cosa l'effetto imposta davvero. Se un effetto di posizione usa un solo asse, l'altro resta utilizzabile: joystick con due volte lo stesso attributo, per esempio `"axes": {"x": "tilt", "y": "tilt"}` e `x` = 0. Vale `y`, viene scritto solo questo attributo, l'effetto sull'altro asse continua.
+- **Layout**: `layout_x` / `layout_y` di ogni apparecchio (unità = una tessera, anche negativi). Spostare una tessera genera l'evento `fixtures`.
+- **Aspetto della luce**: `look` in `state` e nell'abbonamento `fixtures`. `color` è il colore della luce, ruota colori compresa (indipendente dall'intensità, `#ffffff` senza sistema colore), `gobos` le immagini delle posizioni scelte (prima la ruota 1; vuoto senza gobo, con ruota aperta o che scorre), `shutter` è `open`, `closed` o `strobe`. `GET /gobos/{id}` fornisce le immagini (solo PNG fino a 100 kB; memorizzabili per un giorno).
+- **Valori predefiniti per le nuove cue**: `GET /system` → `defaults`.
+- **Ruote gobo e prisma** (`GET /fixtures/{fixture}/wheels`): prima le ruote gobo, poi i prismi (al massimo 6, 40 posizioni ciascuna; `[]` senza queste ruote). `select.key` e `rotation[].key` indicano come impostare: `gobo`, `gobo_spin`, `gobo2`, `gobo2_spin`, `prism` in percentuale (DMX × 100 / 255) oppure `ch<N>` come valore DMX; `value` è il valore DMX attuale. Per posizione: l'intervallo `from` / `to`, il valore `value` che la inserisce correttamente, `image` (identificativo per `GET /gobos/{id}` o `null`) e per i prismi `facets`. Un prisma senza posizione «aperto» nel file si spegne con un valore fuori dall'intervallo (di solito 0).
+- **Simulazione 3D**: il calcolo avviene nella simulazione 3D di un dispositivo connesso, di preferenza sul computer con OpenCue. Tutte le chiamate valgono per la selezione della console. `available` false: nessun dispositivo ha una simulazione con apparecchi posizionati; allora `auto` e `aim` rispondono `409 sim_unavailable` (anche senza risposta per 2 s). `GET /stage` ha al massimo 1,5 s e risponde subito.
+
+```text
+GET /api/v1/fixtures/1/wheels
+{"wheels": [{"name": "gobo rotating", "type": "gobo", "select": {"key": "gobo", "name": "Gobo1", "value": 0},
+             "rotation": [{"key": "gobo_spin", "name": "Gobo1SelectSpin", "value": 0}],
+             "slots": [{"name": "gobo1", "from": 10, "to": 19, "value": 14, "image": "7c051cf0fe91e16f", "facets": 0}, …]}, …]}
+
+GET /api/v1/effects
+{"effects": [{"id": "…", "name": "Pan/Tilt Circle", "group": "", "script": "circle", "params": {}, "category": "position", "attrs": ["pan", "tilt"]}]}
+
+GET /api/v1/fixtures/1
+{"fid": 1, "name": "TMH-S400 CMY 1", …, "layout_x": -3.0, "layout_y": 2.5, "state": {…, "look": {"color": "#ff00ff", "gobos": ["7c051cf0fe91e16f"], "shutter": "open"}}}
+
+GET /api/v1/system
+{…, "defaults": {"cue_play_mode": "tracking", "cue_trigger": "go"}}
+
+GET /api/v1/stage
+{"available": true, "aimable": 3, "armed": false, "radius": 0.5, "zoom": {"kind": "all", "min": 0.68, "max": 3.74}}
+
+POST /api/v1/stage/auto   {"kind": "zoom", "radius": 0.8}
+{"done": 3, "skipped": 0, "miss": 0, "clamped": 0}
+
+PUT /api/v1/stage/aim     {"armed": true}
+{"armed": true}
+```
 
 ## 7. Piccoli programmi
 
@@ -783,8 +836,9 @@ Il token si può inviare in tre modi (i microcontrollori trovano l'indirizzo pi�
 1. nell'indirizzo: `ws://opencue.local:8000/api/v1/ws?access_token=oc_xxxxxxxx`
 2. nell'intestazione: `Authorization: Bearer oc_xxxxxxxx` (o `X-API-Key`)
 3. come **primo messaggio** entro 5 s: `{"op": "auth", "token": "oc_xxxxxxxx"}`
+4. come **controller hardware** (sezione 3) con il cookie `oc_session` e senza `Origin` – `hello` arriva subito.
 
-Poi OpenCue invia `{"op": "hello", ...}` con i permessi, le operazioni, gli argomenti e i limiti consentiti. Gli errori chiudono la connessione con un codice: `4401` (token mancante / sbagliato), `4403` (API spenta, solo questo PC, accesso remoto spento, token disattivato), `4429` (troppi tentativi falliti / troppe connessioni). Valgono le stesse regole di HTTP: *API REST attiva*, *Raggiungibile da*, blocco dopo tentativi falliti. Al massimo 10 connessioni sono aperte contemporaneamente.
+Poi OpenCue invia `{"op": "hello", ...}` con i permessi, le operazioni, gli argomenti e i limiti consentiti. Gli errori chiudono la connessione con un codice: `4401` (token mancante / sbagliato), `4403` (API spenta, solo questo PC, accesso remoto spento, token disattivato), `4429` (troppi tentativi falliti / troppe connessioni). Valgono le stesse regole di HTTP: *API REST attiva*, *Raggiungibile da*, blocco dopo tentativi falliti. Al massimo 10 connessioni sono aperte contemporaneamente. `hello` e `pong` indicano l'ora: `server_ms` (UTC, millisecondi dal 1970) e `utc_offset_minutes` (differenza tra l'ora locale del computer e UTC in minuti, ora legale compresa, p. es. `60` o `120`). Ora locale = `server_ms` + `utc_offset_minutes` × 60000.
 
 Ogni messaggio è un oggetto JSON con `"op"`. Un **`"id"`** facoltativo (qualsiasi numero o testo) torna nella risposta: `{"op": "ack", "id": 7, ...}` in caso di successo, `{"op": "error", "id": 7, "code": "...", "message": "..."}` in caso di errore. Senza `id` vengono risposti solo gli errori. Un messaggio difettoso non termina mai la connessione.
 
@@ -803,7 +857,7 @@ Ogni messaggio è un oggetto JSON con `"op"`. Un **`"id"`** facoltativo (qualsia
 | `timecode` | Timecode | Controllare il timecode: `{"op":"timecode","action":"play"}` (anche `pause`, `stop`, `seek`, `rate`) – oppure `{"op":"timecode","action":"sync","position":12345,"running":true}`: OpenCue **segue** un clock esterno (posizione in ms o `"0:12.345"`; gli scostamenti sotto 60 ms non vengono corretti così il clock non trema; un salto lo sposta senza far scattare i cue) |
 | `audio_in` | Audio | Audio **in ingresso** – vedi sotto |
 | `subscribe`, `unsubscribe` | per argomento | **Sottoscrivere** valori in diretta – vedi sotto |
-| `ping` | – | Risposta `{"op":"pong","t":<il vostro t>,"server_ms":...}`: misurare il tempo di andata e ritorno, confrontare i clock |
+| `ping` | – | Risposta `{"op":"pong","t":<il vostro t>,"server_ms":...,"utc_offset_minutes":...}`: misurare il tempo di andata e ritorno, confrontare i clock |
 
 Le destinazioni (`set`, `joystick`, `select`) si chiamano come nelle route HTTP: `"fixtures": [1, 2, "Front 3"]`, `"fixture": 5`, `"group": "Front"` e / o `"selection": true` (la selezione della console). Senza nessuna di esse si usa la selezione.
 
@@ -842,7 +896,7 @@ Altri campi: `stick` (un nome quando un dispositivo ha più leve; predefinito `m
 |---|---|---|
 | `audio` | Stato | `{"op":"audio","t":ms,"running":true,"v":{"a_level":0.62,"a_bass":0.9,"a_bpm":124,...}}` – le variabili audio dell'analisi audio; `"keys": ["a_level","a_bass"]` le limita |
 | `dmx` | DMX | `"universes": [1]` (fino a 8): prima `{"op":"dmx","universe":1,"full":true,"values":[512 numbers]}`, poi solo `{"op":"dmx","universe":1,"changes":{"17":255}}` (canale → valore) |
-| `fixtures` | DMX | `{"op":"fixtures","values":{"3":{"pan":12.5,"tilt":50,"dimmer":100,"color":{...}}}}` – valori in diretta per **numero** di apparecchio, solo quelli cambiati |
+| `fixtures` | DMX | `{"op":"fixtures","values":{"3":{"pan":12.5,"tilt":50,"dimmer":100,"color":{...}}}}` – valori in diretta per **numero** di apparecchio, solo quelli cambiati; con `look`, anche se gira solo una ruota gobo o colori |
 | `timecode` | Stato | `{"op":"timecode","ms":83400,"text":"00:01:23.400","running":true,"direction":1,"rate":1}` – mentre il clock scorre a ogni tick (fino a 60 Hz), altrimenti solo a una modifica (avvio, stop, salto, velocità) |
 | `events` | Stato | come `GET /events`: `{"op":"event","event":"cue","data":{...}}`; `"events": ["cue","blackout"]` sceglie (predefinito: i generi standard; `beat` e `hit` solo su richiesta). Prima viene lo stato attuale |
 

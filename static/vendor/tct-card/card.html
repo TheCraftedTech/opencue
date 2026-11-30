@@ -1,0 +1,26 @@
+<!doctype html>
+<!--
+  Footer-Leiste "Powered by TheCraftedTech" fuer den Ueber-Dialog (static/js/about.js): lokale Kopie der digitalen Visitenkarte, laeuft ohne Internet.
+  (c) 2026 Samuel Zenker (TheCraftedTech) - https://thecraftedtech.github.io/business-card.html?powered
+  Aufruf: card.html?powered&width=100%25&theme=dark|light      Herkunft und Aktualisieren: README.md
+-->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Powered by TheCraftedTech</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="assets/business-card/card.css">
+</head>
+<body>
+<div class="stage" id="stage" hidden>
+  <article class="card" id="card">
+    <div class="bg" aria-hidden="true"></div>
+    <div class="inner" id="inner"></div>
+  </article>
+</div>
+<script src="assets/business-card/config.js"></script>
+<script src="assets/business-card/card.js"></script>
+<script>TCTCard.boot();</script>
+</body>
+</html>

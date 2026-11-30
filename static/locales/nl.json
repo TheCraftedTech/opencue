@@ -1176,6 +1176,8 @@
   "SETTINGS_REMOTE_MDNS_WAIT": "Zoeken naar de naam in het netwerk en registreren...",
   "SETTINGS_REMOTE_MDNS_NEEDS_ACCESS": "De naam geldt zodra HTTP of HTTPS hieronder is toegestaan.",
   "SETTINGS_REMOTE_MDNS_ERROR": "Geen netwerknaam: {msg}",
+  "SETTINGS_REMOTE_CONTROLLER": "Hardwarecontrollers toestaan",
+  "SETTINGS_REMOTE_CONTROLLER_HINT": "Zelfgebouwde apparaten, bijvoorbeeld een paneel met faders, mogen zich met het wachtwoord van de toegang op afstand aanmelden en de show bedienen en bewerken.",
   "SETTINGS_REMOTE_HTTPS_PORT": "HTTPS-poort",
   "SETTINGS_REMOTE_HTTPS_PORT_INVALID": "De https-poort moet tussen 1024 en 65535 liggen en verschillen van de HTTP-poort.",
   "REMOTE_CLIENTS_TITLE": "Clients op afstand",

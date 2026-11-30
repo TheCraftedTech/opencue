@@ -18,6 +18,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import threading
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -331,7 +332,7 @@ _fixture_channel_info_cache: Dict[str, Dict[str, List[Dict[str, Any]]]] = {}
 #  - alle vier Ergebnisse eines Typs entstehen in EINEM Durchgang (die Datei wird einmal gelesen; gleichzeitige Abfragen warten auf dieselbe Arbeit),
 #  - das Lesen laeuft in einem eigenen Hilfsprozess (main.py --gdtf-worker): der XML-Leser von pygdtf haelt die Sperre des Interpreters Sekunden lang, ein Thread haette den Server trotzdem angehalten,
 #  - die fertigen Ergebnisse stehen auf der Platte (<Datenordner>/cache/gdtf_derived/<Art>/<Typ>.json, gueltig nur fuer Datei-Zeit + Groesse, DERIVED_VERSION und pygdtf-Version), ein Neustart liest nichts mehr.
-DERIVED_VERSION = 1
+DERIVED_VERSION = 2          # 2: Raeder am waehlenden Kanal (nicht am ersten Verweis), DMX-Bereiche von 16-Bit-Raedern als Byte
 _MAX_PARSED_OBJECTS = 3
 _KINDS = ("wheels", "channels", "shutter", "beamfx")
 _EMPTY = {"wheels": [], "channels": {}, "shutter": {}, "beamfx": {}}
@@ -487,6 +488,11 @@ def _derived(kind: str, fixture_id: str) -> Any:
         return memory.get(fixture_id, _EMPTY[kind])
 
 
+def derived_ready(fixture_id: str) -> bool:
+    """Raeder, Shutter und Gobo-Kanaele des Typs liegen im Speicher (Abfragen lesen dann keine Datei und sind sofort fertig)."""
+    return all(fixture_id in _memory(kind) for kind in ("wheels", "shutter", "beamfx"))
+
+
 def get_fixture_channel_info(fixture_id: str) -> Dict[str, List[Dict[str, Any]]]:
     return _derived("channels", fixture_id)
 
@@ -559,6 +565,34 @@ def _compute_channel_info(fixture_id: str) -> Dict[str, List[Dict[str, Any]]]:
     return result
 
 
+_WHEEL_PREFIX = {"gobo": "Gobo", "prism": "Prism", "color": "Color"}
+
+
+def _wheel_type(name: str) -> str:
+    text = str(name).lower()
+    if "gobo" in text:
+        return "gobo"
+    if "color" in text or "colour" in text:
+        return "color"
+    if "prism" in text:
+        return "prism"
+    if "animation" in text:
+        return "animation"
+    return "other"
+
+
+def _wheel_channel_rank(wtype: str, channel_attribute: str, function_attribute: str) -> Optional[tuple]:
+    """Wie gut ein Verweis auf ein Rad den Kanal beschreibt, der dessen Slot waehlt (kleiner = besser); None: dieser Kanal ist es sicher nicht.
+    Gobo- / Prismen- / Farbraeder: nur Kanaele der passenden Art; zuerst "Gobo1" vor "Gobo1PosRotate", dann die Auswahl-Funktion selbst vor Drehen / Wackeln."""
+    prefix = _WHEEL_PREFIX.get(wtype)
+    if prefix is None:                                       # andere Raeder: wie bisher der erste Verweis
+        return (0, 0)
+    if not channel_attribute.startswith(prefix):
+        return None
+    selects = re.fullmatch(r"(Gobo|Prism|Color|ColorMacro)\d*", channel_attribute) is not None
+    return (0 if selects else 1, 0 if function_attribute == channel_attribute else 1)
+
+
 def _compute_wheels(fixture_id: str) -> List[Dict[str, Any]]:
     """Extrahiert Wheel-Slot-Daten (Gobo/Farbe/Prism) inkl. DMX-Bereiche und Base64-Bilder.
 
@@ -577,9 +611,10 @@ def _compute_wheels(fixture_id: str) -> List[Dict[str, Any]]:
 
     # Pro Wheel-Name: ChannelSets (exakte DMX-Bereiche), Attributname des
     # logischen Kanals (z.B. "Gobo1", "Gobo2", "Color1") und Kanal-Offset.
-    # Erste Fundstelle pro Wheel-Name gewinnt (wird aus dem ersten DMX-Mode
-    # gelesen, spaetere Modi koennen andere Offsets haben - aber fuers
-    # Frontend-Mapping genuegt der erste vollstaendig definierende Kanal).
+    # Massgeblich ist der Kanal, der das Rad WAEHLT (_wheel_channel_rank), nicht
+    # der erste Verweis: manche Dateien nennen das Rad zuerst bei einer
+    # Reset-Funktion auf einem Steuerkanal - ein Slot-Knopf haette dann dorthin
+    # geschrieben. Bei gleichem Rang gilt die erste Fundstelle (erster DMX-Mode).
     wheel_ch_info: Dict[str, Dict[str, Any]] = {}
     for mode in ft.dmx_modes:
         for ch in mode.dmx_channels:
@@ -591,8 +626,14 @@ def _compute_wheels(fixture_id: str) -> List[Dict[str, Any]]:
             for cf in lc.channel_functions:
                 wobj = getattr(cf, "wheel", None)
                 wname = str(wobj) if wobj else ""
-                if wname and wname not in wheel_ch_info:
+                if not wname:
+                    continue
+                rank = _wheel_channel_rank(_wheel_type(wname), attr_name, str(cf.attribute))
+                if rank is None:
+                    continue
+                if wname not in wheel_ch_info or rank < wheel_ch_info[wname]["rank"]:
                     wheel_ch_info[wname] = {
+                        "rank": rank,
                         "attribute_name": attr_name,
                         "channel_offset": offset,
                         "channel_sets": list(cf.channel_sets) if cf.channel_sets else [],
@@ -618,17 +659,7 @@ def _compute_wheels(fixture_id: str) -> List[Dict[str, Any]]:
     result: List[Dict[str, Any]] = []
     for wheel in ft.wheels:
         wname = wheel.name
-        wname_l = wname.lower()
-        if "gobo" in wname_l:
-            wtype = "gobo"
-        elif "color" in wname_l or "colour" in wname_l:
-            wtype = "color"
-        elif "prism" in wname_l:
-            wtype = "prism"
-        elif "animation" in wname_l:
-            wtype = "animation"
-        else:
-            wtype = "other"
+        wtype = _wheel_type(wname)
 
         ch_info = wheel_ch_info.get(wname, {})
         csets = ch_info.get("channel_sets", [])
@@ -646,10 +677,9 @@ def _compute_wheels(fixture_id: str) -> List[Dict[str, Any]]:
             slot_idx = i + 1
             mfn = str(slot.media_file_name) if slot.media_file_name else ""
             cs = cset_by_slot.get(slot_idx)
-            if cs:
-                dmx_from = int(cs.dmx_from.value)
-                dmx_to = int(cs.dmx_to.value)
-            else:
+            dmx_from = _coarse(cs.dmx_from) if cs else None                # bei 16-Bit-Raedern das hoechste Byte
+            dmx_to = _coarse(cs.dmx_to) if cs else None
+            if dmx_from is None or dmx_to is None:
                 dmx_from = max(0, slot_idx * 256 // n_slots - 256 // n_slots)
                 dmx_to = min(255, slot_idx * 256 // n_slots - 1)
             dmx_center = max(0, min(255, (dmx_from + dmx_to) // 2))

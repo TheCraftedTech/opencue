@@ -1,6 +1,6 @@
 # Third-party notices
 
-OpenCue v2.3.0 is free software under the **GNU General Public License v3.0 or later** (see `LICENSE`). Copyright (C) 2026 Samuel Zenker. It ships with and uses the following components; their licence texts are in the `licenses` folder.
+OpenCue v2.4.0 is free software under the **GNU General Public License v3.0 or later** (see `LICENSE`). Copyright (C) 2026 Samuel Zenker. It ships with and uses the following components; their licence texts are in the `licenses` folder.
 
 | Component | Version | Licence | Used for | Homepage |
 |---|---|---|---|---|
@@ -70,6 +70,8 @@ OpenCue v2.3.0 is free software under the **GNU General Public License v3.0 or l
 | Whisper speech models (base, small; CTranslate2 conversion) | 1.2 | MIT | Offline dictation (loaded once from Hugging Face into the data folder: models/whisper) | https://huggingface.co/Systran |
 | Inter (font) | 4 (Fontsource 5.2.5, variable) | OFL-1.1 | User interface font (static/fonts) | https://rsms.me/inter/ |
 | JetBrains Mono (font) | 2 (Fontsource 5.2.5, variable) | OFL-1.1 | Monospace font for values and the command line (static/fonts) | https://www.jetbrains.com/lp/mono/ |
+| Plus Jakarta Sans (font) | 2020 | OFL-1.1 | Font of the "Powered by" card in the About dialog (static/vendor/tct-card) | https://github.com/tokotype/PlusJakartaSans |
+| IBM Plex Mono (font) | 1 | OFL-1.1 | Font of the "Powered by" card in the About dialog (static/vendor/tct-card) | https://github.com/IBM/plex |
 | Microsoft Edge WebView2 | Runtime installed separately | Microsoft software licence terms | Renders the application window | https://developer.microsoft.com/microsoft-edge/webview2/ |
 | GDTF Share (online service) | online | Terms and Conditions of GDTF Share; files belong to their uploaders | Optional download of fixture files by the user - no GDTF files are bundled | https://gdtf-share.com/landing/pages/termsAndConditions.php |
 

@@ -1176,6 +1176,8 @@
   "SETTINGS_REMOTE_MDNS_WAIT": "Name wird im Netzwerk gesucht und angemeldet …",
   "SETTINGS_REMOTE_MDNS_NEEDS_ACCESS": "Der Name gilt, sobald unten HTTP oder HTTPS erlaubt ist.",
   "SETTINGS_REMOTE_MDNS_ERROR": "Kein Netzwerk-Name: {msg}",
+  "SETTINGS_REMOTE_CONTROLLER": "Hardware-Controller erlauben",
+  "SETTINGS_REMOTE_CONTROLLER_HINT": "Selbstgebaute Geräte, zum Beispiel ein Pult mit Fadern, dürfen sich mit dem Passwort des Fernzugriffs anmelden und die Show bedienen und bearbeiten.",
   "SETTINGS_REMOTE_HTTPS_PORT": "HTTPS-Port",
   "SETTINGS_REMOTE_HTTPS_PORT_INVALID": "Der https-Port muss zwischen 1024 und 65535 liegen und sich vom HTTP-Port unterscheiden.",
   "REMOTE_CLIENTS_TITLE": "Remote-Clients",

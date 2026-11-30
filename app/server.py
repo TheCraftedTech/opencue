@@ -36,6 +36,7 @@ from fastapi.templating import Jinja2Templates
 
 import app.panel_registry  # registriert alle Panel-Typen beim Start
 from app.startup_progress import report as _startup_report         # Fortschritt im Startbild (app/splash.py); ohne Startbild ein No-op
+from app import command_line as command_line_mod
 from app.command_line import (
     apply_full_baseline_reset,
     apply_preset_to_fixtures,
@@ -104,6 +105,7 @@ from app import system_routes
 from app import diag
 from app import show_safety
 from app import api_v1
+from app import api_v1_stream
 from app.ai import routes as ai_routes
 from app.ai import AiError as _AiError, assistant as ai_assistant
 from app import audio_routes
@@ -115,6 +117,7 @@ from app import host_cameras
 from app import paths as _paths
 from app import remote
 from app import remote_pwa
+from app import sim_aim
 from app.show_undo import show_undo
 from app.state_manager import Panel, panels_from_dicts, state, undo_history
 from app.timecode import timecode
@@ -270,6 +273,9 @@ class EventBus:
         if box is not None and not box.task.done() and asyncio.current_task() is not box.task:
             box.task.cancel()
         logger.info("Client getrennt (%d aktiv)", len(self._connections))
+
+    def is_connected(self, websocket: WebSocket) -> bool:
+        return websocket in self._connections
 
     @staticmethod
     def is_local(websocket: WebSocket) -> bool:
@@ -734,6 +740,9 @@ def _live_values_for(universes: Optional[Set[int]], full: bool = False, only: Op
         _live_cache[fx.id] = values
         out[fx.id] = values
     return out
+
+
+command_line_mod.live_values_provider = lambda universes: _live_values_for(universes)      # Master / Blackout: Live-Werte vor der Meldung senden (app/command_line.py)
 
 
 def _dmx_changed(universe: int) -> None:
@@ -1700,11 +1709,15 @@ async def auth_login(request: Request) -> JSONResponse:
         body = await request.json()
     except Exception:
         return JSONResponse({"ok": False}, status_code=400)
+    kind = "controller" if body.get("client") == "controller" else "browser"             # "client": "controller" = Hardware-Controller (eigenes Geraet ohne Browser)
     result = remote.login(request.client.host if request.client else "?", str(body.get("password", "")),
-                          request.cookies.get(remote.CLIENT_COOKIE))
+                          request.cookies.get(remote.CLIENT_COOKIE), kind)
     ip = request.client.host if request.client else "?"
+    if result.get("reason") == "controller_disabled":
+        logger.warning("[Remote] Controller abgelehnt (nicht erlaubt) von %s", ip)
+        return JSONResponse({"ok": False, "reason": "controller_disabled"}, status_code=403)
     if result["ok"]:
-        logger.info("[Remote] Anmeldung von %s", ip)
+        logger.info("[Remote] %s von %s", "Controller angemeldet" if kind == "controller" else "Anmeldung", ip)
     else:
         logger.warning("[Remote] Anmeldung fehlgeschlagen von %s%s", ip,
                        " (gesperrt)" if result["locked"] else "")
@@ -1835,7 +1848,7 @@ async def remote_offline_page() -> Response:
 @app.get("/remote/ping")
 async def remote_ping() -> JSONResponse:
     """Erreichbarkeit fuer die Offline-Seite (laeuft immer live, nie aus dem Cache)."""
-    return JSONResponse({"ok": True, "enabled": bool(state.remote_enabled)}, headers={"Cache-Control": "no-store"})
+    return JSONResponse({"ok": True, "enabled": bool(state.remote_enabled), "controller": bool(state.remote_enabled and state.controller_enabled)}, headers={"Cache-Control": "no-store"})
 
 
 @app.get("/favicon.ico")
@@ -3555,6 +3568,7 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
     finally:
         ping_task.cancel()
         event_bus.disconnect(websocket)
+        sim_aim.relay.drop(websocket)
         if getattr(websocket.state, "cam_group", ""):
             websocket.state.cam_group = ""
             try:
@@ -3888,6 +3902,7 @@ async def _process_client_message(websocket: WebSocket, message_type: str, paylo
         if was and not state.http_enabled:                   # ein Zugang wurde geschlossen: bestehende Fernverbindungen enden (sie melden sich ueber den anderen neu an)
             remote.revoke_all()
             await event_bus.close_remote(4403)
+            await api_v1_stream.close_sessions(4403)
         await lan.sync(enabled)             # Netzwerk-Listener sofort ein-/ausschalten (kein Neustart)
         await _broadcast_remote_clients()   # Toolbar-Icon ein-/ausblenden
         await event_bus.broadcast({"type": "remote_changed", "payload": remote.remote_info(True)})
@@ -3908,6 +3923,13 @@ async def _process_client_message(websocket: WebSocket, message_type: str, paylo
         await event_bus.broadcast({"type": "remote_changed", "payload": remote.remote_info(True)})      # dann mit dem gefundenen Namen
         return
 
+    if message_type == "set_controller_enabled":             # "Hardware-Controller erlauben": gilt sofort; aus = deren Sitzungen und Verbindungen enden
+        if not state.set_controller_enabled(payload.get("enabled", False)):
+            remote.revoke_controllers()
+            await api_v1_stream.close_sessions(4403)
+        await event_bus.broadcast({"type": "remote_changed", "payload": remote.remote_info(True)})
+        return
+
     if message_type == "onboarding_done":                    # Willkommens-Dialog beendet (oder uebersprungen)
         state.onboarding_pending = False
         return
@@ -3921,6 +3943,7 @@ async def _process_client_message(websocket: WebSocket, message_type: str, paylo
         if state.set_remote_password(payload.get("password", "")):
             remote.revoke_all()  # alte Sitzungen verlieren den Zugriff
             await event_bus.close_remote(4401)
+            await api_v1_stream.close_sessions(4401)
         await event_bus.broadcast({"type": "remote_changed", "payload": remote.remote_info(True)})
         return
 
@@ -3942,6 +3965,7 @@ async def _process_client_message(websocket: WebSocket, message_type: str, paylo
             if was and not state.https_enabled:
                 remote.revoke_all()
                 await event_bus.close_remote(4403)
+                await api_v1_stream.close_sessions(4403)
             await lan.sync(state.remote_enabled)
             await _broadcast_remote_clients()
         await event_bus.broadcast({"type": "remote_changed", "payload": remote.remote_info(True)})
@@ -4630,14 +4654,14 @@ async def _process_client_message(websocket: WebSocket, message_type: str, paylo
             channel_name = next((name for name, off in channel_offsets.items() if off == int(channel_offset)), None)
             abstract_by_channel = {"Dimmer": "dimmer", "Pan": "pan", "Tilt": "tilt", **beam_attr_by_channel(channel_offsets)}
             raw_value = max(0, min(255, int(round(value))))
+            attr = abstract_by_channel.get(channel_name)
+            key = attr if attr else f"ch{int(channel_offset)}"
+            await release_effects_for_manual({fx_id: [key]}, _broadcast_generic)          # ZUERST: ein Effekt auf diesem Attribut endet (sonst schriebe sein Takt noch ueber den Rohwert)
+            state.release_layers(fx_id, [key])                  # der Programmer uebernimmt: Cue-Listen mischen diesen Wert nicht mehr
             out_value = raw_value
             if channel_name == "Dimmer":
                 out_value = int(round(raw_value * state.effective_master(fx_id) / 100.0))
             dmx_engine.commit_batch(fx.universe, {fx.start_channel + int(channel_offset): out_value})
-            attr = abstract_by_channel.get(channel_name)
-            key = attr if attr else f"ch{int(channel_offset)}"
-            await release_effects_for_manual({fx_id: [key]}, _broadcast_generic)          # ein Effekt auf diesem Attribut endet, der Rohwert gewinnt
-            state.release_layers(fx_id, [key])                  # der Programmer uebernimmt: Cue-Listen mischen diesen Wert nicht mehr
             if attr:
                 state.set_fixture_values(fx_id, {channel_name: raw_value})
                 shown = byte_to_pct(raw_value)
@@ -5111,6 +5135,14 @@ async def _process_client_message(websocket: WebSocket, message_type: str, paylo
         if message_type == "rawkeys_record" and rawkeys.available:
             rawkeys.configure(state.hotkeys, recording=bool(payload.get("on")))
         await event_bus.send_to(websocket, {"type": "rawkeys_status", "payload": _rawkeys_status()})
+        return
+
+    if message_type == "sim_aim_status":                      # dieses Geraet bietet (k)eine 3D-Simulation zum Anleuchten an (app/sim_aim.py)
+        sim_aim.relay.offer(websocket, bool(payload.get("available")))
+        return
+
+    if message_type == "sim_aim_reply":
+        sim_aim.relay.reply(websocket, payload)
         return
 
     if message_type == "autocomplete":

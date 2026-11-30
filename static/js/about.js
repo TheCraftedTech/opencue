@@ -75,9 +75,43 @@
     } catch (err) { /* offline: nichts zu oeffnen */ }
   }
 
+  // ---- "Powered by TheCraftedTech": die Visitenkarten-Leiste (lokale Kopie, static/vendor/tct-card) in einem Rahmen derselben Herkunft
+  const CARD_URL = "/static/vendor/tct-card/card.html?powered&width=100%25&theme=";
+
+  function showCreator() {
+    const frame = $("#about-creator");
+    if (!frame) return;
+    const url = CARD_URL + (document.documentElement.dataset.theme === "light" ? "light" : "dark");         // folgt dem Design von OpenCue
+    if (frame.getAttribute("src") !== url) frame.setAttribute("src", url);
+  }
+
+  /** Links der Karte oeffnen wie die Knoepfe darueber: im Browser des Rechners (das Programmfenster selbst oeffnet keine neuen Fenster). */
+  function wireCreator() {
+    const frame = $("#about-creator");
+    if (!frame) return;
+    frame.addEventListener("load", () => {
+      const doc = frame.contentDocument;
+      if (!doc) return;
+      const onClick = (event) => {
+        const link = event.target.closest && event.target.closest("a[href]");
+        if (!link) return;
+        event.preventDefault();
+        openLink(/^https:\/\/github\.com\//i.test(link.href) ? "creator_github" : "creator");
+      };
+      doc.addEventListener("click", onClick);
+      doc.addEventListener("auxclick", onClick);                                    // mittlere Maustaste
+    });
+    window.addEventListener("message", (event) => {
+      if (event.source !== frame.contentWindow || !event.data || event.data.type !== "tct-card") return;
+      const height = Number(event.data.height);
+      if (height > 20 && height < 300) frame.style.height = height + "px";
+    });
+  }
+
   function bind() {
     if (bound) return;
     bound = true;
+    wireCreator();
     $$("[data-about-tab]").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.aboutTab)));
     $$("[data-about-open]").forEach((b) => b.addEventListener("click", () => openLink(b.dataset.aboutOpen)));
     $$("[data-about-updates]").forEach((b) => b.addEventListener("click", () => { Modal.close("about"); if (window.OCUpdate) window.OCUpdate.checkNow(true); }));
@@ -94,6 +128,7 @@
       $("#about-desc").textContent = t("ABOUT_LOAD_FAILED", "Could not load.");
     }
     Modal.open("about");
+    showCreator();
   }
 
   window.OCAbout = { open };

@@ -199,6 +199,8 @@
   "feat.fixtures.editor": "Crea i tuoi apparecchi con l'editor",
   "feat.rem.c.t": "Chat e note",
   "feat.rem.3": "Un pannello chat permette a console, iPad e telefoni di scriversi, e conserva note e liste da spuntare – tutto salvato sul server. Tutto si può salvare come Markdown ed è raggiungibile tramite l'API REST.",
+  "feat.rem.d.t": "Il vostro hardware",
+  "feat.rem.4": "I controller autocostruiti possono accedere con la password dell'accesso remoto e comandare e modificare lo show tramite la stessa interfaccia – disattivato di serie.",
   "feat.files.d.t": "Programma di installazione e aggiornamenti",
   "feat.files.4": "Un programma di installazione per Windows 10 / 11 in sei lingue. All'avvio OpenCue controlla su GitHub se esiste una versione più recente – disattivabile nelle impostazioni. La finestra di aggiornamento mostra le note di rilascio e, dopo un aggiornamento, una finestra «Novità» elenca le nuove funzioni nella tua lingua.",
   "feat.cues.title": "Cue ed executor",

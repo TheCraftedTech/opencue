@@ -25,6 +25,39 @@
   };
   window.OCSimAim = registry;
 
+  // ---- Anleuchten ueber die REST-API (Hardware-Controller): der Server erfaehrt, ob dieses Geraet eine Simulation anbietet, und schickt ihm Auftraege (app/sim_aim.py)
+  const aimSend = (type, payload) => { if (window.__panelAPI && window.__panelAPI.sendToServer) window.__panelAPI.sendToServer(type, payload); };
+  let offered = false;
+  const offerAim = (always) => {
+    const available = registry.available();
+    if (available === offered && !(always && available)) return;
+    offered = available;
+    aimSend("sim_aim_status", { available });
+  };
+  document.addEventListener("sim-aim-changed", () => setTimeout(() => offerAim(false), 100));
+  document.addEventListener("sim-stage-resync", () => setTimeout(() => offerAim(true), 300));          // nach (Wieder-)Verbindung neu melden
+  setInterval(() => offerAim(false), 3000);                                                          // z. B. Panel entfernt, ohne dass sich etwas gemeldet hat
+  /** Auftrag des Servers: {id, op: "status" | "auto" | "arm", ids, kind, radius, armed}; Antwort immer mit dem neuen Stand. */
+  registry.onRequest = (request) => {
+    const ids = Array.isArray(request.ids) ? request.ids : [];
+    const reply = { id: request.id, available: registry.available() };
+    try {
+      if (reply.available) {
+        if (request.op === "arm") registry.arm(!!request.armed);
+        if (request.op === "auto") {
+          if (request.kind === "zoom" && Number.isFinite(request.radius)) registry.radius = request.radius;          // merken wie im Dialog
+          reply.result = registry.auto(request.kind, ids, registry.radius);
+        }
+        Object.assign(reply, { armed: registry.armed, aimable: registry.aimable(ids), radius: registry.radius, zoom: registry.zoomInfo(ids) });
+      }
+    } catch (error) {
+      console.error("Anleuchten (API):", error);
+      reply.available = false;
+    }
+    offered = reply.available;
+    aimSend("sim_aim_reply", reply);
+  };
+
   /** Kamera-Gruppen: die Kamera der 3D-Simulation zwischen Geraeten teilen (Praesentationsmodus / Synchronisation).
    *  Jedes Geraet gehoert zu einer Gruppe: "global" (alle, Vorgabe), ein frei gewaehlter Name oder "off" (eigene Kamera). Wer die Kamera bewegt, bewegt
    *  sie bei allen anderen Mitgliedern der Gruppe (Server: sim_cam / sim_cam_state / sim_cam_groups); Geraete gleiten in etwa einer halben Sekunde zum

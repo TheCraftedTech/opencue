@@ -405,9 +405,10 @@
       blackSub.textContent = t(on ? "SP_BLACKOUT_HINT_ON" : "SP_BLACKOUT_HINT");
     };
     const toggleBlackout = () => {
-      window.__blackout = !window.__blackout;                                 // optimistisch: sofort anzeigen
+      const on = !window.__blackout;
+      if (on) window.__blackout = true;                                       // Dunkel sofort anzeigen; zurueck erst mit der Rueckmeldung (die neuen Werte kommen davor, kein Aufblitzen)
       paintBlackout();
-      send("set_blackout", { enabled: window.__blackout });
+      send("set_blackout", { enabled: on });
       if (window.__syncBlackout) window.__syncBlackout();
     };
     btnBlack.addEventListener("click", toggleBlackout);

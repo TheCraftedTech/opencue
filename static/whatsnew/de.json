@@ -1,6 +1,38 @@
 {
  "releases": [
   {
+   "version": "2.4.0",
+   "date": "2026-11-30",
+   "title": "Master und 3D repariert, Schnittstelle für eigene Hardware",
+   "items": [
+    {
+     "icon": "bulb",
+     "title": "Master ohne Aufblitzen",
+     "text": "Beim Fahren des Grand Masters oder beim Blackout blitzen dunkle Scheinwerfer nicht mehr kurz auf – weder auf der DMX-Leitung noch in der 3D-Ansicht."
+    },
+    {
+     "icon": "stage",
+     "title": "3D: Moving Heads und Bild",
+     "text": "Pan dreht wieder den Bügel und Tilt den Kopf (z. B. TMH-S400), und beim Ändern von Helligkeit oder Position erscheint kein schwarzes Zwischenbild mehr."
+    },
+    {
+     "icon": "wheel",
+     "title": "Gobo-Räder am richtigen Kanal",
+     "text": "Bei manchen Gerätedateien schrieb ein Gobo-Knopf auf den Steuerkanal. Räder auf 16-Bit-Kanälen stellen jetzt die richtigen Werte ein."
+    },
+    {
+     "icon": "gear",
+     "title": "Für eigene Hardware",
+     "text": "Selbstgebaute Pulte können sich mit dem Fernzugriffs-Passwort anmelden (standardmäßig aus) und bekommen Effekte, Layout, Gobos und Anleuchten über die Schnittstelle."
+    },
+    {
+     "icon": "info",
+     "title": "OpenCue Hardware-Controller",
+     "text": "Die Entwicklung hat begonnen, fertig ist er noch nicht. Vielleicht wird er einmal öffentlich – wirklich nur vielleicht, auch ob der Code veröffentlicht wird, ist offen."
+    }
+   ]
+  },
+  {
    "version": "2.3.0",
    "date": "2026-11-24",
    "title": "MVR-Export und 3D im eigenen Fenster",

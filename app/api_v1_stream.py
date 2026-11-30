@@ -32,7 +32,7 @@ from typing import Any, Dict, List, Optional, Set
 from fastapi import WebSocket, WebSocketDisconnect
 
 from app import remote
-from app.api_v1 import API_PREFIX, ApiError, CAPABILITIES, _cue_command, _message, _note_failure, _run_command, _set_raw, _srv, authenticate, router, store
+from app.api_v1 import API_PREFIX, ApiError, CAPABILITIES, _cue_command, _message, _note_failure, _run_command, _set_raw, _srv, authenticate, router, session_item, store
 from app.api_v1_manage import PCT_ATTRS
 from app.api_v1_system import Targets, _clean_deltas, _resolve_targets, current_value, hub, relative_values
 from app.version import APP_NAME, APP_VERSION
@@ -116,6 +116,7 @@ class Connection:
         self.last_error: Dict[str, float] = {}
         self.sent_frames = 0
         self.id = uuid.uuid4().hex[:8]
+        self.session = False                            # ueber eine Sitzung (Hardware-Controller mit Passwort) angemeldet, nicht per Token
         self.since = time.time()
         self.received = 0
         self.rate_window: List[float] = []              # Zeitpunkte der letzten Nachrichten (fuer "Nachrichten je Sekunde" in den Einstellungen)
@@ -193,7 +194,7 @@ async def _apply_stick(conn: Connection, stick: Stick) -> None:
     for key, ids in groups.items():
         mine = values[key]
         payload: Dict[str, Any] = {"ids": ids}
-        for axis, attr in stick.axes.items():
+        for axis, attr in sorted(stick.axes.items()):           # x, dann y: bei zweimal demselben Attribut gilt y, und nur dieses Attribut wird geschrieben (freie Achse neben einem Positions-Effekt)
             v16 = int(max(0, min(65535, mine[axis])))
             payload[attr] = int(round(v16 / 65535.0 * 255.0))
             if attr in ("pan", "tilt"):
@@ -372,7 +373,7 @@ async def _op_cue(conn: Connection, message: Dict[str, Any]) -> Dict[str, Any]:
         suffix = f"Fader {_num(message.get('value'), 'value', 0, 100):g}"
     if suffix is None:
         raise ApiError(400, "bad_request", "action must be go, back, pause, resume, stop or fader.")
-    return await _cue_command(ref, suffix)
+    return await _cue_command(ref, suffix, log=action != "fader")          # der Fader gehoert nicht in den Befehlsverlauf
 
 
 async def _op_master(conn: Connection, message: Dict[str, Any]) -> Dict[str, Any]:
@@ -553,8 +554,26 @@ async def _push_dmx(conn: Connection, sub: Dict[str, Any]) -> None:
         sub["last"][universe] = now
 
 
+_look_loading: Dict[str, "asyncio.Task"] = {}
+
+
+def _load_look_later(type_id: str) -> None:
+    """Typdaten fuer "look" im Hintergrund laden (Thread): bis dahin fehlt das Feld, danach geht es mit der naechsten Meldung hinaus."""
+    from app.dmx_resolve import load_look
+    if type_id in _look_loading:
+        return
+    task = _look_loading[type_id] = asyncio.get_running_loop().create_task(asyncio.to_thread(load_look, type_id))
+
+    def done(finished: "asyncio.Task") -> None:
+        _look_loading.pop(type_id, None)
+        if not finished.cancelled() and finished.exception() is not None:
+            logger.warning("look: Typdaten von %s nicht lesbar: %s", type_id, finished.exception())
+
+    task.add_done_callback(done)
+
+
 async def _push_fixtures(conn: Connection, sub: Dict[str, Any]) -> None:
-    from app.dmx_resolve import abstract_from_dmx
+    from app.dmx_resolve import abstract_from_dmx, light_look, load_look, look_ready
     srv = _srv()
     st = srv.state
     snapshots: Dict[int, List[int]] = {}
@@ -563,7 +582,14 @@ async def _push_fixtures(conn: Connection, sub: Dict[str, Any]) -> None:
         if fx.universe not in snapshots:
             snapshots[fx.universe] = srv.dmx_engine.get_universe_snapshot(fx.universe)
         values = abstract_from_dmx(fx, snapshots[fx.universe], st.effective_master(fx.id))
-        values.pop("wheels", None)
+        look = None
+        if look_ready(fx.fixture_type):
+            look = light_look(fx, values, load_look(fx.fixture_type))
+        else:
+            _load_look_later(fx.fixture_type)
+        values.pop("wheels", None)                                  # die rohen Radwerte gehen nicht hinaus; ein Wechsel am Gobo- / Farbrad aendert "look"
+        if values and look is not None:
+            values["look"] = look
         if values and sub["last"].get(fx.id) != values:
             sub["last"][fx.id] = values
             changed[str(fx.fid)] = values
@@ -626,7 +652,7 @@ async def _handle(conn: Connection, message: Dict[str, Any]) -> None:
     request_id = message.get("id")
     try:
         if op == "ping":
-            await conn.send({"op": "pong", "t": message.get("t"), "server_ms": int(time.time() * 1000), **({"id": request_id} if request_id is not None else {})})
+            await conn.send({"op": "pong", "t": message.get("t"), "server_ms": int(time.time() * 1000), "utc_offset_minutes": time.localtime().tm_gmtoff // 60, **({"id": request_id} if request_id is not None else {})})
             return
         if op == "joystick":
             result = await _op_joystick(conn, message)                  # sehr haeufig: nur Fehler und Statuswechsel werden beantwortet
@@ -686,7 +712,13 @@ async def api_ws(websocket: WebSocket) -> None:
             return True
 
         secret = _secret_of(websocket)
-        if secret is None:                                                # Anmeldung als erste Nachricht
+        if not secret:                                                    # Hardware-Controller: Sitzungs-Cookie statt Token (ohne "Origin"), dann keine Nachricht "auth" noetig
+            session = session_item(websocket.cookies.get(remote.SESSION_COOKIE), websocket.headers.get("origin"))
+            if session is not None:
+                conn.token, conn.session = session, True
+        if conn.session:
+            pass
+        elif secret is None:                                              # Anmeldung als erste Nachricht
             try:
                 first = await asyncio.wait_for(websocket.receive_text(), AUTH_TIMEOUT_S)
                 message = json.loads(first)
@@ -697,16 +729,16 @@ async def api_ws(websocket: WebSocket) -> None:
                 _note_failure(conn.ip)
                 await conn.error("unauthorized", "Send the token in the header (Authorization: Bearer ...), as ?access_token=... or as first message {\"op\":\"auth\",\"token\":\"oc_...\"} within 5 s.")
                 return await _close(websocket, 4401)
-        if not await log_in(secret):
+        if not conn.session and not await log_in(secret):
             return
         _connections.add(conn)
         await conn.send({"op": "hello", "app": APP_NAME, "version": str(APP_VERSION), "api": 1, "token": conn.token.get("name"), "capabilities": conn.token.get("capabilities", []),
                          "ops": list(OPS), "topics": list(TOPICS), "limits": {"messages_per_second": RATE_PER_S, "burst": RATE_BURST, "max_hz": MAX_HZ,
                                                                                  "joystick_timeout_ms": JOY_TIMEOUT_MS[2], "max_text_bytes": MAX_TEXT, "max_binary_bytes": MAX_BINARY},
-                         "server_ms": int(time.time() * 1000)})
+                         "server_ms": int(time.time() * 1000), "utc_offset_minutes": time.localtime().tm_gmtoff // 60})
         while not conn.closed:
             data = await websocket.receive()
-            if data.get("type") == "websocket.disconnect":
+            if data.get("type") == "websocket.disconnect" or conn.closed:                # widerrufen: nichts mehr ausfuehren
                 break
             if not conn.take():
                 now = time.monotonic()
@@ -783,6 +815,18 @@ def connections_info() -> Dict[str, Any]:
                      "topics": sorted(conn.subs), "sticks": sorted(conn.sticks), "audio_in": conn.audio_rate, "messages_per_second": conn.messages_per_second(),
                      "received": conn.received, "sent": conn.sent_frames})
     return {"connections": rows, "max": MAX_CONNECTIONS, "event_streams": len(hub.queues)}
+
+
+async def close_sessions(code: int) -> None:
+    """Alle ueber eine Sitzung (Hardware-Controller) angemeldeten Verbindungen schliessen; Verbindungen mit API-Token bleiben unberuehrt."""
+    for conn in [c for c in _connections if c.session]:
+        conn.closed = True                              # sofort: keine Nachrichten mehr ausfuehren, Joystick steht
+        conn.sticks.clear()
+        _connections.discard(conn)
+        try:
+            await asyncio.wait_for(_close(conn.ws, code), 2.0)
+        except Exception:                               # noqa: BLE001 - ein haengender Empfaenger darf das Ausschalten nicht aufhalten
+            pass
 
 
 async def close_connection(conn_id: str) -> bool:

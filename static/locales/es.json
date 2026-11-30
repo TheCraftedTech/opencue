@@ -1176,6 +1176,8 @@
   "SETTINGS_REMOTE_MDNS_WAIT": "Buscando el nombre en la red y registrándolo...",
   "SETTINGS_REMOTE_MDNS_NEEDS_ACCESS": "El nombre se aplica en cuanto se permita HTTP o HTTPS abajo.",
   "SETTINGS_REMOTE_MDNS_ERROR": "Sin nombre de red: {msg}",
+  "SETTINGS_REMOTE_CONTROLLER": "Permitir controladores de hardware",
+  "SETTINGS_REMOTE_CONTROLLER_HINT": "Dispositivos caseros, por ejemplo una mesa con faders, pueden iniciar sesión con la contraseña del acceso remoto y manejar y editar el show.",
   "SETTINGS_REMOTE_HTTPS_PORT": "Puerto HTTPS",
   "SETTINGS_REMOTE_HTTPS_PORT_INVALID": "El puerto https debe estar entre 1024 y 65535 y diferir del puerto HTTP.",
   "REMOTE_CLIENTS_TITLE": "Clientes remotos",

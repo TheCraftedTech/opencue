@@ -1,6 +1,38 @@
 {
  "releases": [
   {
+   "version": "2.4.0",
+   "date": "2026-11-30",
+   "title": "Master and 3D fixed, interface for your own hardware",
+   "items": [
+    {
+     "icon": "bulb",
+     "title": "Master without flashes",
+     "text": "Moving the Grand Master or using Blackout no longer lets dark fixtures light up for a moment – neither on the DMX line nor in the 3D view."
+    },
+    {
+     "icon": "stage",
+     "title": "3D: moving heads and picture",
+     "text": "Pan turns the yoke and tilt the head again (e.g. TMH-S400), and changing brightness or position no longer shows a black frame."
+    },
+    {
+     "icon": "wheel",
+     "title": "Gobo wheels on the right channel",
+     "text": "With some fixture files a gobo button wrote to the control channel. Wheels on 16-bit channels now set the right values."
+    },
+    {
+     "icon": "gear",
+     "title": "For your own hardware",
+     "text": "Self-built desks can sign in with the remote access password (off by default) and get effects, layout, gobos and aiming through the interface."
+    },
+    {
+     "icon": "info",
+     "title": "OpenCue hardware controller",
+     "text": "Development has started; it is not finished yet. It might become public some day – only might, and whether its code will be published is open too."
+    }
+   ]
+  },
+  {
    "version": "2.3.0",
    "date": "2026-11-24",
    "title": "MVR export and 3D in its own window",

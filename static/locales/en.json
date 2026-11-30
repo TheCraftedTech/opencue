@@ -1176,6 +1176,8 @@
   "SETTINGS_REMOTE_MDNS_WAIT": "Looking for the name in the network and registering it ...",
   "SETTINGS_REMOTE_MDNS_NEEDS_ACCESS": "The name applies as soon as HTTP or HTTPS is allowed below.",
   "SETTINGS_REMOTE_MDNS_ERROR": "No network name: {msg}",
+  "SETTINGS_REMOTE_CONTROLLER": "Allow hardware controllers",
+  "SETTINGS_REMOTE_CONTROLLER_HINT": "Self-built devices, for example a desk with faders, may sign in with the remote access password and operate and edit the show.",
   "SETTINGS_REMOTE_HTTPS_PORT": "HTTPS port",
   "SETTINGS_REMOTE_HTTPS_PORT_INVALID": "The https port must be between 1024 and 65535 and differ from the HTTP port.",
   "REMOTE_CLIENTS_TITLE": "Remote clients",

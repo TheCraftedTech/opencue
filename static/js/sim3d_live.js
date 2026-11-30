@@ -238,7 +238,7 @@ export function createLive(sim, ctx) {
       const xrCamera = renderer.xr.getCamera();
       if (xrCamera && xrCamera.cameras && xrCamera.cameras.length) { depthPassXR(xrCamera.cameras); return; }
     }
-    renderer.getDrawingBufferSize(bufferSize);
+    sim.drawSize(bufferSize);
     const scale = sim.quality.level >= 4 ? 1 : 0.5;
     const w = Math.max(1, Math.round(bufferSize.x * scale));
     const h = Math.max(1, Math.round(bufferSize.y * scale));

@@ -199,6 +199,8 @@
   "feat.fixtures.editor": "Eigen projectoren bouwen met de editor",
   "feat.rem.c.t": "Chat en notities",
   "feat.rem.3": "Met een chatpaneel schrijven de console, iPads en telefoons elkaar, en het bewaart notities en checklists om af te vinken – alles op de server opgeslagen. Alles kan als Markdown worden bewaard en is bereikbaar via de REST-API.",
+  "feat.rem.d.t": "Eigen hardware",
+  "feat.rem.4": "Zelfgebouwde hardwarecontrollers kunnen inloggen met het wachtwoord voor toegang op afstand en de show via dezelfde interface bedienen en bewerken – standaard uitgeschakeld.",
   "feat.files.d.t": "Installatieprogramma en updates",
   "feat.files.4": "Een installatieprogramma voor Windows 10 / 11 in zes talen. Bij het opstarten controleert OpenCue op GitHub of er een nieuwere versie is – in de instellingen uit te schakelen. Het updatevenster toont de versienotities en na een update toont een venster “Wat is er nieuw” de nieuwe functies in uw taal.",
   "feat.cues.title": "Cues en executors",

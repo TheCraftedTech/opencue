@@ -9,7 +9,7 @@ about.py
   GET  /api/about/component?name=...   Lizenztext einer Komponente aus der Liste (nur Namen aus components.json, nie ein freier Pfad)
   GET  /api/update/status              letztes Pruefergebnis (ohne Netzwerkzugriff) + Einstellungen; POST /api/update/check prueft jetzt (Netz); skip / enabled / download / progress / arm / disarm:
                                        siehe app/updater.py (Download, Beenden und Setup starten gehen nur am Hauptgeraet)
-  POST /api/about/open                 {target: "source" | "website" | "releases"}: oeffnet die Adresse im Standard-Browser (nur am Hauptgeraet, nur diese festen Adressen)
+  POST /api/about/open                 {target: "source" | "website" | "releases" | "creator" | "creator_github"}: oeffnet die Adresse im Standard-Browser (nur am Hauptgeraet, nur diese festen Adressen)
 
 Die Lizenztexte der Bibliotheken erzeugt packaging/collect_licenses.py nach packaging/third_party/ (im Build: <Programmordner>/third_party/) samt components.json.
 """
@@ -102,7 +102,8 @@ async def open_link(request: Request) -> JSONResponse:
     """Im Programmfenster (pywebview) oeffnet window.open keinen Browser: der Server startet den Standard-Browser. Entfernte Geraete bekommen opened=false und oeffnen den Link selbst."""
     body = await request.json()
     target = body.get("target") if isinstance(body, dict) else None
-    url = {"source": version.SOURCE_URL, "website": version.WEBSITE_URL, "releases": version.RELEASES_URL}.get(str(target))
+    url = {"source": version.SOURCE_URL, "website": version.WEBSITE_URL, "releases": version.RELEASES_URL,
+           "creator": version.CREATOR_URL, "creator_github": version.CREATOR_GITHUB_URL}.get(str(target))
     if not url:
         return JSONResponse({"ok": False, "error": "invalid_target"}, status_code=400)
     host = request.client.host if request.client else None

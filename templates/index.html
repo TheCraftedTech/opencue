@@ -1080,6 +1080,14 @@
                   <span class="toggle-switch__track"></span>
                 </label>
               </div>
+              <div class="settings-field">
+                <label for="settings-remote-controller" data-i18n="SETTINGS_REMOTE_CONTROLLER">Allow hardware controllers</label>
+                <label class="toggle-switch">
+                  <input type="checkbox" id="settings-remote-controller" />
+                  <span class="toggle-switch__track"></span>
+                </label>
+              </div>
+              <p class="settings-field-hint" data-i18n="SETTINGS_REMOTE_CONTROLLER_HINT">Self-built devices, for example a desk with faders, may sign in with the remote access password and operate and edit the show.</p>
               <div class="settings-section__title settings-subtitle" data-i18n="REMOTE_SEC_LOGIN">Login</div>
               <div class="settings-field settings-keep">
                 <label data-i18n="SETTINGS_REMOTE_PASSWORD">Password</label>
@@ -2727,6 +2735,8 @@
             <button type="button" class="modal__button" data-about-open="website" data-i18n="ABOUT_OPEN_WEBSITE">Website</button>
             <button type="button" class="modal__button" data-about-updates="1" data-i18n="HELP_CHECK_UPDATES">Check for Updates...</button>
           </div>
+          <!-- "Powered by TheCraftedTech": lokale Kopie der Visitenkarten-Leiste (static/vendor/tct-card, ohne Internet); die Adresse setzt about.js -->
+          <iframe class="about__creator" id="about-creator" title="Powered by TheCraftedTech" scrolling="no"></iframe>
         </div>
         <div class="about__pane" data-about-pane="license" hidden>
           <pre class="about__text" id="about-license-text"></pre>

@@ -41,7 +41,7 @@ DMX_UNIVERSE_SIZE = 512
 SLOTS = 128                         # so viele Universen koennen gleichzeitig ausgegeben werden (Programm: 1-64)
 SLOT_SIZE = 528                     # 4 Byte Universum, 4 Byte Reserve, 8 Byte Zaehler, 512 Byte Daten
 HEADER_SIZE = 64
-OV_SLOT_SIZE = 16 + DMX_UNIVERSE_SIZE * 2                       # 4 Byte Universum, 4 Byte Reserve, 8 Byte Zaehler, 512 Byte Werte, 512 Byte Maske (1 = der Effekt-Rechenkern besitzt den Kanal)
+OV_SLOT_SIZE = 16 + DMX_UNIVERSE_SIZE * 2                       # 4 Byte Universum, 4 Byte Grand Master der Werte (float), 8 Byte Zaehler, 512 Byte Werte, 512 Byte Maske (1 = der Effekt-Rechenkern besitzt den Kanal)
 OV_BASE = HEADER_SIZE + SLOTS * SLOT_SIZE
 SHM_SIZE = OV_BASE + SLOTS * OV_SLOT_SIZE
 APPLIED_OFFSET = 16                                              # Kopf: Nummer der Effekt-Konfiguration, die der Rechenkern zuletzt uebernommen hat
@@ -144,10 +144,11 @@ class Overlay:
             struct.pack_into("<i", self.buf, OV_BASE + slot * OV_SLOT_SIZE, int(universe))
         return slot
 
-    def publish(self, slot: int, values: bytes, mask: bytes) -> None:
+    def publish(self, slot: int, values: bytes, mask: bytes, master: float = 100.0) -> None:
         base = OV_BASE + slot * OV_SLOT_SIZE
         (seq,) = struct.unpack_from("<Q", self.buf, base + 8)
         struct.pack_into("<Q", self.buf, base + 8, seq + 1)
+        struct.pack_into("<f", self.buf, base + 4, float(master))
         self.buf[base + 16: base + 16 + DMX_UNIVERSE_SIZE] = values
         self.buf[base + 16 + DMX_UNIVERSE_SIZE: base + 16 + 2 * DMX_UNIVERSE_SIZE] = mask
         struct.pack_into("<Q", self.buf, base + 8, seq + 2)
@@ -156,8 +157,8 @@ class Overlay:
     def applied(self) -> int:
         return struct.unpack_from("<Q", self.buf, APPLIED_OFFSET)[0]
 
-    def read_all(self) -> Dict[int, Tuple[bytes, bytes]]:
-        out: Dict[int, Tuple[bytes, bytes]] = {}
+    def read_all(self) -> Dict[int, Tuple[bytes, bytes, float]]:
+        out: Dict[int, Tuple[bytes, bytes, float]] = {}
         for slot in range(SLOTS):
             base = OV_BASE + slot * OV_SLOT_SIZE
             (universe,) = struct.unpack_from("<i", self.buf, base)
@@ -170,9 +171,10 @@ class Overlay:
                     continue
                 values = bytes(self.buf[base + 16: base + 16 + DMX_UNIVERSE_SIZE])
                 mask = bytes(self.buf[base + 16 + DMX_UNIVERSE_SIZE: base + 16 + 2 * DMX_UNIVERSE_SIZE])
+                (master,) = struct.unpack_from("<f", self.buf, base + 4)
                 (s2,) = struct.unpack_from("<Q", self.buf, base + 8)
                 if s1 == s2:
-                    out[universe] = (values, mask)
+                    out[universe] = (values, mask, master)
                     break
         return out
 
@@ -494,7 +496,7 @@ class _Child:
         self.stop.set()                                                        # stdin zu = Hauptprogramm weg
 
     # ---- Effekte
-    def _publish_overlay(self, overlay: Dict[int, Dict[int, int]], table: Dict[int, int], previous: Dict[int, bytes]) -> None:
+    def _publish_overlay(self, overlay: Dict[int, Dict[int, int]], table: Dict[int, int], previous: Dict[int, bytes], master: float) -> None:
         for universe in set(overlay) | set(table):
             channels = overlay.get(universe) or {}
             values = bytearray(DMX_UNIVERSE_SIZE)
@@ -503,13 +505,13 @@ class _Child:
                 if 1 <= channel <= DMX_UNIVERSE_SIZE:
                     values[channel - 1] = value
                     mask[channel - 1] = 1
-            key = bytes(values) + bytes(mask)
+            key = bytes(values) + bytes(mask) + struct.pack("<f", master)
             if previous.get(universe) == key:
                 continue
             slot = self.ov.slot_for(universe, table)
             if slot is None:
                 continue
-            self.ov.publish(slot, bytes(values), bytes(mask))
+            self.ov.publish(slot, bytes(values), bytes(mask), master)
             previous[universe] = key
 
     def _fx_loop(self) -> None:
@@ -571,14 +573,14 @@ class _Child:
             if runner is None:
                 continue
             try:
-                runner.master = self.fx_master
+                runner.master = master = self.fx_master
                 _batches, live = runner.tick(time.monotonic(), self.fx_audio if runner.uses_audio() else None) if runner.assign else ({}, {})
                 overlay = runner.overlay()
             except Exception as exc:
                 self.log("error", f"effect tick failed: {exc}")
                 continue
             self.overlay_now = overlay
-            self._publish_overlay(overlay, table, previous)
+            self._publish_overlay(overlay, table, previous, master)
             if cfg_id is not None:
                 self.ov.set_applied(cfg_id)                                     # erst NACH dem Veroeffentlichen: das Hauptprogramm spiegelt nur eine zur Konfiguration passende Ueberlagerung
             spent = (time.perf_counter() - started) * 1000.0
@@ -752,6 +754,7 @@ class OutputProcess:
         self.fades_last: Optional[Tuple[Dict[str, Any], float]] = None           # zuletzt geschickte Cue-Ueberblendungen (mit Zeitpunkt) und Pegel
         self.levels_last: Optional[Dict[str, Any]] = None
         self.dmxin_last: Optional[Dict[str, Any]] = None                         # zuletzt geschickte Einstellungen des DMX-Eingangs
+        self.master_last: Optional[Dict[str, Any]] = None                        # zuletzt geschickter Grand Master (geht nach einem Neustart zuerst raus: sonst rechnete er mit 100 %)
         self.fx_live: List[Any] = []
         self.fx_live_seq = 0
         self.proc: Optional[subprocess.Popen] = None
@@ -903,6 +906,8 @@ class OutputProcess:
             self.on_log("warning", f"OC-3105 Ausgabe-Prozess beendet (Code {proc.returncode}) - wird neu gestartet")
             if self._spawn() and self.ready.wait(6.0):
                 self.send({"cmd": "config", **self.config})
+                if self.master_last is not None:                                 # VOR Effekten und Ueberblendungen
+                    self.send(self.master_last)
                 if self.dmxin_last is not None:
                     self.send(self.dmxin_last)
                 again = self.fx_message_again()
@@ -975,6 +980,12 @@ class OutputProcess:
         cfg["ramps"] = [[r[0], r[1], r[2], r[3], r[4] + late, *r[5:]] for r in cfg.get("ramps") or []]
         return {**self.fx_last, "cfg": cfg}
 
+    def send_master(self, master: float) -> bool:
+        """Der wirksame Grand Master (0 bei Blackout), mit dem der Prozess Effekte und Ueberblendungen rechnet."""
+        message = {"cmd": "fxgm", "gm": master}
+        self.master_last = message
+        return self.send(message)
+
     def send_fades(self, jobs: List[Dict[str, Any]], types: Dict[str, Any]) -> bool:
         """Die laufenden Cue-Ueberblendungen (vollstaendige Menge) an den Ausgabe-Prozess; er spielt sie mit eigener Uhr ab."""
         message = {"cmd": "fades", "jobs": jobs, "types": types}
@@ -986,8 +997,8 @@ class OutputProcess:
         self.levels_last = message
         return self.send(message)
 
-    def read_overlay(self) -> Tuple[int, Dict[int, Tuple[bytes, bytes]]]:
-        """(Nummer der uebernommenen Konfiguration, Ueberlagerung je Universum: (Werte, Maske))."""
+    def read_overlay(self) -> Tuple[int, Dict[int, Tuple[bytes, bytes, float]]]:
+        """(Nummer der uebernommenen Konfiguration, Ueberlagerung je Universum: (Werte, Maske, Grand Master der Werte))."""
         ov = self.ov
         if ov is None:
             return 0, {}

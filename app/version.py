@@ -16,7 +16,7 @@ import re
 from typing import Any, Dict, Tuple
 
 APP_NAME = "OpenCue"
-APP_VERSION = "2.3.0"                                   # Zusatz fuer Vorabversionen z. B. "1.0.0-beta.1"
+APP_VERSION = "2.4.0"                                   # Zusatz fuer Vorabversionen z. B. "1.0.0-beta.1"
 APP_VERSION_LABEL = "v" + APP_VERSION                   # so steht es in der Oberflaeche, im Installer und im Release-Namen
 APP_DESCRIPTION = "DMX lighting control console"          # kurz halten: Windows kuerzt die Datei-Beschreibung (Task-Manager, Eigenschaften) schnell ab
 APP_COMPANY = "Samuel Zenker"
@@ -27,6 +27,8 @@ APP_EXE_NAME = "OpenCue.exe"
 SOURCE_URL = "https://github.com/TheCraftedTech/opencue"                 # Quellcode (oeffentliches Repository; GPL: Quellcode muss auffindbar sein)
 WEBSITE_URL = "https://thecraftedtech.github.io/opencue/"              # Projektseite (GitHub Pages des oeffentlichen Repositories)
 WEBVIEW2_URL = "https://developer.microsoft.com/microsoft-edge/webview2/"
+CREATOR_URL = "https://thecraftedtech.github.io/"                       # Ersteller (Leiste "Powered by" im Ueber-Dialog)
+CREATOR_GITHUB_URL = "https://github.com/TheCraftedTech"
 RELEASES_URL = SOURCE_URL + "/releases/latest"                           # Seite des neuesten Releases (Download im Browser)
 UPDATE_API_URL = "https://api.github.com/repos/TheCraftedTech/opencue/releases/latest"       # Update-Pruefung (app/updater.py); gleiches Repository wie SOURCE_URL
 

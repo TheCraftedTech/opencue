@@ -2011,6 +2011,12 @@ html.oc-fs-active body { overflow: hidden; }
 .about__facts dt { color: var(--secondary-text); }
 .about__facts dd { margin: 0; overflow-wrap: anywhere; }
 .about__links { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.about__creator { flex: none; display: block; width: calc(100% + 4px); margin: 0 -2px; height: 72px; border: 0; background: transparent; color-scheme: normal; }          /* "Powered by": Hoehe meldet die Karte selbst; -2px: ihr Rand liegt buendig */
+@media (max-height: 760px) {                                                  /* niedrige Fenster: alles bleibt ohne Rollen sichtbar */
+  .modal--about .about__logo { width: 4.25rem; height: 4.25rem; }
+  .modal--about .about__pane { gap: 0.5rem; }
+  .modal--about .about__facts { row-gap: 0.15rem; }
+}
 .about__text { margin: 0; padding: 0.7rem; max-height: 22rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg-color); border: 1px solid var(--border-color); border-radius: var(--base-radius, 3px);
   font: 0.78rem/1.45 ui-monospace, Consolas, monospace; user-select: text; }
 .about__text[hidden] { display: none; }
@@ -3049,6 +3055,7 @@ html.tb-off-undogo #toolbar-undo-go { display: none !important; }
 .fxlib__credit { margin: 0 0 var(--sp-2); color: var(--text-2); font-size: var(--fs-xs); }
 .gdtf-credit { display: flex; align-items: center; gap: var(--sp-3); }
 .gdtf-credit img { height: 1.9rem; width: auto; flex: none; }
+:root[data-theme="light"] .gdtf-credit img { box-sizing: content-box; padding: 0.3rem 0.45rem; background: #16171a; border-radius: var(--base-radius, 3px); }          /* das Logo hat weisse Schrift: im hellen Design auf dunklem Grund */
 
 /* DMX-Eingang (Dialog nutzt die OSC-Bausteine .osc__*) */
 .dmxin__fw { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }

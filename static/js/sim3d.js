@@ -358,13 +358,28 @@ function createScene(host) {
   let sharpEntering = false;
   let sharpFactor = Infinity;                            // groesster Zuschlag auf die Pixelzahl je Achse (aus der letzten Bildzeit)
   let lastFrameMs = 0;                                   // Dauer des zuletzt fertigen Bildes (ms) bei normaler Aufloesung: daraus folgt, ob ein einzelnes scharfes Bild vertretbar ist
-  function applyRatio() {
+  // Groesse / Aufloesung: Das Setzen LEERT die Zeichenflaeche. Darum wird eine Aenderung hier nur vorgemerkt und erst in frame() unmittelbar vor dem Zeichnen angewendet - sonst
+  // erschiene zwischendurch ein schwarzes Bild (wenn das naechste Bild erst spaeter kommt: Bildraten-Grenze, ausgelastete Grafikkarte, Shader-Aufbau, Aenderung nach dem Bild-Takt).
+  let sizeDirty = true;
+  let sizeStamp = 0;                                     // zaehlt vorgemerkte Aenderungen
+  const markSize = () => { sizeDirty = true; sizeStamp += 1; };
+  function applySize() {
+    if (!sizeDirty) return;
+    sizeDirty = false;
     const width = Math.max(1, host.clientWidth);
     const height = Math.max(1, host.clientHeight);
     renderer.setPixelRatio(pixelRatio(width, height));
     renderer.setSize(width, height, false);
-    if (qualityButton) paintQuality();
+    if (qualityButton) paintQuality();                  // Aufloesung hat sich geaendert: Anzeige unten links nachziehen
   }
+  /** Groesse der Zeichenflaeche in Pixeln, mit der das naechste Bild gezeichnet wird (fuer die Tiefenbilder des Nebels). */
+  const drawSize = (target) => {
+    if (!sizeDirty || renderer.xr.isPresenting) return renderer.getDrawingBufferSize(target);
+    const width = Math.max(1, host.clientWidth);
+    const height = Math.max(1, host.clientHeight);
+    const ratio = pixelRatio(width, height);
+    return target.set(Math.floor(width * ratio), Math.floor(height * ratio));
+  };
   function leaveSharp() {
     clearTimeout(sharpTimer);
     sharpTimer = 0;
@@ -373,7 +388,7 @@ function createScene(host) {
     sharpDelay = held < 150 ? Math.min(4000, sharpDelay * 2) : held > 1500 ? SHARP_DELAY : sharpDelay;
     sharp = false;
     ignoreFrames = Math.max(ignoreFrames, 2);
-    applyRatio();
+    markSize();
   }
   function sharpGain() {
     const width = Math.max(1, host.clientWidth);
@@ -396,7 +411,7 @@ function createScene(host) {
       sharp = true;
       sharpAt = performance.now();
       ignoreFrames = Math.max(ignoreFrames, 2);
-      applyRatio();
+      markSize();
       sharpEntering = true;
       invalidateView();
       sharpEntering = false;
@@ -416,6 +431,7 @@ function createScene(host) {
     if (camera.position.z < MIN_CAMERA_Z) camera.position.z = MIN_CAMERA_Z;       // nicht unter den Boden: die Kamera gleitet am Boden entlang
     if (controls.target.z < 0) controls.target.z = 0;
     wake = false;
+    const stamp = sizeStamp;
     frameHooks.forEach((fn) => fn());
     if (compiledVersion !== sceneVersion.n) {            // erst nach den Bildhaken pruefen: sie stellen Lichter/Schatten ein, und genau dieser Zustand muss vorab uebersetzt werden
       compiledVersion = sceneVersion.n;
@@ -424,6 +440,8 @@ function createScene(host) {
     }
     const still = !moving && !wake && !interacting;
     if (sharp && !still) leaveSharp();                   // Bewegung / Animation: sofort zurueck auf die normale Aufloesung (vor dem Zeichnen)
+    if (sizeStamp !== stamp) { invalidateView(); return; }       // die Aufloesung wurde waehrend der Bildhaken geaendert: deren Tiefenbilder passen nicht - das alte Bild bleibt stehen, das naechste stimmt
+    applySize();                                         // unmittelbar vor dem Zeichnen: nie ein leeres Bild sichtbar
     renderer.render(scene, camera);
     track();
     if (moving || wake) invalidateView();
@@ -485,12 +503,10 @@ function createScene(host) {
   const resize = () => {
     const width = Math.max(1, host.clientWidth);
     const height = Math.max(1, host.clientHeight);
-    renderer.setPixelRatio(pixelRatio(width, height));
-    renderer.setSize(width, height, false);
+    markSize();
     camera.aspect = width / height;
     applyShift(width, height);
     invalidate();
-    if (qualityButton) paintQuality();                  // Aufloesung hat sich geaendert: Anzeige unten links nachziehen
   };
   const levelChanged = () => { ignoreFrames = 2; samples = []; slowRun = 0; resize(); quality.listeners.forEach((fn) => fn()); paintQuality(); };
 
@@ -671,7 +687,7 @@ function createScene(host) {
 
   resize();
   paintQuality();
-  return { scene, camera, controls, renderer, canvas, floor, reset, invalidate, invalidateView, destroy, onDestroy, frameHooks, setShift, setHaze, quality, limits, helpers, bleed, patchBleed, lightSources: [], keepAlive: () => { wake = true; invalidateView(); }, get version() { return sceneVersion.n; },
+  return { scene, camera, controls, renderer, canvas, floor, reset, invalidate, invalidateView, drawSize, destroy, onDestroy, frameHooks, setShift, setHaze, quality, limits, helpers, bleed, patchBleed, lightSources: [], keepAlive: () => { wake = true; invalidateView(); }, get version() { return sceneVersion.n; },
     get sharpInfo() { return { sharp, timer: !!sharpTimer, delay: sharpDelay, lastFrameMs, interacting, wake, raf: !!raf, compiling, inflight: inflight.length, software: gpu.software, setting, ratio: renderer.getPixelRatio() }; } };
 }
 

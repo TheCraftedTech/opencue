@@ -38,6 +38,8 @@ Al desactivarlo de nuevo, los oyentes se cierran de inmediato.
 
 > **Cortafuegos de Windows:** cuando el acceso remoto se activa por primera vez, Windows puede preguntar si OpenCue puede comunicarse en la red. Permítelo para tu red **privada**; si no, los demás dispositivos no pueden conectarse.
 
+**Controladores de hardware:** con el interruptor *Permitir controladores de hardware* (por defecto: desactivado), dispositivos caseros, por ejemplo una mesa con faders, pueden iniciar sesión con la misma contraseña y manejar y editar el show por la interfaz de hardware, sin la interfaz web. Al desactivarlo se desconectan al instante. Cómo inicia sesión un dispositivo se explica en la guía *API REST*, sección 3.
+
 ---
 
 ## 3. Conectar un dispositivo

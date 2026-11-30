@@ -491,6 +491,47 @@ def _channel_geometries(root: ElementTree.Element) -> Dict[str, str]:
     return found
 
 
+def _moving_parts(main: Dict[str, Any], root: ElementTree.Element, axes: List[Dict[str, Any]], ranges: Dict[str, Tuple[float, float]]) -> Tuple[Optional[Dict[str, Any]], Optional[Dict[str, Any]]]:
+    """Welche Geometrie dreht Pan, welche Tilt? Reihenfolge der Verlaesslichkeit:
+    1. Der DMX-Kanal zeigt auf eine "Axis" (DMXChannel@Geometry): genau sie.
+    2. Die Datei hat genug "Axis"-Geometrien: die erste ist Pan, die zweite Tilt - auch wenn die Kanaele auf etwas anderes zeigen. Viele Dateien haengen beide Kanaele an die Basis
+       (z. B. Eurolite TMH-S400); wuerde man dem folgen, drehten Pan und Tilt dasselbe Teil und das eine ueberschriebe das andere.
+    3. Keine (passende) Axis, z. B. Martin MAC Viper ("Geometry" fuer Joch und Kopf): die Geometrie des Kanals. Zeigen beide Kanaele auf DASSELBE Teil, dreht es nur Pan (nie die Wurzel:
+       das ganze Geraet als "beides" ergibt keinen Sinn) - zwei Drehungen auf einem Teil wuerden sich ueberschreiben."""
+    named = _channel_geometries(root)
+    by_name: Dict[str, Dict[str, Any]] = {}
+    for n in _walk(main):
+        by_name.setdefault(n["name"], n)
+    pan_named = by_name.get(named.get("Pan", "")) if "Pan" in ranges else None
+    tilt_named = by_name.get(named.get("Tilt", "")) if "Tilt" in ranges else None
+    if pan_named is not None and tilt_named is pan_named and pan_named["type"] != "Axis":
+        tilt_named = None
+        if pan_named is main:
+            pan_named = None
+    pan = tilt = None
+    if "Pan" in ranges:
+        if pan_named is not None and pan_named["type"] == "Axis":
+            pan = pan_named
+        elif len(axes) > 1 or (axes and "Tilt" not in ranges):
+            pan = axes[0]
+        else:
+            pan = pan_named
+            if pan is None and axes:
+                pan = axes[0]
+    if "Tilt" in ranges:
+        if tilt_named is not None and tilt_named["type"] == "Axis" and tilt_named is not pan:
+            tilt = tilt_named
+        elif len(axes) > 1:
+            tilt = axes[1]
+        elif axes and "Pan" not in ranges:
+            tilt = axes[0]
+        else:
+            tilt = tilt_named
+    if pan is not None and tilt is pan:                            # nie zwei Drehungen auf einem Teil (die zweite ueberschriebe die erste)
+        tilt = None
+    return pan, tilt
+
+
 def _ray_first_hit(origin: Any, direction: Any, v0: Any, e1: Any, e2: Any, tmin: float, tmax: float) -> Optional[float]:
     """Naechster Treffer eines Strahls mit einer Dreieckswolke (Moeller-Trumbore, beidseitig); None = frei bis tmax."""
     import numpy as np
@@ -581,23 +622,15 @@ def _axes(main: Dict[str, Any], root: ElementTree.Element) -> Dict[str, Any]:
                     ranges[attr] = (min(a, b), max(a, b))               # sortiert (fuer die Schieberegler der Details-Ansicht)
                     raw[attr] = (a, b)                                  # manche Dateien geben den Bereich umgekehrt an (270 ... -270): die Simulation folgt der Richtung der Datei
     out: Dict[str, Any] = {}
-    named = _channel_geometries(root)                           # Geometrie, die der Pan-/Tilt-Kanal ansteuert (DMXChannel@Geometry): auch wenn sie "Geometry" heisst statt "Axis"
-    by_name: Dict[str, Dict[str, Any]] = {}
-    for n in _walk(main):
-        by_name.setdefault(n["name"], n)
-    pan_node = by_name.get(named.get("Pan", ""))
-    tilt_node = by_name.get(named.get("Tilt", ""))
     if "Zoom" in ranges:                                         # Oeffnungswinkel in Grad bei Zoom-Wert 0 % ... 100 % (die Simulation stellt den Lichtkegel danach ein)
         segments = _zoom_segments(root)
         if segments:
             out["zoom"] = {"from": segments[0][2], "to": segments[-1][3], "segments": segments}
-    if "Pan" in ranges and (pan_node is not None or axes):
-        pan_axis = pan_node if pan_node is not None else axes[0]
+    pan_axis, tilt_axis = _moving_parts(main, root, axes, ranges)
+    if pan_axis is not None:
         out["pan"] = {"node": pan_axis["id"], "min": ranges["Pan"][0], "max": ranges["Pan"][1], "from": raw["Pan"][0], "to": raw["Pan"][1]}
-    if "Tilt" in ranges:
-        tilt_axis = tilt_node if tilt_node is not None else (axes[1] if len(axes) > 1 else (axes[0] if "Pan" not in ranges and axes else None))
-        if tilt_axis is not None:
-            out["tilt"] = {"node": tilt_axis["id"], "min": ranges["Tilt"][0], "max": ranges["Tilt"][1], "from": raw["Tilt"][0], "to": raw["Tilt"][1]}
+    if tilt_axis is not None:
+        out["tilt"] = {"node": tilt_axis["id"], "min": ranges["Tilt"][0], "max": ranges["Tilt"][1], "from": raw["Tilt"][0], "to": raw["Tilt"][1]}
     if "Focus1" in raw:                                          # Fokus: Bereich der Funktion (Einheit meist 0..1 ohne Bedeutung; echte Meterangaben werden von der Simulation erkannt)
         out["focus"] = {"from": raw["Focus1"][0], "to": raw["Focus1"][1]}
     return out

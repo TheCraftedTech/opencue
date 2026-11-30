@@ -730,6 +730,10 @@ class OpenCueClient {
       this._flushLive();                              // Reihenfolge zu Bedienereignissen am Programmer bleibt erhalten
       return false;
     }
+    if ((type === "grand_master_changed" && !(window.__grandMaster > 0)) || (type === "blackout_changed" && !(message.payload || {}).enabled)) {
+      this._flushLive();                              // aus dem Dunkeln zurueck: erst die neuen Live-Werte, dann heller - sonst blitzt kurz der alte Stand auf
+      return false;
+    }
     if (type !== "dmx_universe_changed" && type !== "programmer_live_update" && type !== "fixtures_live" && type !== "fixtures_changed") {
       return false;
     }
@@ -805,6 +809,9 @@ class OpenCueClient {
         break;   // Antwort auf unseren Heartbeat (Zeitstempel ist oben schon gesetzt)
       case "command_value_updated":
         if (window.__applyCommandUpdate) window.__applyCommandUpdate(message.payload);
+        break;
+      case "sim_aim_request":
+        if (window.OCSimAim) window.OCSimAim.onRequest(message.payload || {});                    // Anleuchten ueber die REST-API (sim3d_boot.js)
         break;
       case "sim_cam":
       case "sim_cam_state":
@@ -6220,11 +6227,13 @@ function _renderRemoteSettings(fillInputs) {
   const enabled = document.getElementById("settings-remote-enabled");
   const httpsEnabled = document.getElementById("settings-remote-https-enabled");
   const mdnsEnabled = document.getElementById("settings-remote-mdns");
+  const controllerEnabled = document.getElementById("settings-remote-controller");
   const password = document.getElementById("settings-remote-password");
   const master = document.getElementById("settings-remote-master");
   if (fillInputs) {
     if (master) master.checked = !!(remote.enabled || remote.https_enabled);
     if (mdnsEnabled) mdnsEnabled.checked = !!remote.mdns_enabled;
+    if (controllerEnabled) controllerEnabled.checked = !!remote.controller_enabled;
     if (enabled) enabled.checked = !!remote.enabled;
     if (password) password.value = remote.password || "";                         // leer = noch kein Passwort (es gibt kein Standardpasswort)
     const portInput = document.getElementById("settings-remote-port");
@@ -6234,7 +6243,8 @@ function _renderRemoteSettings(fillInputs) {
     if (httpsPort) httpsPort.value = remote.https_port || 8001;
   }
   const staged = (enabled ? enabled.checked : !!remote.enabled) !== !!remote.enabled || (httpsEnabled ? httpsEnabled.checked : !!remote.https_enabled) !== !!remote.https_enabled
-    || (mdnsEnabled ? mdnsEnabled.checked : !!remote.mdns_enabled) !== !!remote.mdns_enabled;
+    || (mdnsEnabled ? mdnsEnabled.checked : !!remote.mdns_enabled) !== !!remote.mdns_enabled
+    || (controllerEnabled ? controllerEnabled.checked : !!remote.controller_enabled) !== !!remote.controller_enabled;
   const pending = staged;                                            // Schalter umgelegt, aber noch nicht gespeichert
   const status = document.getElementById("settings-remote-status");
   if (status) {
@@ -6316,6 +6326,8 @@ function _saveRemoteSettings() {
   }
   const mdnsEnabled = document.getElementById("settings-remote-mdns");
   if (mdnsEnabled && mdnsEnabled.checked !== !!remote.mdns_enabled) client.send("set_mdns", { enabled: mdnsEnabled.checked });             // gilt sofort
+  const controllerEnabled = document.getElementById("settings-remote-controller");
+  if (controllerEnabled && controllerEnabled.checked !== !!remote.controller_enabled) client.send("set_controller_enabled", { enabled: controllerEnabled.checked });   // gilt sofort
   const httpsEnabled = document.getElementById("settings-remote-https-enabled");
   const httpsPort = document.getElementById("settings-remote-https-port");
   if (httpsEnabled && httpsPort && (httpsEnabled.checked !== !!remote.https_enabled || Number(httpsPort.value) !== remote.https_port)) {

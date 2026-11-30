@@ -38,6 +38,8 @@ Quando lo spegni di nuovo, gli ascoltatori vengono richiusi subito.
 
 > **Firewall di Windows:** quando l'accesso remoto viene attivato per la prima volta, Windows può chiedere se OpenCue può comunicare in rete. Consentilo per la tua rete **privata**; altrimenti gli altri dispositivi non possono connettersi.
 
+**Controller hardware:** con l'interruttore *Consenti controller hardware* (predefinito: disattivo) dispositivi autocostruiti, per esempio un pannello con fader, possono accedere con la stessa password e usare e modificare lo show tramite l'interfaccia hardware – senza l'interfaccia web. Disattivandolo vengono scollegati subito. Come si accede è descritto nella guida *API REST*, sezione 3.
+
 ---
 
 ## 3. Collegare un dispositivo

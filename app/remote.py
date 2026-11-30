@@ -52,7 +52,7 @@ LOCAL_ONLY_MESSAGES = {"toggle_fullscreen"}      # nur das Fenster des Hauptrech
 # jedes Remote-Geraet bekommt sein eigenes) und die Abfrage des Schliessen-X.
 LOCAL_ONLY_EVENTS = {"panels_changed", "close_requested", "open_show_request", "sim3d_window", "host_window_visible"}
 # Gesperrte Konsole: nur diese Nachrichten des Konsolen-Fensters werden noch angenommen (Zustand abholen); alles andere wird verworfen (siehe server.py)
-LOCKED_ALLOWED_MESSAGES = {"get_state_snapshot", "request_full_state", "ping", "pong"}
+LOCKED_ALLOWED_MESSAGES = {"get_state_snapshot", "request_full_state", "ping", "pong", "sim_aim_status"}
 # ... und diese Adressen (HTTP) bleiben bei gesperrter Konsole schreibend erreichbar: Entsperren, Abmelden, Start-Signal, REST-API (eigene Token)
 LOCKED_ALLOWED_PATHS = ("/api/lock/", "/auth/", "/api/ui-ready", "/api/v1/")
 
@@ -176,6 +176,7 @@ def remote_info(include_password: bool) -> Dict[str, Any]:
         "qr": {url: qr_svg(url) for url in urls + https_urls},
         "listen_errors": errors,
         "mdns_enabled": state.mdns_enabled,
+        "controller_enabled": state.controller_enabled,
         "mdns_name": mdns.host,                   # beanspruchter Name ("" = keiner), z. B. opencue.local oder opencue-2.local
         "mdns_error": mdns.error,
         "https_enabled": state.https_enabled,
@@ -199,7 +200,7 @@ def lock_info() -> Dict[str, Any]:
 KIOSK_ALLOWED_MESSAGES = {
     "get_state_snapshot", "request_full_state", "ping", "pong", "kiosk_enter",
     "set_fixture_values", "set_fixture_raw_channel", "set_selection", "set_blackout", "set_active_cuelist", "set_cuelist_master", "jump_to_cue",
-    "preset_apply", "preset_release", "run_command", "simple_look", "autocomplete", "command_value_updated", "schedule_run", "audio_subscribe",
+    "preset_apply", "preset_release", "run_command", "simple_look", "autocomplete", "command_value_updated", "schedule_run", "audio_subscribe", "sim_aim_status", "sim_aim_reply",
 }
 KIOSK_ALLOWED_PREFIXES = ("cue_", "timecode_", "sim_cam")          # cue_go / cue_back / cue_stop ..., Timecode bedienen, Kamera der 3D-Simulation
 KIOSK_ALLOWED_PATHS = ("/api/kiosk/", "/api/lock/", "/auth/", "/api/ui-ready", "/api/v1/", "/api/simple/")
@@ -304,15 +305,19 @@ _tokens: Dict[str, Dict[str, Any]] = {}
 _failures: Dict[str, Dict[str, float]] = {}
 
 
-def create_session(cid: str) -> str:
+# Art einer Sitzung: "browser" (Weboberflaeche, Fernzugriff) oder "controller" (Hardware-Controller: nur die Hardware-Schnittstelle /api/v1, nie die Weboberflaeche oder /ws).
+SESSION_KINDS = ("browser", "controller")
+
+
+def create_session(cid: str, kind: str = "browser") -> str:
     """Neues Sitzungs-Token fuer ein Geraet (cid)."""
     token = secrets.token_urlsafe(32)
-    _tokens[token] = {"cid": cid, "expires": time.time() + SESSION_TTL}
+    _tokens[token] = {"cid": cid, "expires": time.time() + SESSION_TTL, "kind": kind if kind in SESSION_KINDS else "browser"}
     return token
 
 
-def login(ip: str, password: str, cid: Optional[str]) -> Dict[str, Any]:
-    """Prueft das Passwort. Liefert {"ok": True, "token", "cid"} oder {"ok": False, "locked": s}."""
+def login(ip: str, password: str, cid: Optional[str], kind: str = "browser") -> Dict[str, Any]:
+    """Prueft das Passwort. Liefert {"ok": True, "token", "cid"}, {"ok": False, "locked": s} oder - richtiges Passwort, aber Hardware-Controller nicht erlaubt - {"ok": False, "reason": "controller_disabled", "locked": 0}."""
     now = time.monotonic()
     record = _failures.get(ip)
     if record and record.get("locked_until", 0) > now:
@@ -320,8 +325,10 @@ def login(ip: str, password: str, cid: Optional[str]) -> Dict[str, Any]:
     expected = state.remote_password.encode("utf-8")
     if expected and state.remote_enabled and hmac.compare_digest(str(password).encode("utf-8"), expected):
         _failures.pop(ip, None)
+        if kind == "controller" and not state.controller_enabled:             # erst das Passwort (gleiche Sperre bei Fehlversuchen), dann der Schalter: keine Sitzung
+            return {"ok": False, "reason": "controller_disabled", "locked": 0}
         cid = cid if cid and len(cid) == 36 else str(uuid.uuid4())
-        return {"ok": True, "token": create_session(cid), "cid": cid}
+        return {"ok": True, "token": create_session(cid, kind), "cid": cid}
     record = _failures.setdefault(ip, {"count": 0, "locked_until": 0})
     record["count"] += 1
     if record["count"] >= MAX_FAILURES:
@@ -331,8 +338,8 @@ def login(ip: str, password: str, cid: Optional[str]) -> Dict[str, Any]:
     return {"ok": False, "locked": 0}
 
 
-def validate(token: Optional[str]) -> Optional[str]:
-    """Gibt die Client-ID (cid) zurueck, wenn das Token gueltig ist, sonst None."""
+def _entry(token: Optional[str]) -> Optional[Dict[str, Any]]:
+    """Die Sitzung zu einem Token, wenn es sie gibt und sie nicht abgelaufen ist."""
     if not token:
         return None
     entry = _tokens.get(token)
@@ -341,7 +348,27 @@ def validate(token: Optional[str]) -> Optional[str]:
     if entry["expires"] < time.time():
         _tokens.pop(token, None)
         return None
+    return entry
+
+
+def validate(token: Optional[str]) -> Optional[str]:
+    """Gibt die Client-ID (cid) einer BROWSER-Sitzung zurueck, wenn das Token gueltig ist, sonst None. Controller-Sitzungen oeffnen weder die Weboberflaeche noch den WebSocket /ws."""
+    entry = _entry(token)
+    if entry is None or entry.get("kind") == "controller":
+        return None
     return entry["cid"]
+
+
+def controller_session(token: Optional[str]) -> Optional[str]:
+    """Gibt die Client-ID (cid) zurueck, wenn das Token eine gueltige Controller-Sitzung ist, sonst None."""
+    entry = _entry(token)
+    if entry is None or entry.get("kind") != "controller":
+        return None
+    return entry["cid"]
+
+
+# Zaehlt jeden Widerruf: lang laufende Antworten einer Sitzung (Ereignis-Strom GET /api/v1/events) enden, sobald er sich aendert (WebSockets schliesst der Server selbst).
+revocations = 0
 
 
 def logout(token: Optional[str]) -> None:
@@ -352,7 +379,17 @@ def logout(token: Optional[str]) -> None:
 
 def revoke_all() -> None:
     """Alle Sitzungen verlieren die Gueltigkeit (Passwort geaendert, Remote aus)."""
+    global revocations
+    revocations += 1
     _tokens.clear()
+
+
+def revoke_controllers() -> None:
+    """Nur die Sitzungen der Hardware-Controller verlieren die Gueltigkeit (Schalter "Hardware-Controller erlauben" aus)."""
+    global revocations
+    revocations += 1
+    for token in [t for t, entry in _tokens.items() if entry.get("kind") == "controller"]:
+        _tokens.pop(token, None)
 
 
 # ---- Eigenes Layout je externem Client --------------------------------------------
