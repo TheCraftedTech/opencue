@@ -28,7 +28,7 @@
   // style sheets and scripts per page, relative to ROOT; "*" is loaded everywhere (scripts run in the order listed)
   var PAGES = {
     "*":              { css: ["assets/style.css"], js: ["assets/main.js"] },        // the dictionary of the chosen language is put in front (see "language" below)
-    "home":           { js: ["assets/demo/show.js", "assets/demo/stage.js", "assets/pages/home.js"] },
+    "home":           { js: ["assets/demo/show.js", "assets/demo/stage.js", "assets/pages/home.js", "assets/pages/film.js"] },
     "features":       {},
     "panels":         {},
     "code-signing":   {},

@@ -21,7 +21,7 @@
   "theme.toLight": "Zum hellen Design wechseln",
   "theme.toDark": "Zum dunklen Design wechseln",
   "foot.copy": "OpenCue · GPL-3.0-or-later",
-  "foot.privacy": "Keine Cookies, keine Analyse und keine Fremd-Skripte. Diese Seite fragt nur bei GitHub nach Release-Infos und Dokumentation.",
+  "foot.privacy": "Keine Cookies, keine Analyse und keine Fremd-Skripte. Diese Seite fragt nur bei GitHub nach Release-Infos und Dokumentation. Das kleine „Powered by“-Badge im Footer wird von der eigenen Seite des Autors geladen (thecraftedtech.github.io).",
   "foot.label": "Projekt-Links",
   "foot.home": "Startseite",
   "foot.source": "Quellcode",
@@ -169,6 +169,13 @@
 
   "home.dl.eyebrow": "Download",
   "home.dl.title": "OpenCue für Windows holen",
+  "film.kicker": "Video",
+  "film.title": "OpenCue in Aktion",
+  "film.lead": "Eine kurze Tour durch das echte Programm: Scheinwerfer patchen, Licht formen, Cues aufnehmen, Effekte hinzufügen und per Timecode abspielen.",
+  "film.play": "Video abspielen",
+  "film.cap": "eine kurze Tour, englischer Sprecher",
+  "film.privacy": "Wird beim Abspielen von YouTube (youtube-nocookie.com) geladen.",
+  "film.error": "Das Video konnte nicht geladen werden.",
   "home.dl.lead": "Kostenlos, offline, ohne Konto. Ein Installer – in einer Minute bereit.",
   "home.dl.more": "Weitere Optionen",
 
@@ -506,7 +513,7 @@
   "cs.priv.4": "Standardmäßig aus. Wenn eingeschaltet, können sich Geräte in deinem lokalen Netz mit dem von dir gesetzten Passwort verbinden. Die Verbindung ist nicht verschlüsselt (einfaches HTTP).",
   "cs.priv.5t": "Kameras und Streams",
   "cs.priv.5": "Nur die Adressen, die du selbst eingibst.",
-  "cs.priv.6": "Deine Shows, Layouts und Einstellungen bleiben als Dateien im Datenordner auf deinem Rechner. Diese Website nutzt keine Cookies, keine Analyse und keine Skripte von Dritten; sie fragt nur bei GitHub nach Release-Informationen und Dokumentation.",
+  "cs.priv.6": "Deine Shows, Layouts und Einstellungen bleiben als Dateien im Datenordner auf deinem Rechner. Diese Website nutzt keine Cookies, keine Analyse und keine Skripte von Dritten; sie fragt nur bei GitHub nach Release-Informationen und Dokumentation. Zwei kleine Ausnahmen: Das Video auf der Startseite wird erst nach dem Klick auf Abspielen von YouTube (youtube-nocookie.com) geladen, und das „Powered by“-Badge im Footer kommt von der eigenen Seite des Autors (thecraftedtech.github.io).",
   "cs.back": "Zurück zur Download-Seite",
   "cs.report": "Fragen oder Bedenken: ein Issue auf GitHub öffnen",
   // code-signing:end

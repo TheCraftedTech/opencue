@@ -23,6 +23,7 @@
   var META_DESC = "meta.desc." + META;
 
   var REPO = "TheCraftedTech/opencue";
+  var BUILT_IN_RELEASE = { version: "2.4.0", date: "2026-11-30" };     // set by tools/website/build_version.py (shown until GitHub answers)
   var RELEASES_API = "https://api.github.com/repos/" + REPO + "/releases?per_page=30";
   var DOWNLOAD_PREFIX = "https://github.com/" + REPO + "/releases/download/";
   var LIST_KEY = "opencue-releases-3";
@@ -43,7 +44,7 @@
     "foot.copy": "OpenCue · GPL-3.0-or-later",
     "foot.tag": "Open-source DMX lighting console for Windows. Free, offline, no account.",
     "foot.project": "Project", "foot.privacyTitle": "Privacy",
-    "foot.privacy": "No cookies, no analytics and no third-party scripts. This site only asks GitHub for release information and documentation.",
+    "foot.privacy": "No cookies, no analytics and no third-party scripts. This site only asks GitHub for release information and documentation. The small \u201cPowered by\u201d badge in the footer is loaded from the author\u2019s own site (thecraftedtech.github.io).",
     "foot.latest": "Latest version",
     "foot.label": "Project links",
     "foot.source": "Source code", "foot.releases": "Releases", "foot.license": "License",
@@ -154,6 +155,7 @@
             '<div class="foot-about">' +
               '<a class="foot-brand" href="' + url("") + '"><img src="' + url("assets/logo-mark.svg") + '" width="40" height="40" alt=""><span>Open<span>Cue</span></span></a>' +
               '<p data-i18n="foot.tag">' + CHROME_EN["foot.tag"] + "</p>" +
+              '<div class="foot-powered" id="foot-powered"></div>' +
             "</div>" +
             '<nav class="foot-col" aria-labelledby="foot-project"><h2 id="foot-project" data-i18n="foot.project">' + CHROME_EN["foot.project"] + "</h2><ul>" +
               '<li><a href="' + base + '" rel="noopener" data-i18n="foot.source">' + CHROME_EN["foot.source"] + "</a></li>" +
@@ -164,8 +166,37 @@
             "</ul></nav>" +
             '<div class="foot-col"><h2 data-i18n="foot.privacyTitle">' + CHROME_EN["foot.privacyTitle"] + '</h2><p data-i18n="foot.privacy">' + CHROME_EN["foot.privacy"] + "</p></div>" +
           "</div>" +
-          '<div class="foot-bottom"><span data-i18n="foot.copy">' + CHROME_EN["foot.copy"] + '</span><span><span data-i18n="foot.latest">' + CHROME_EN["foot.latest"] + '</span> <span data-version>–</span></span></div>' +
+          '<div class="foot-bottom"><span data-i18n="foot.copy">' + CHROME_EN["foot.copy"] + '</span><span><span data-i18n="foot.latest">' + CHROME_EN["foot.latest"] + '</span> <span data-version>v' + BUILT_IN_RELEASE.version + '</span></span></div>' +
         "</div>";
+    }
+
+    // "Powered by TheCraftedTech": the maintainer's own business-card badge, shown as an iframe from his site.
+    // Theme follows the site (also when it is toggled); the height is reported by the card itself (postMessage).
+    var CARD_ORIGIN = "https://thecraftedtech.github.io";
+    var poweredBox = document.getElementById("foot-powered");
+    var poweredFrame = null;
+    function poweredUrl() {
+      return CARD_ORIGIN + "/business-card.html?powered&width=100%25&theme=" + (OCBoot.theme.current() === "light" ? "light" : "dark");
+    }
+    function buildPowered() {
+      if (!poweredBox || poweredFrame) { return; }
+      poweredFrame = document.createElement("iframe");
+      poweredFrame.className = "foot-powered-frame";
+      poweredFrame.title = "Powered by TheCraftedTech";
+      poweredFrame.loading = "lazy";
+      poweredFrame.referrerPolicy = "no-referrer";
+      poweredFrame.setAttribute("allowtransparency", "true");
+      poweredFrame.src = poweredUrl();
+      poweredBox.appendChild(poweredFrame);
+    }
+    if (poweredBox) {
+      window.addEventListener("message", function (e) {
+        if (e.origin !== CARD_ORIGIN || !e.data || e.data.type !== "tct-card" || !poweredFrame || e.source !== poweredFrame.contentWindow) { return; }
+        var h = Math.max(0, Math.min(400, Number(e.data.height) || 0));
+        if (h) { poweredFrame.style.height = h + "px"; poweredBox.classList.add("is-ready"); }
+      });
+      document.addEventListener("opencue:theme", function () { if (poweredFrame) { poweredFrame.src = poweredUrl(); } });
+      buildPowered();
     }
 
     var backdrop = document.createElement("div");
