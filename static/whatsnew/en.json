@@ -1,6 +1,43 @@
 {
  "releases": [
   {
+   "version": "2.5.0",
+   "date": "2026-12-08",
+   "title": "AI joins in, a trash, follow fixed",
+   "items": [
+    {
+     "icon": "chat",
+     "title": "AI controls OpenCue",
+     "text": "Claude and other MCP programs can patch fixtures, build cues, set up the 3D stage and more – off by default, with a switch per function (Settings → MCP server)."
+    },
+    {
+     "icon": "follow",
+     "title": "Follow runs through – check your timing",
+     "text": "Follow cues no longer stop, and their delay counts only once. If cue 1 is Follow too, the list starts over."
+    },
+    {
+     "icon": "folder",
+     "title": "All media visible",
+     "text": "The file manager shows all files on this computer. Deleting there applies to every show; deleting a show keeps its media."
+    },
+    {
+     "icon": "trash",
+     "title": "Trash",
+     "text": "Deleted things stay for 7 days and can be restored in the file manager."
+    },
+    {
+     "icon": "target",
+     "title": "Aim lines in 3D",
+     "text": "See what every fixture points at, even in the dark: Room & light or in a fixture's properties."
+    },
+    {
+     "icon": "divider",
+     "title": "Dashboard and own designs",
+     "text": "New Divider and Text field panels, and as many colour designs of your own as you like."
+    }
+   ]
+  },
+  {
    "version": "2.4.0",
    "date": "2026-11-30",
    "title": "Master and 3D fixed, interface for your own hardware",

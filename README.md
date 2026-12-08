@@ -4,7 +4,7 @@
 
 ### DMX Lighting Control Console
 
-**A free, open-source lighting console for your PC** – DMX over Art-Net, sACN and USB, cues and effects, a 3D stage, and a remote control on any tablet or phone.
+**A free, open-source lighting console for your PC** – DMX over Art-Net, sACN and USB, cues and effects, a 3D stage, and a remote control on any tablet or phone. If you like, an AI such as Claude can help you program it.
 
 [![Version](https://img.shields.io/github/v/release/TheCraftedTech/opencue?include_prereleases&label=version&color=ffb000)](https://github.com/TheCraftedTech/opencue/releases)
 [![Licence](https://img.shields.io/github/license/TheCraftedTech/opencue?label=licence&color=blue)](LICENSE)
@@ -30,7 +30,7 @@
 - **Built for the stage.** The DMX output runs in its own process with its own clock, so a busy window, a hanging browser or a slow tablet can never make a fade stutter. Measured with 83 fixtures in 4 universes under heavy load: a steady 40 frames per second.
 - **Everything in one program.** Fixture library, programmer, cue lists, effects, timeline, command line, 3D simulation, MIDI, OSC, remote control, backups – no add-ons.
 - **A remote that is the real console.** The tablet has the same rights as the main computer. Run OpenCue without a window on a small PC under the stage and operate everything from the iPad.
-- **Your data stays yours.** Shows are plain files, the program talks to no cloud, and the optional AI assistant runs on your own computer.
+- **Your data stays yours.** Shows are plain files, the program needs no cloud, and the optional AI assistant runs on your own computer. Only if you connect an outside AI program through the MCP server (off by default) does that program see what you allow it to read.
 - **Careful with your show.** Background backups with crash recovery, undo, a lock screen, safe saving and a warning before anything can be lost.
 
 ## What it can do
@@ -43,14 +43,15 @@
 | **Effects** | An effect engine with its own small script language, an effect studio with live preview, ready-made libraries – including effects that react to music. |
 | **Output** | Art-Net, sACN (E1.31) and USB-DMX (Enttec DMX USB Pro and compatible); automatic discovery of Art-Net nodes; output in its own process. |
 | **Input** | Receive Art-Net and sACN from another desk or software, forward and merge it (highest wins or replace), use channels as triggers; OpenCue announces itself as an Art-Net device. |
+| **AI** | MCP server for Claude and other AI programs: they patch, program cues and effects, build the 3D stage and set up panels – off by default, with permissions per function, backups and undo. Or a local assistant that runs on your own computer. |
 | **Control** | MIDI in and out, OSC, a token-based REST API, custom keyboard shortcuts, optional offline voice control. |
-| **3D stage** | Build a stage, see the fixtures with their real GDTF models and live DMX light, aim moving heads at a point, import and export MVR scenes (Vectorworks, Capture, Depence), and run the 3D view in its own window. |
+| **3D stage** | Build a stage, see the fixtures with their real GDTF models and live DMX light, aim moving heads at a point, show aim lines, import and export MVR scenes (Vectorworks, Capture, Depence), and run the 3D view in its own window. |
 | **Time and media** | Global timecode (internal, MIDI timecode, LTC in and out), a timeline editor, video and audio player, camera and stream panels. |
 | **Remote control** | Tablets and phones in the local network with password, QR code and an installable web app; off by default; server-only mode (`--no-ui`) with a tray icon; sign-in for self-built hardware controllers (off by default). |
-| **Safe shows** | Background backups, crash recovery, lock screen, safe saving, export and import of shows with their fixtures. |
-| **For everyone** | Six languages, free panel layouts, colour themes where every colour can be changed, built-in guides (press `F1`). |
+| **Safe shows** | Background backups, a trash for deleted files, crash recovery, lock screen, safe saving, export and import of shows with their fixtures. |
+| **For everyone** | Six languages, free panel layouts, colour themes where every colour can be changed, divider and text panels for your own dashboard, built-in guides (press `F1`). |
 
-Protocols and standards: Art-Net · sACN (E1.31) · USB-DMX · GDTF · MIDI · OSC · REST API · LTC · WebXR.
+Protocols and standards: Art-Net · sACN (E1.31) · USB-DMX · GDTF · MVR · MIDI · OSC · REST API · MCP · LTC · WebXR.
 
 ## Install (Windows 10 / 11, 64-bit)
 

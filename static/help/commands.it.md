@@ -387,7 +387,7 @@ Tutto ciò che sta nella finestra di modifica (e nelle colonne della lista di cu
 | `Cue 1 Zoom Fade 2` / `Zoom Delay 1` | Tempo proprio per lo zoom. |
 | `Cue 1 Color Fade -` | Un `-` (o `default`) riporta il gruppo al tempo generale. |
 | `Cue 1 FX In 2` / `FX Out 1` | Dissolvenza degli effetti in entrata/uscita in secondi (funzionano anche `Effect In` / `Effect Out`). |
-| `Cue 1 Trigger Go` / `Follow` | Trigger del cue. |
+| `Cue 1 Trigger Go` / `Follow` | Trigger del cue. `Go` aspetta te; `Follow` parte da solo, trascorso il tempo di ritardo dalla fine del cue precedente. Se anche il primo cue della lista è `Follow`, dopo l'ultimo la lista ricomincia (*Stop* la termina). |
 | `Cue 1 Trigger Timecode 00:01:30` | Trigger dal timecode globale (ora come con `Timecode At`). |
 | `Cue 2 Trigger Audio Beat 4` | Trigger dalla musica: scatta a ogni 4° battito una volta che è il cue successivo (il pannello Audio deve essere in esecuzione). Sorgenti: `Beat`, `Kick`, `Snare`, `Hat` (il numero = ogni n-esimo, predefinito 1) e `Level`, `Bass`, `Mid`, `High`, `B1` … `B8` (il numero = soglia in %, predefinita 70). |
 | `Cue 2 Trigger Audio Kick` | Scatta al prossimo colpo di cassa. |

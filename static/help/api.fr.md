@@ -301,7 +301,7 @@ Tous les chemins commencent par `/api/v1`. L'autorisation dans la colonne de dro
 | POST | `/effect-scripts/check` | `{"text": "…"}` | Compile et fait un essai d'un script sans l'enregistrer : `{ok, line, message}` |
 | POST | `/effect-scripts/preview` | `{"text": "…", "count": 3, "duration": 4, "bpm": 120, "params": {…}}` | Simule les courbes sans projecteurs |
 | PUT | `/effect-scripts/{name}` | `{"text": "…", "overwrite": false}` | Enregistre comme fichier dans le dossier d'effets de l'utilisateur – **seulement s'il compile et s'exécute** (`422 invalid_script` avec la ligne). Un nom existant demande `overwrite` |
-| DELETE | `/effect-scripts/{name}` | – | Supprime un script du dossier utilisateur ; les effets de ce type s'arrêtent |
+| DELETE | `/effect-scripts/{name}` | – | Supprime un script du dossier utilisateur ; les effets de ce type s'arrêtent (le fichier va dans la corbeille) |
 
 Le langage de script est décrit dans le guide *Atelier d'effets*.
 
@@ -314,7 +314,7 @@ Le langage de script est décrit dans le guide *Atelier d'effets*.
 | DELETE | `/fixtures/{fixture}` · POST `/fixtures/delete` | `{"fixtures": [1, 2]}` | Supprime (les cues gardent leurs entrées pour le projecteur manquant, comme dans la fenêtre) |
 | POST | `/groups` | `{"name": "Wash", "fixtures": [2, 3]}` | Crée un groupe de projecteurs |
 | POST | `/fixture-types` | le fichier `.gdtf` brut ; en-tête `X-Filename` (encodé en URL) | Installe un type de projecteur (jusqu'à 30 Mo ; vérifié avant l'installation) |
-| DELETE | `/fixture-types/{id}` | – | Retire un type installé (`409 in_use` tant que le show l'utilise) |
+| DELETE | `/fixture-types/{id}` | – | Retire un type installé (`409 in_use` tant que le show l'utilise ; le fichier va dans la corbeille) |
 | PUT · DELETE | `/groups/{name}` | `{"name": "…", "fixtures": […]}` | Renomme / définit les membres (remplace la liste) / supprime (les projecteurs restent) |
 
 ### Modifier : fichiers de show – autorisation *Fichiers de show*
@@ -327,7 +327,7 @@ Le langage de script est décrit dans le guide *Atelier d'effets*.
 | POST | `/showfile/load` | `{"name": "Concert", "force": false}` | Charge un show enregistré – remplace celui en cours |
 | POST | `/showfiles/{name}/rename` | `{"new_name": "…", "overwrite": false}` | Renomme un fichier enregistré |
 | POST | `/showfiles/{name}/duplicate` | – | Copie un fichier enregistré |
-| DELETE | `/showfiles/{name}` | `?force=true` pour celui qui est chargé | Supprime un fichier enregistré |
+| DELETE | `/showfiles/{name}` | `?force=true` pour celui qui est chargé | Supprime un fichier enregistré (il va dans la corbeille) |
 
 **Nouveau** et **Charger** remplacent le show en cours. Avec des modifications non enregistrées, ils sont refusés avec `409 unsaved_changes` jusqu'à ce que vous enregistriez d'abord ou envoyiez `"force": true`.
 
@@ -337,7 +337,7 @@ Le langage de script est décrit dans le guide *Atelier d'effets*.
 |---|---|---|---|
 | POST | `/media` | le fichier brut ; en-tête `X-Filename` (encodé en URL) | Téléverse un fichier vidéo / audio (jusqu'à 1 Go ; le même fichier deux fois ne fait qu'une entrée) |
 | PUT | `/media/{id}` | `{"name": "…"}` | Renomme |
-| DELETE | `/media/{id}` | – | Retire du show et supprime la copie |
+| DELETE | `/media/{id}` | – | Retire du show ; la copie va dans la corbeille |
 
 ### Modifier : dispositions et paramètres – autorisations *Dispositions* et *Sorties DMX et langue*
 
@@ -356,7 +356,7 @@ Le langage de script est décrit dans le guide *Atelier d'effets*.
 | GET | `/notebook/{id}/export` | – | Télécharger en fichier Markdown |
 | POST | `/notebook` | `{"kind": "note", "title": "…", "body": "…"}` – `kind` vaut `chat` ou `note` ; `body` est le texte de départ d'une note | Créer |
 | PUT | `/notebook/{id}` | `{"title": "…"}` | Renommer |
-| DELETE | `/notebook/{id}` | – | Supprimer (sur tous les appareils) |
+| DELETE | `/notebook/{id}` | – | Supprimer (sur tous les appareils ; va dans la corbeille) |
 | POST | `/notebook/{id}/messages` | `{"text": "…", "author": "…"}` – `author` est facultatif | Envoyer un message (sans `author`, l'expéditeur est le nom du jeton) |
 | DELETE | `/notebook/{id}/messages/{message_id}` | – | Supprimer un message |
 | PUT | `/notebook/{id}/body` | `{"body": "…", "base_rev": 3}` – `base_rev` est facultatif | Remplacer le texte d'une note ; avec `base_rev` seulement si personne ne l'a modifiée depuis (sinon `409 conflict`, rien n'est enregistré) |

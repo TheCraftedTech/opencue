@@ -53,7 +53,7 @@ from app.window_signals import file_dialog
 router = APIRouter()
 
 KINDS = ("shows", "layouts", "stages", "models", "effects", "themes", "fixtures")          # Dateiarten mit eigenem Ordner und Endung (Sicherung, ZIP-Pakete)
-LIST_KINDS = KINDS + ("media",)                                      # im Dateimanager sichtbar: dazu die Medien der Show (Bilder, Videos, Audio; Dateien im Medien-Ordner heissen wie ihre Pruefsumme)
+LIST_KINDS = KINDS + ("media",)                                      # im Dateimanager sichtbar: dazu die Medien (Bilder, Videos, Audio; Dateien im Medien-Ordner heissen wie ihre Pruefsumme)
 EXTENSIONS = {"shows": ".json", "layouts": ".json", "stages": ".json", "models": ".stl", "effects": ".fx", "themes": ".json", "fixtures": ".gdtf"}
 MEDIA_UPLOAD_EXTENSIONS = (".mp4", ".m4v", ".mov", ".webm", ".ogg", ".ogv", ".oga", ".opus", ".wav", ".mp3", ".flac", ".aac", ".m4a", ".png", ".jpg", ".jpeg", ".gif", ".webp")
 UPLOAD_EXTENSIONS = {"models": sim_models.IMPORT_EXTENSIONS, "media": MEDIA_UPLOAD_EXTENSIONS}          # Arten, die beim Einlesen mehr als ihre eigene Endung annehmen (OBJ wird zu STL)
@@ -292,12 +292,15 @@ def rows(kind: str) -> List[Dict[str, Any]]:
                         "dimensions": item["size"], "active": bool(item["in_use"]), "in_use": int(item["in_use"]), "in_saved_stage": bool(item.get("in_saved_stage")), "ok": item["ok"], "message": item.get("message", "")})
     elif kind == "media":
         usage = _media_usage()
-        for media_id, meta in state.media.items():
+        media = state.library_media()                                    # ALLE Medien auf diesem Computer, nicht nur die der geladenen Show
+        others = media_store.shows_using(media, [_paths.SHOWFILES_DIR], state.showfile_path)
+        for media_id, meta in media.items():
             path = media_store.file_path(meta)
             present = bool(path and path.is_file())
             out.append({"id": media_id, "name": str(meta.get("name", media_id[:8])), "size": int(meta.get("size", 0) or 0), "modified": int(path.stat().st_mtime) if present else 0,
                         "detail": str(meta.get("kind", "video")), "kind": meta.get("kind", "video"), "mime": meta.get("mime", ""), "duration_ms": meta.get("duration_ms"),
-                        "missing": not present, "in_use": usage.get(media_id, 0), "active": bool(usage.get(media_id))})
+                        "missing": not present, "in_use": usage.get(media_id, 0), "active": bool(usage.get(media_id)),
+                        "in_show": media_id in state.media, "other_shows": others.get(media_id, [])})
     elif kind == "effects":
         from app import server as S
         registry.load(S._effect_sources())
@@ -382,8 +385,9 @@ async def download(request: Request) -> Response:
             return _download(data, f"opencue-sicherung-{time.strftime('%Y%m%d-%H%M')}.zip", "application/zip")
         _check_kind(kind)
         if kind == "media":                                              # mit dem Anzeigenamen statt der Pruefsumme
-            wanted = ids or [m for m in state.media if (p := media_store.path_for(m)) is not None and p.is_file()]
-            named = [(state.media[i], resolve("media", i)) for i in wanted if i in state.media]
+            known = state.library_media()                                # wie die Liste: alle Medien, nicht nur die der geladenen Show
+            wanted = ids or [m for m in known if (p := media_store.path_for(m)) is not None and p.is_file()]
+            named = [(known[i], resolve("media", i)) for i in wanted if i in known]
             if not named:
                 raise FileError("not_found", "Nichts zum Herunterladen", 404)
             if len(named) == 1:
@@ -691,7 +695,7 @@ async def upload(kind: str, request: Request) -> JSONResponse:
             if result.get("imported", {}).get("notebook"):
                 await notebook.announce_reload()
             return JSONResponse(result)
-        allowed = UPLOAD_EXTENSIONS.get(kind, (EXTENSIONS[kind],))
+        allowed = UPLOAD_EXTENSIONS.get(kind) or (EXTENSIONS[kind],)          # (Medien haben keinen Eintrag in EXTENSIONS)
         if not filename.lower().endswith(tuple(allowed)):
             raise FileError("invalid_name", f"A {' / '.join(allowed)} file is expected", 400)
         result = await asyncio.to_thread(import_one, kind, filename, body)

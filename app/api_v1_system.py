@@ -338,6 +338,7 @@ async def post_fixtures(body: FixtureCreateBody) -> Dict[str, Any]:
     if group and created:
         st.assign_fixture_group([fx.id for fx in created], _group_by_name(group))
     await _broadcast_patch(groups=bool(group))
+    await _srv()._send_new_fixture_values(created)
     groups = _group_of()
     return {"created": [_fixture_dict(fx, groups) for fx in created]}
 

@@ -387,7 +387,7 @@ Everything in the edit dialog (and in the columns of the cue list) can be set by
 | `Cue 1 Zoom Fade 2` / `Zoom Delay 1` | Own time for zoom. |
 | `Cue 1 Color Fade -` | A `-` (or `default`) resets the group to the general time. |
 | `Cue 1 FX In 2` / `FX Out 1` | Fade effects in/out in seconds (`Effect In` / `Effect Out` work too). |
-| `Cue 1 Trigger Go` / `Follow` | Trigger of the cue. |
+| `Cue 1 Trigger Go` / `Follow` | Trigger of the cue. `Go` waits for you; `Follow` starts by itself, the delay time after the cue before has finished. If the first cue of the list is `Follow` too, the list starts over after the last one (*Stop* ends it). |
 | `Cue 1 Trigger Timecode 00:01:30` | Trigger by the global timecode (time as with `Timecode At`). |
 | `Cue 2 Trigger Audio Beat 4` | Trigger by the music: fires on every 4th beat once it is the next cue (Audio panel must run). Sources: `Beat`, `Kick`, `Snare`, `Hat` (then the number = every n-th, default 1) and `Level`, `Bass`, `Mid`, `High`, `B1` … `B8` (then the number = threshold in %, default 70). |
 | `Cue 2 Trigger Audio Kick` | Fires on the next bass drum hit. |

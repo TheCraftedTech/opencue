@@ -41,6 +41,7 @@ from fastapi.responses import JSONResponse
 
 from app import paths as _paths
 from app import show_safety
+from app import trash
 
 logger = logging.getLogger("opencue.backups")
 
@@ -227,6 +228,17 @@ class BackupManager:
                 pass
         return True
 
+    def discard(self, backup_id: str) -> bool:
+        """Vom Nutzer geloescht: in den Papierkorb (das automatische Aufraeumen oben loescht wirklich)."""
+        path = self.path_of(backup_id)
+        if path is None:
+            return False
+        try:
+            trash.discard("backups", path.stem, [path, path.with_suffix(".meta")])
+        except (OSError, trash.TrashError):
+            return False
+        return True
+
     # ---------------------------------------------------------------- Hintergrundaufgabe
     async def run(self) -> None:
         """Laeuft fuer die ganze Programmzeit: schaut regelmaessig, ob eine Sicherung faellig ist (Einstellungen werden bei jedem Schritt neu gelesen)."""
@@ -288,7 +300,7 @@ async def backup_now(request: Request) -> JSONResponse:
 @router.post("/api/backups/delete")
 async def delete_backup(request: Request) -> JSONResponse:
     body = await request.json()
-    ok = manager.delete(str(body.get("id", "")))
+    ok = manager.discard(str(body.get("id", "")))
     if manager.recovery and manager.recovery.get("id") == body.get("id"):
         manager.recovery = None
     return JSONResponse({"ok": ok}, status_code=200 if ok else 404)

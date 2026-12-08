@@ -81,6 +81,7 @@ Everything else is **panels** that you place freely. The most important ones:
 | **Audio** | Live music analysis (spectrum, beat, tempo): lights and cues can react to music |
 | **Simple control** | A simple control surface to hand over: pick lights by tile, **joystick**, brightness, colour field, zoom, gobos - see *Remote → Operator mode* |
 | **Button**, **Fader**, **Toggle** | Own buttons, faders and on/off switches that run commands (or write them into the command line) |
+| **Divider**, **Text field** | Own lines and texts to turn the layout into a dashboard |
 
 Add panels with **Edit → Add Panel…**.
 
@@ -148,7 +149,7 @@ The **DMX Monitor** panel shows exactly what is being sent. The **Blackout** but
 
 ## 7. Making the interface yours
 
-- **Edit mode** (**Edit → Edit Panels**, `Ctrl+E`): move and resize panels (very small is possible, the content then scrolls), change their properties and colours, copy and paste them. **Right-click on the empty workspace** adds a panel, button, toggle or fader at the click position. The tick **Edit → Guides** switches the alignment guides on or off while moving (hold `Alt`: off briefly).
+- **Edit mode** (**Edit → Edit Panels**, `Ctrl+E`): move and resize panels (very small is possible, the content then scrolls), change their properties and colours, copy and paste them. **Right-click on the empty workspace** adds a panel, button, toggle or fader at the click position. The tick **Edit → Guides** switches the alignment guides on or off while moving (hold `Alt`: off briefly). Also there: **Divider** (colour, thickness, style, with a caption, horizontal or vertical) and **Text field** (headings, notes) for your own dashboard. Both lie on the workspace without a frame and let clicks through during operation.
 - **Layouts** are files. Build several (for example a small one for programming and a big one for playback) and switch with `Ctrl+1` … `Ctrl+9` or **View → Layouts**. Save with `Ctrl+S` or in the file manager. Create a new, empty layout with **Edit → New layout…**.
 - **Themes** (colour profiles): *Settings → Appearance* – dark, light, or your own.
 - **GUI scale** (`Ctrl +` / `Ctrl -`): makes everything larger for touch screens; it is stored per device.
@@ -218,5 +219,9 @@ Your data is plain files in the data folder (`%LOCALAPPDATA%\OpenCue` by default
 To back up, copy the folder – or use the file manager's **export** (a show as a ZIP including the fixtures and effects it needs), which also lets you move a show to another computer.
 
 In the **file manager** the lists of *3D models*, *media*, *effects* and *fixtures* have a switch **List | Groups** (OpenCue remembers your choice). *Groups* first shows the groups: effects by kind (Dimmer, Color, Position, Gobo, Zoom, Focus), media by type (Audio, Image, Video), fixtures by brand and 3D models by the **show** they are used in (a model that is used in two shows is in both groups; the list shows it once). A click opens one group, *All groups* takes you back. **Delete unused** (list *3D models*) removes every 3D model that is on no stage - neither the loaded one nor a saved one - so old imports do not pile up.
+
+**Media:** The *Media* list shows **all** your files, also in a new show. When you pick one for a panel or a screen, it belongs to the show from then on. Deleting a file there moves it into the trash; if other shows use it, the question names them. Deleting a show keeps its media.
+
+**Trash:** what you delete (shows, layouts, stages, 3D models, media, effect scripts, fixture types, colour profiles, chats and notes) stays in the trash for **7 days**. In the file manager under **Trash** you bring it back (nothing is overwritten, a taken name gets "(2)") or delete it for good. OpenCue removes expired entries at start.
 
 Uninstalling OpenCue asks whether to delete this data too; the default is **No**.

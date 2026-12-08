@@ -33,6 +33,10 @@
     themes: { icon: "palette", label: "FM_KIND_THEMES", hint: "FM_HINT_THEMES", detail: "FM_DETAIL_THEMES", accept: ".json,.zip" },
     fixtures: { icon: "fixture", label: "FM_KIND_FIXTURES", hint: "FM_HINT_FIXTURES", detail: "FM_DETAIL_FIXTURES", accept: ".gdtf,.zip" },
   };
+  const TRASH = "trash";                                                  // eigene Ansicht: Geloeschtes (7 Tage), app/trash.py
+  KIND_UI[TRASH] = { icon: "trash", label: "FM_KIND_TRASH", hint: "FM_HINT_TRASH", detail: "FM_COL_TYPE", accept: "" };
+  const TRASH_TYPE = { shows: "FM_KIND_SHOWS", layouts: "FM_KIND_LAYOUTS", stages: "FM_KIND_STAGES", models: "FM_KIND_MODELS", media: "FM_KIND_MEDIA", effects: "FM_KIND_EFFECTS",
+    themes: "FM_KIND_THEMES", fixtures: "FM_KIND_FIXTURES", notebook: "FM_TYPE_NOTEBOOK", assistant: "FM_TYPE_ASSISTANT", backups: "FM_TYPE_BACKUP", file: "FM_TYPE_FILE", folder: "FM_TYPE_FOLDER" };
   const EXT = { shows: ".json", layouts: ".json", stages: ".json", models: ".stl", media: "", effects: ".fx", themes: ".json", fixtures: ".gdtf" };
   const UPLOAD_EXT = { models: [".stl", ".obj"], media: [".mp4", ".m4v", ".mov", ".webm", ".ogg", ".ogv", ".oga", ".opus", ".wav", ".mp3", ".flac", ".aac", ".m4a", ".png", ".jpg", ".jpeg", ".gif", ".webp"] };                            // 3D-Modelle: OBJ wird beim Einlesen zu STL
   /** Anzeigename einer Zeile: die eingebauten Farbprofile (Dunkel/Hell) sind uebersetzt. */
@@ -223,11 +227,12 @@
   async function load(kind, keepSelection) {
     const mine = ++seq;
     state.loading = true;
-    const result = await call("GET", "/api/files/" + kind);
+    const result = await call("GET", kind === TRASH ? "/api/trash" : "/api/files/" + kind);
     if (mine !== seq) return;
     state.loading = false;
     if (!result.ok) { state.rows = []; state.path = ""; failToast(result); render(); return; }
-    state.rows = result.data.rows || [];
+    state.rows = kind === TRASH ? trashRows(result.data) : result.data.rows || [];
+    if (kind === TRASH) state.keepDays = result.data.keep_days;
     state.path = result.data.path || "";
     state.counts[kind] = state.rows.length;
     if (!keepSelection) state.selected.clear();
@@ -235,9 +240,9 @@
     render();
   }
   async function loadCounts() {
-    await Promise.all(KINDS.map(async (kind) => {
+    await Promise.all(KINDS.concat(TRASH).map(async (kind) => {
       if (kind === state.kind) return;
-      const result = await call("GET", "/api/files/" + kind);
+      const result = await call("GET", kind === TRASH ? "/api/trash" : "/api/files/" + kind);
       if (result.ok) state.counts[kind] = (result.data.rows || []).length;
     }));
     renderSide();
@@ -249,7 +254,7 @@
     state.openGroup = null;
     state.query = "";
     state.selected.clear();
-    state.sort = { key: kind === "shows" ? "modified" : "name", dir: kind === "shows" ? -1 : 1 };
+    state.sort = { key: kind === "shows" || kind === TRASH ? "modified" : "name", dir: kind === "shows" || kind === TRASH ? -1 : 1 };
     state.rows = [];
     render();
     load(kind);
@@ -372,20 +377,56 @@
       ? t(state.kind === "fixtures" ? "FM_DELETE_FIXTURE_BODY" : "FM_DELETE_BODY", { name: rows[0].name })
       : t("FM_DELETE_MANY_BODY", { n: rows.length });
     if (state.kind === "shows" && rows.some((r) => r.active)) body += " " + t("SHOWFILE_DELETE_LOADED_NOTE");
+    const elsewhere = state.kind === "media" ? [...new Set(rows.flatMap((r) => r.other_shows || []))] : [];
+    if (elsewhere.length) body += " " + t("FM_DELETE_MEDIA_USED", { shows: elsewhere.slice(0, 5).join(", ") + (elsewhere.length > 5 ? " …" : "") });
     if (!(await _askDelete("files", { title: t("FM_DELETE_TITLE"), body, confirmKey: "FM_DELETE_CONFIRM" }))) return;
     let failed = 0;
-    let freedMedia = 0;
     for (const row of rows) {
       const result = await deleteOne(row);
       if (!result.ok) { failed++; failToast(result); }
-      else if (result.data && result.data.media_deleted) freedMedia += result.data.media_deleted;
     }
-    if (freedMedia) toast(t("SHOWFILE_MEDIA_DELETED", { n: freedMedia }));
     if (state.kind === "shows") _refreshShowfileStatus(true);
     if (failed < rows.length) toast(t("FM_DELETED", { n: rows.length - failed }));
     state.selected.clear();
     reload();
   }
+  // ------------------------------------------------------------------------------------------ Papierkorb
+  const trashType = (kind) => t(TRASH_TYPE[kind] || "FM_TYPE_FILE");
+  function trashRows(data) {
+    return (data.rows || []).map((r) => ({ id: r.id, name: r.name, size: r.size, modified: r.deleted_at, detail: trashType(r.kind), type: r.kind, days: r.days_left, was: r.was }));
+  }
+  async function restoreRows(rows) {
+    if (!rows.length) return;
+    const result = await call("POST", "/api/trash/restore", { ids: rows.map((r) => r.id) });
+    const done = (result.data && result.data.restored) || [];
+    const failed = (result.data && result.data.failed) || [];
+    if (done.length === 1) toast(t(done[0].renamed ? "FM_RESTORED_AS" : "FM_RESTORED_ONE", { name: done[0].name }));
+    else if (done.length) toast(t("FM_RESTORED", { n: done.length }));
+    if (failed.length) toast(failed[0].message || t("FM_ERR_GENERIC"), "error");
+    else if (!result.ok) failToast(result);
+    if (done.some((d) => d.kind === "shows")) _refreshShowfileStatus(true);
+    state.selected.clear();
+    reload();
+  }
+  /** Endgueltig loeschen (nur im Papierkorb): immer mit Rueckfrage, ohne "nicht mehr fragen". */
+  async function purgeRows(rows) {
+    if (!rows.length) return;
+    const body = rows.length === 1 ? t("FM_PURGE_BODY", { name: rows[0].name }) : t("FM_PURGE_MANY_BODY", { n: rows.length });
+    if (!(await confirmBox(t("FM_PURGE_TITLE"), body, "FM_PURGE"))) return;
+    const result = await call("POST", "/api/trash/delete", { ids: rows.map((r) => r.id) });
+    if (!result.ok || (result.data.failed || []).length) failToast(result);
+    state.selected.clear();
+    reload();
+  }
+  async function emptyTrash() {
+    if (!state.rows.length) return;
+    if (!(await confirmBox(t("FM_EMPTY_TRASH"), t("FM_EMPTY_TRASH_BODY", { n: state.rows.length }), "FM_EMPTY_TRASH"))) return;
+    const result = await call("POST", "/api/trash/empty", {});
+    if (!result.ok) failToast(result);
+    state.selected.clear();
+    reload();
+  }
+
   /** Schloss einer Show: gesperrt wird sie nicht mehr gespeichert, umbenannt oder geloescht (Speichern unter und Duplizieren gehen). */
   async function toggleLock(row) {
     const result = await call("POST", "/api/showfiles/lock", { path: row.path, locked: !row.locked });
@@ -454,6 +495,7 @@
     loadCounts();
   }
   async function uploadFiles(files, fromFolder) {
+    if (state.kind === TRASH) return;
     if (state.kind === "media") { uploadMedia(files); return; }
     const wanted = [...files].filter((f) => {
       const lower = f.name.toLowerCase();
@@ -568,6 +610,20 @@
     if (!box) return;
     box.textContent = "";
     const kind = state.kind;
+    if (kind === TRASH) {
+      box.hidden = false;
+      box.classList.remove("fm__current--dirty");
+      const clear = el("button", "modal__button");
+      clear.type = "button";
+      clear.id = "fm-trash-empty";
+      clear.disabled = !state.rows.length;
+      clear.append(Icons.svg("trash"), el("span", "", t("FM_EMPTY_TRASH")));
+      clear.addEventListener("click", emptyTrash);
+      const acts = el("div", "fm__current-acts");
+      acts.appendChild(clear);
+      box.append(el("span", "fm__current-info", t("FM_TRASH_INFO", { n: state.keepDays || 7 })), acts);
+      return;
+    }
     if (state.pick) {                                                        // Auswahl: Hinweis und Knoepfe Nehmen / Abbrechen
       box.hidden = false;
       box.classList.remove("fm__current--dirty");
@@ -662,7 +718,7 @@
   function changed(kind) {
     if (!built || !Modal.isOpen(MODAL)) return;
     renderCurrent();
-    if (kind && kind !== state.kind) return;
+    if (kind && kind !== state.kind && state.kind !== TRASH) return;
     clearTimeout(changeTimer);
     changeTimer = setTimeout(() => { if (Modal.isOpen(MODAL)) load(state.kind, true).then(loadCounts); }, 200);
   }
@@ -675,7 +731,9 @@
     state.pick = null;
     delete Modal._hooks[MODAL];
     Modal.close(MODAL);
-    job.resolve(row);
+    // Aus der Bibliothek, aber noch nicht in dieser Show: erst aufnehmen, dann kennt die Oberflaeche das Medium
+    if (row && row.in_show === false) call("POST", "/api/media/" + encodeURIComponent(row.id) + "/use").then(() => job.resolve(row));
+    else job.resolve(row);
   }
   /** Oeffnet den Dateimanager als Auswahl der Medien. options.only: erlaubte Arten (["image", "video"] ...). Loest mit der Zeile {id, name, kind, mime, size, duration_ms} oder null (abgebrochen). */
   function pick(options) {
@@ -769,6 +827,13 @@
     }
     if (state.pick) return;
     side.appendChild(el("div", "fm__side-sep"));
+    const trash = el("button", "fm__kind" + (state.kind === TRASH ? " fm__kind--active" : ""));
+    trash.type = "button";
+    trash.dataset.kind = TRASH;
+    trash.append(Icons.svg("trash"), el("span", "fm__kind-name", t(KIND_UI[TRASH].label)), el("span", "fm__kind-count", state.counts[TRASH] === undefined ? "" : String(state.counts[TRASH])));
+    trash.title = t(KIND_UI[TRASH].hint);
+    trash.addEventListener("click", () => selectKind(TRASH));
+    side.append(trash, el("div", "fm__side-sep"));
     const exportButton = el("button", "modal__button fm__side-btn");
     exportButton.type = "button";
     exportButton.id = "fm-export-open";
@@ -807,7 +872,7 @@
       b.addEventListener("click", () => { state.sort = { key, dir: state.sort.key === key ? -state.sort.dir : 1 }; renderHead(); renderList(); });
       return b;
     };
-    head.append(column("name", "FM_COL_NAME"), column("detail", KIND_UI[state.kind].detail), column("size", "FM_COL_SIZE"), column("modified", "FM_COL_MODIFIED"), el("span"));
+    head.append(column("name", "FM_COL_NAME"), column("detail", KIND_UI[state.kind].detail), column("size", "FM_COL_SIZE"), column("modified", state.kind === TRASH ? "FM_COL_DELETED" : "FM_COL_MODIFIED"), el("span"));
   }
   function renderList() {
     const list = document.getElementById("fm-list");
@@ -815,7 +880,7 @@
     if (headBar) headBar.style.display = "";                                         // (in der Gruppen-Uebersicht gibt es keine Spaltenkoepfe)
     list.textContent = "";
     const rows = visibleRows();
-    if (!rows.length) { list.appendChild(el("div", "fm__empty", state.loading ? t("FM_LOADING") : state.query ? t("FM_NO_MATCH") : t("FM_EMPTY"))); return; }
+    if (!rows.length) { list.appendChild(el("div", "fm__empty", state.loading ? t("FM_LOADING") : state.query ? t("FM_NO_MATCH") : t(state.kind === TRASH ? "FM_TRASH_IS_EMPTY" : "FM_EMPTY"))); return; }
     const makeRow = (row) => {
       const node = el("div", "fm__row" + (state.selected.has(row.id) ? " fm__row--selected" : "") + (row.active ? " fm__row--active" : ""));
       node.dataset.id = row.id;
@@ -829,13 +894,19 @@
       const titleBox = el("div", "", "");
       titleBox.style.cssText = "display:flex;flex-direction:column;min-width:0;";
       titleBox.append(text);
-      if (!row.builtin && state.kind !== "media" && stem(row.id) !== row.name) titleBox.append(el("span", "fm__file", row.id));
+      if (state.kind === TRASH) titleBox.append(el("span", "fm__file", t(row.days <= 1 ? "FM_DAYS_LEFT_ONE" : "FM_DAYS_LEFT", { n: row.days }) + (row.was ? " · " + row.was : "")));
+      else if (!row.builtin && state.kind !== "media" && stem(row.id) !== row.name) titleBox.append(el("span", "fm__file", row.id));
       if (state.kind === "media") {                                          // Vorschau: Bild als Miniatur, sonst das Symbol der Art
         if (row.kind === "image" && !row.missing) { const thumb = el("img", "fm__thumb"); thumb.src = "/api/media/" + encodeURIComponent(row.id); thumb.loading = "lazy"; thumb.alt = ""; name.prepend(thumb); }
         else { const holder = el("span", "fm__thumb-ico"); holder.appendChild(Icons.svg(row.kind === "audio" ? "music" : row.kind === "image" ? "image" : "film")); name.prepend(holder); }
       }
       name.append(titleBox, ...badges(row));
       const acts = el("div", "fm__acts");
+      if (state.kind === TRASH) {
+        acts.append(actionButton("undo", "FM_RESTORE", () => restoreRows([row])), actionButton("trash", "FM_PURGE", () => purgeRows([row]), "fm__act--danger"));
+        node.append(check, name, el("div", "fm__cell", row.detail), el("div", "fm__cell", fmtSize(row.size)), el("div", "fm__cell", fmtDate(row.modified)), acts);
+        return node;
+      }
       if (state.kind === "layouts") acts.appendChild(actionButton("star", row.favorite ? "LAYOUT_UNFAVORITE" : "LAYOUT_FAVORITE", () => toggleFavorite(row), row.favorite ? "fm__act--on" : ""));
       if (state.kind === "effects") acts.appendChild(actionButton("star", row.favorite ? "FXS_UNFAVORITE" : "FXS_FAVORITE", () => toggleFavorite(row), row.favorite ? "fm__act--on" : ""));
       if (["shows", "layouts", "stages", "themes"].includes(state.kind)) acts.appendChild(actionButton("play", "FM_OPEN", () => openRow(row)));
@@ -922,6 +993,10 @@
     const dl = document.getElementById("fm-dl-selected");
     const del = document.getElementById("fm-del-selected");
     dl.disabled = del.disabled = n === 0;
+    const restore = document.getElementById("fm-trash-restore");
+    if (restore) restore.disabled = n === 0;
+    const purge = document.getElementById("fm-trash-delete");
+    if (purge) purge.disabled = n === 0;
     const take = document.getElementById("fm-pick-confirm");
     if (take) take.disabled = n !== 1;
   }
@@ -947,6 +1022,11 @@
       const mode = viewMode(state.kind);
       for (const b of viewBox.querySelectorAll("button")) { const on = b.dataset.mode === mode; b.classList.toggle("fm__view-on", on); b.setAttribute("aria-pressed", String(on)); }
     }
+    const inTrash = state.kind === TRASH;
+    for (const id of ["fm-upload", "fm-upload-folder", "fm-dl-all", "fm-dl-selected", "fm-del-selected"]) { const control = document.getElementById(id); if (control && inTrash) control.style.display = "none"; }
+    const uploadButton = document.getElementById("fm-upload");
+    if (uploadButton && !inTrash) uploadButton.style.display = "";
+    for (const id of ["fm-trash-restore", "fm-trash-delete"]) { const control = document.getElementById(id); if (control) control.style.display = inTrash ? "" : "none"; }
     const unusedButton = document.getElementById("fm-del-unused");
     if (unusedButton) unusedButton.style.display = state.kind === "models" && !state.pick ? "" : "none";          // Auswahl: nur waehlen und hochladen
     renderSide();
@@ -1029,7 +1109,9 @@
     const del = button("fm-del-selected", "trash", "FM_DELETE_SELECTED", () => deleteRows(state.rows.filter((r) => state.selected.has(r.id))));
     const unused = button("fm-del-unused", "trash", "FM_DELETE_UNUSED", deleteUnused);
     unused.title = t("FM_DELETE_UNUSED_TIP");
-    foot.append(info, unused, dl, del);
+    const restore = button("fm-trash-restore", "undo", "FM_RESTORE_SELECTED", () => restoreRows(state.rows.filter((r) => state.selected.has(r.id))));
+    const purge = button("fm-trash-delete", "trash", "FM_PURGE_SELECTED", () => purgeRows(state.rows.filter((r) => state.selected.has(r.id))));
+    foot.append(info, unused, dl, del, restore, purge);
     main.append(bar, current, head, list, foot);
     root.append(side, main);
     // Dateien auf den Dialog ziehen = Upload in die gewaehlte Art
@@ -1041,7 +1123,7 @@
   function open(kind) {
     if (typeof _closeAllMenus === "function") _closeAllMenus();
     build();
-    if (kind && KINDS.includes(kind)) state.kind = kind;
+    if (kind && (KINDS.includes(kind) || kind === TRASH)) state.kind = kind;
     Modal.open(MODAL);
     state.query = "";
     render();

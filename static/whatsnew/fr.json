@@ -1,6 +1,43 @@
 {
  "releases": [
   {
+   "version": "2.5.0",
+   "date": "2026-12-08",
+   "title": "L'IA participe, une corbeille, follow réparé",
+   "items": [
+    {
+     "icon": "chat",
+     "title": "L'IA pilote OpenCue",
+     "text": "Claude et d'autres programmes MCP peuvent patcher des projecteurs, créer des cues, monter la scène 3D et plus – désactivé par défaut, avec un interrupteur par fonction (réglages du serveur MCP)."
+    },
+    {
+     "icon": "follow",
+     "title": "Les follows vont au bout – vérifiez le timing",
+     "text": "Les cues follow ne s'arrêtent plus, et leur délai ne compte qu'une fois. Si le cue 1 est aussi en follow, la liste recommence."
+    },
+    {
+     "icon": "folder",
+     "title": "Tous les médias visibles",
+     "text": "Le gestionnaire de fichiers montre tous les fichiers de cet ordinateur. Supprimer à cet endroit vaut pour tous les shows ; supprimer un show garde ses médias."
+    },
+    {
+     "icon": "trash",
+     "title": "Corbeille",
+     "text": "Ce que vous supprimez reste 7 jours et se récupère dans le gestionnaire de fichiers."
+    },
+    {
+     "icon": "target",
+     "title": "Lignes de visée en 3D",
+     "text": "Voyez ce que vise chaque projecteur, même éteint : Salle et lumière ou les propriétés d'un projecteur."
+    },
+    {
+     "icon": "divider",
+     "title": "Tableau de bord et designs",
+     "text": "Nouveaux panneaux Séparateur et Champ de texte, et autant de designs de couleurs que vous voulez."
+    }
+   ]
+  },
+  {
    "version": "2.4.0",
    "date": "2026-11-30",
    "title": "Master et 3D corrigés, interface pour votre propre matériel",

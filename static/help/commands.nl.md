@@ -387,7 +387,7 @@ Alles in het bewerkvenster (en in de kolommen van de cuelijst) kan met een opdra
 | `Cue 1 Zoom Fade 2` / `Zoom Delay 1` | Eigen tijd voor zoom. |
 | `Cue 1 Color Fade -` | Een `-` (of `default`) zet de groep terug op de algemene tijd. |
 | `Cue 1 FX In 2` / `FX Out 1` | Effecten in/uit faden in seconden (`Effect In` / `Effect Out` werken ook). |
-| `Cue 1 Trigger Go` / `Follow` | Trigger van de cue. |
+| `Cue 1 Trigger Go` / `Follow` | Trigger van de cue. `Go` wacht op jou; `Follow` start vanzelf, de vertragingstijd na het einde van de cue ervoor. Is ook de eerste cue van de lijst `Follow`, dan begint de lijst na de laatste opnieuw (*Stop* beëindigt dat). |
 | `Cue 1 Trigger Timecode 00:01:30` | Trigger door de globale tijdcode (tijd zoals bij `Timecode At`). |
 | `Cue 2 Trigger Audio Beat 4` | Trigger door de muziek: gaat bij elke 4e beat af zodra hij de volgende cue is (het Audio-paneel moet draaien). Bronnen: `Beat`, `Kick`, `Snare`, `Hat` (het getal = elke n-de, standaard 1) en `Level`, `Bass`, `Mid`, `High`, `B1` … `B8` (het getal = drempel in %, standaard 70). |
 | `Cue 2 Trigger Audio Kick` | Gaat af bij de volgende basdrumslag. |

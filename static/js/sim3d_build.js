@@ -23,6 +23,7 @@ import * as THREE from "three";
 import { createTestSpot } from "/static/js/sim3d_spot.js";
 import { createLive } from "/static/js/sim3d_live.js";
 import { createAim, canAim } from "/static/js/sim3d_aim.js";
+import { createAimLines } from "/static/js/sim3d_aimlines.js";
 import { attachScreen } from "/static/js/sim3d_screen.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
@@ -322,6 +323,13 @@ export function attachBuilder(root, sim) {
   let hideTimer = 0;
   let persistMode = false;                                           // erst nach dem Start: der Anfangsmodus "view" darf den gemerkten nicht ueberschreiben
   function setMode(next) {
+    if (sim.capture) {                                              // unsichtbare Szene fuer Bilder: nur das Licht des Modus, keine Bedienung
+      mode = next;
+      if (mode === "fixtures") syncFixtureEntries();
+      room.setMode(mode);
+      sim.invalidate();
+      return;
+    }
     const changed = next !== mode;
     if (persistMode && window.OCViewState) OCViewState.set(OCViewState.scopeOf(root), "sim3d:mode", next);
     if (changed && (selected || extra.size)) { extra.clear(); selected = null; clearSelectionVisuals(); }
@@ -1454,7 +1462,7 @@ export function attachBuilder(root, sim) {
     model.add(lensNode);
     group.add(model);
     sim.scene.add(group);
-    const entry = { id, kind: "fixture", data: { position: item.position.slice(), rotation: item.rotation.slice(), size: FIXTURE_SIZE.slice(), hidden: !!item.hidden, scale: item.scale || 1 }, group, mesh: pick, model, frame: null,
+    const entry = { id, kind: "fixture", data: { position: item.position.slice(), rotation: item.rotation.slice(), size: FIXTURE_SIZE.slice(), hidden: !!item.hidden, aim: !!item.aim, scale: item.scale || 1 }, group, mesh: pick, model, frame: null,
       bounds: GENERIC_BOUNDS.slice(), real: false, modelType: null, offset: [0, 0, 0], top: 0, built: null, axes: null, zoomRange: null, beams: [{ object: lensNode, angle: 25, radius: 0.1 }] };
     fixtureEntries.set(id, entry);
     applyFixture(entry);
@@ -1545,7 +1553,7 @@ export function attachBuilder(root, sim) {
     if (wasSelected && editing()) refreshVisuals();
     sim.invalidate();
   }
-  const serializeFx = () => Object.fromEntries([...fixtureEntries].map(([id, en]) => [id, { position: en.data.position.slice(), rotation: en.data.rotation.slice(), ...(en.data.hidden ? { hidden: true } : {}), ...(en.data.scale && en.data.scale !== 1 ? { scale: en.data.scale } : {}) }]));
+  const serializeFx = () => Object.fromEntries([...fixtureEntries].map(([id, en]) => [id, { position: en.data.position.slice(), rotation: en.data.rotation.slice(), ...(en.data.hidden ? { hidden: true } : {}), ...(en.data.aim ? { aim: true } : {}), ...(en.data.scale && en.data.scale !== 1 ? { scale: en.data.scale } : {}) }]));
   const snapshotFx = () => JSON.stringify(serializeFx());
   function resetFxHistory() { fxHistory = [snapshotFx()]; fxIndex = 0; updateFxUndo(); }
 
@@ -1567,7 +1575,7 @@ export function attachBuilder(root, sim) {
     for (const [id, item] of Object.entries(layout)) {
       if (!known.has(id)) continue;
       const entry = fixtureEntries.get(id);
-      if (entry) { entry.data.position = item.position.slice(); entry.data.rotation = item.rotation.slice(); entry.data.hidden = !!item.hidden; entry.data.scale = item.scale || 1; applyFixture(entry); attachRealModel(entry); }
+      if (entry) { entry.data.position = item.position.slice(); entry.data.rotation = item.rotation.slice(); entry.data.hidden = !!item.hidden; entry.data.aim = !!item.aim; entry.data.scale = item.scale || 1; applyFixture(entry); attachRealModel(entry); }
       else createFixtureEntry(id, item);
     }
     applyFixtureCasting();
@@ -1837,8 +1845,24 @@ export function attachBuilder(root, sim) {
       row.append(label, input, reset);
       return row;
     };
+    const aimRow = () => {                                            // Ziellinie (gilt fuer alle gewaehlten Scheinwerfer)
+      const list = ids.map((id) => fixtureEntries.get(id));
+      const row = el("div", "sim3d__row");
+      const label = el("label", "sim3d__snap-label", t("SIM3D_AIMLINE_ONE"));
+      label.title = t("SIM3D_AIMLINE_TIP");
+      const box = el("input");
+      box.type = "checkbox";
+      box.dataset.field = "aim";
+      box.checked = list.every((en) => en.data.aim);
+      box.indeterminate = !box.checked && list.some((en) => en.data.aim);
+      box.addEventListener("change", () => { list.forEach((en) => { en.data.aim = box.checked; }); commitFx(); sim.invalidate(); });
+      label.addEventListener("click", () => box.click());
+      row.append(label, box);
+      return row;
+    };
     if (ids.length > 1) {
       props.appendChild(el("p", "sim3d__hint", t("SIM3D_FIXTURES_MULTI").split("{n}").join(String(ids.length))));
+      props.appendChild(aimRow());
       props.appendChild(scaleRow());
       props.appendChild(poseRows(true));
     } else {
@@ -1850,7 +1874,7 @@ export function attachBuilder(root, sim) {
         position: numberRow(t("SIM3D_POSITION"), d.position, (v) => { d.position = v; applyFixture(entry); commitFx(); }, { step: 0.1, tip: t("SIM3D_FIXTURE_POSITION_TIP") }),
         rotation: numberRow(t("SIM3D_ROTATION"), d.rotation, (v) => { d.rotation = v; applyFixture(entry); commitFx(); }, { step: 5, unit: "°", tip: t("SIM3D_FIXTURE_ROTATION_TIP") }),
       };
-      props.append(fieldRefs.position, fieldRefs.rotation, scaleRow(), poseRows(false));
+      props.append(fieldRefs.position, fieldRefs.rotation, aimRow(), scaleRow(), poseRows(false));
       const sizeText = [0, 1, 2].map((i) => String(Math.round((entry.bounds[i + 3] - entry.bounds[i]) * 100) / 100).replace(".", ",")).join(" × ");
       props.appendChild(el("p", "sim3d__hint", entry.real ? t("SIM3D_FIXTURE_MODEL_REAL").split("{size}").join(sizeText) : t("SIM3D_FIXTURE_MODEL_GENERIC")));
     }
@@ -2531,9 +2555,16 @@ export function attachBuilder(root, sim) {
     targets: () => [...entries.values()].filter((en) => en.group.visible !== false).map((en) => en.mesh).concat([sim.floor]),
     send: (type, payload) => { if (window.__panelAPI && window.__panelAPI.sendToServer) window.__panelAPI.sendToServer(type, payload); },
   });
-  const unregisterAim = window.OCSimAim ? window.OCSimAim.register({ root, aim, placedCount: () => fixtureEntries.size, canAim: (id) => canAim(fixtureEntries.get(id)) }) : () => {};
+  const aimLines = createAimLines(sim, {
+    entries: () => fixtureEntries,
+    targets: () => [...entries.values()].filter((en) => en.group.visible !== false).map((en) => en.mesh).concat([sim.floor]),
+    all: () => !!(sim.room && sim.room.state && sim.room.state.aim_lines),
+    nameOf: (mesh) => { if (mesh === sim.floor) return "floor"; const found = [...entries.values()].find((en) => en.mesh === mesh); return found ? String(found.data.name || "") : ""; },
+  });
+  const unregisterAim = window.OCSimAim && !sim.capture ? window.OCSimAim.register({ root, aim, placedCount: () => fixtureEntries.size, canAim: (id) => canAim(fixtureEntries.get(id)) }) : () => {};
   setMode("view");
   setTimeout(() => {                                                 // zuletzt benutzten Modus dieses Geraets wiederherstellen (Ansicht / Bauen / Scheinwerfer)
+    if (sim.capture) return;
     try {
       const saved = window.OCViewState ? OCViewState.get(OCViewState.scopeOf(root), "sim3d:mode", "view") : "view";
       if (saved !== "view" && modeButtons[saved]) requestMode(saved);
@@ -2550,6 +2581,17 @@ export function attachBuilder(root, sim) {
   }
   return {
     setMode, requestMode,
+    /** Fuer die unsichtbare Szene (sim3d_shot.js): den Stand des Servers uebernehmen. */
+    captureLoad(stage) {
+      if (Array.isArray(stage.objects) && JSON.stringify(stage.objects) !== snapshot()) loadObjects(stage.objects);
+      layout = JSON.parse(JSON.stringify(stage.fixture_layout || {}));
+      syncFixtureEntries();
+    },
+    /** Erfuellt sich, wenn die 3D-Dateien der Objekte und die Modelle der Scheinwerfer geladen sind. */
+    ready() {
+      return Promise.all([...[...entries.values()].filter((e) => e.data.type === "model").map((e) => loadStl(e.data.model)),
+        ...[...fixtureEntries.values()].filter((e) => e.modelType).map((e) => loadFixtureModel(e.modelType))]);
+    },
     /** Die Scheinwerfer der Show haben sich geaendert (neu, entfernt, umbenannt): Koerper und Liste abgleichen. */
     fixturesChanged() { syncFixtureEntries(); recordFxStep(); if (mode === "fixtures") renderSide(); live.touch(); },
     /** Grand Master o. Ae. hat sich geaendert: Live-Licht neu berechnen. */
@@ -2558,7 +2600,7 @@ export function attachBuilder(root, sim) {
     modelsChanged() { modelList = null; if (editing() && (modelsOpen || (entries.get(selected) && entries.get(selected).data.type === "model"))) loadModelList().then(() => { if (editing()) renderSide(); }); },
     // fuer Tests / spaeteren Ausbau
     _api: {
-      live, aim, spot, fixtureEntries, placeFixture, placeAllFixtures, unplaceSelected, get layout() { return layout; }, addObject, addModel, addModels, loadModelList, importModelFile, importModelFiles, removeObject, select, selectMany, entries, confirmDelete, copySelected, pasteClipboard, duplicateSelection, nudge, undo, redo, commit, flushPush, serialize, loadObjects,
+      live, aim, aimLines, spot, fixtureEntries, placeFixture, placeAllFixtures, unplaceSelected, get layout() { return layout; }, addObject, addModel, addModels, loadModelList, importModelFile, importModelFiles, removeObject, select, selectMany, entries, confirmDelete, copySelected, pasteClipboard, duplicateSelection, nudge, undo, redo, commit, flushPush, serialize, loadObjects,
       get historyIndex() { return hIndex; }, get historyLength() { return history.length; },
       get selected() { return selected; }, get selection() { return selectedIds(); }, get mode() { return mode; }, get handles() { return handles; }, get arcs() { return arcs; },
       hitAt(x, y, pointerType = "mouse") { const h = pickHandle({ clientX: x, clientY: y, pointerType }); if (h) return h.kind; const a = castAt(rayFrom({ clientX: x, clientY: y }), arcs.map((q) => q.hit))[0]; const f = a && arcs.find((q) => q.hit === a.object); return f ? f.kind + f.axis : null; },
@@ -2569,6 +2611,7 @@ export function attachBuilder(root, sim) {
       spot.dispose();
       unregisterAim();
       aim.dispose();
+      aimLines.dispose();
       clearSelectionVisuals();
       clearTimeout(fxPushTimer);
       fixtureEntries.forEach((en) => sim.scene.remove(en.group));

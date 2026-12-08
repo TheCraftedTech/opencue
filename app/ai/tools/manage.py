@@ -587,7 +587,7 @@ register(Collection("showfiles", "showfile_functions",
          schema({"name": SHOWFILE_NAME, "discard_changes": DISCARD}, ["name"]), _load_show, access="critical"),
     Tool("new_show", "Starts a NEW, EMPTY show and closes the running one (CRITICAL: the user is asked first). Unsaved changes are refused unless discard_changes. Use it for \"start a new show\", \"neue Show\".",
          schema({"discard_changes": DISCARD}), _new_show, access="critical"),
-    Tool("delete_showfile", "DELETES a saved showfile from the computer (CRITICAL: the user is asked first). The loaded show can only be deleted with force. Use it for \"delete the showfile Test\", \"lösche die Showfile Test\".",
+    Tool("delete_showfile", "DELETES a saved showfile (CRITICAL: the user is asked first; it lies in the trash for 7 days). The loaded show can only be deleted with force. Use it for \"delete the showfile Test\", \"lösche die Showfile Test\".",
          schema({"name": SHOWFILE_NAME, "force": {"type": "boolean", "description": "true = also delete the file of the loaded show (it stays in memory, unsaved)."}}, ["name"]), _delete_showfile, access="critical"),
 ]))
 

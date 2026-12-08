@@ -4,6 +4,52 @@
 
 All notable changes to OpenCue, newest first. Each entry describes **what you get**, not how it was built. The date is the day the feature was finished. The version number lives in `app/version.py`; every release gets a `vMAJOR.MINOR.PATCH` tag. The format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## v2.5.0 – 2026-12-08
+
+OpenCue 2.5.0 lets an **AI program your show** (new MCP server, off by default), adds a **trash**, **aim lines** in the 3D view and **dashboard panels**, and fixes **follow cues that stopped in the middle of a show**.
+
+### Please check after updating
+
+- **Follow cues wait their delay only once.** Before, it was waited twice - shows with delays on follow cues now run faster. Check your timing.
+- **A cue list whose first cue is also Follow starts over** after the last cue, as the preview on the *Go* button always showed it. *Stop* ends it; set the first cue to *Go* if the list should end.
+- **The file manager shows all media on this computer**, not only those of the open show. Deleting a file there now removes it for **every** show (the question names the shows that use it, and it lies in the trash for 7 days). Deleting a show keeps its media.
+
+### Added: AI controls OpenCue (MCP server)
+
+- **Claude Desktop, Claude Code or another MCP program can work in the running show** (*Settings → MCP server*, **off by default**), with more than 150 functions:
+  - fixtures, groups, variables, effects (also own effect scripts and own fixture types), cue lists and cues, playback, backups, MVR;
+  - build the 3D stage, aim moving heads and look at pictures of it from any side;
+  - set up panels, layouts, buttons, faders and the *Layout* view of the fixture selection, and take pictures of the interface (needs Edge or Chrome);
+  - analyse a song and time a show to it;
+  - shortcuts, MIDI, OSC, schedule, DMX input and settings;
+  - load files from a link and fixtures from GDTF Share (you sign in yourself);
+  - show you a card with steps, open a dialog or ask you a question.
+- **You decide what it may do:** every function has its own switch, sorted into *read*, *change* and *critical*. A backup is made before the first change, *Ctrl+Z* takes changes back, a locked console refuses them, and the page shows what the AI did, with *Disconnect now*. It never gets passwords, remote access, API keys, the operator lock, updates or its own permissions.
+- **Know what you connect:** an AI program usually sends what it reads (names, cues, pictures of your stage) to its provider. OpenCue gives nothing to an AI unless you switch the server on and connect one.
+- **From other devices** (*Network*, off by default): every computer gets its own key and permissions. The connection is **not encrypted** - use it only in your own network.
+- **Ready-made templates** (check the show, cue overview, name the cues, light show to music, build the 3D stage, tidy up the layout) and the guide *AI controls OpenCue* in all six languages.
+
+### Added
+
+- **Trash:** what you delete (shows, layouts, stages, 3D models, media, effects, fixture types, colour profiles, chats, notes, backups) stays for **7 days**. Restore it or delete it for good in the file manager under *Trash*.
+- **Aim lines in the 3D view:** a line from each lamp to the spot it points at, also when it is dark - for all fixtures (*Room & light*) or for single ones (fixture properties).
+- **Divider and Text field panels** to turn a layout into your own dashboard.
+- **Own designs** (*Settings → Appearance → Custom*): create as many colour designs as you like and switch between them.
+
+### Changed
+
+- **The executor shows the waiting time before a Follow cue**, and *Pause* holds it.
+- **3D base light up to 500 %** (*Room & light*): at the top end the room is as bright as in the editor.
+
+### Fixed
+
+- **Follow cues stopped in the middle of a show:** a cue with nothing to fade (for example when running effects control all its values) never started the next one.
+- **3D view:** newly patched fixtures showed pan / tilt in the middle although the lamp stands at DMX 0.
+- **Switching layouts with the arrow keys** no longer gets stuck on a layout with *Chat & Notes* or the *AI assistant*.
+- **MVR import:** importing a file again no longer skips fixture types whose names contain capital letters.
+- **Panel properties of buttons, faders and switches:** editing one panel could redraw a previously edited one with empty values.
+- **Settings → DMX output** no longer shows an unsaved change right after saving.
+
 ## v2.4.0 – 2026-11-30
 
 OpenCue 2.4.0 fixes visible problems with the **Grand Master**, **moving heads in the 3D view** and **gobo wheels**, and opens the console for **self-built hardware**.

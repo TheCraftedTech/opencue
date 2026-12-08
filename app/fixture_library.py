@@ -39,7 +39,7 @@ from xml.etree import ElementTree
 
 from app import fixture_editor as _editor
 from app import fixture_manager
-from app import gdtf_model, net_diag
+from app import gdtf_model, net_diag, trash
 from app import paths as _paths
 
 SHARE_BASE = os.environ.get("OPENCUE_GDTF_SHARE_URL", "https://gdtf-share.com").rstrip("/")
@@ -346,7 +346,7 @@ def uninstall(fixture_id: str, usage: Dict[str, int]) -> Dict[str, Any]:
     used = int(usage.get(fixture_id, 0))
     if used:
         raise LibraryError("in_use", f"Die geladene Show benutzt diesen Typ ({used} Scheinwerfer)", 409)
-    path.unlink()
+    trash.discard("fixtures", path.stem, [path])
     fixture_manager.get_fixture_types()          # Cache neu aufbauen (Schluessel aus Dateinamen/Zeiten aendert sich)
     return {"ok": True, "id": fixture_id, "pinned": False, "used": used}
 def show_types(usage: Dict[str, int]) -> List[Dict[str, Any]]:
@@ -442,6 +442,9 @@ def install_bytes(data: bytes, stem_hint: str = "", revision_hint: str = "", usa
         stem = install_id(meta["manufacturer"] or "Unbekannt", meta["name"] or hint or "Fixture", revision_hint or "Import")
     target = _paths.FIXTURES_DIR / f"{stem}.gdtf"
     existed = target.exists()
+    if existed:                                                     # Windows unterscheidet Gross / klein nicht, die Typ-ID schon: den Namen nehmen, der wirklich auf der Platte steht
+        stem = next((p.stem for p in _paths.FIXTURES_DIR.glob("*.gdtf") if p.stem.lower() == stem.lower()), stem)
+        target = _paths.FIXTURES_DIR / f"{stem}.gdtf"
     pinned = False
     original = stem
     if existed and on_conflict == "copy":
@@ -1007,7 +1010,7 @@ def install_from_share(rid: Any, replace: str = "", usage: Optional[Dict[str, in
                 if (usage or {}).get(replace, 0):                                   # die Show benutzt die alte Revision: sie bleibt
                     result["kept_old"] = "in_use"
                     return result
-                old_path.unlink()
+                trash.discard("fixtures", old_path.stem, [old_path])
                 result["removed_old"] = replace
                 fixture_manager.get_fixture_types()
             except OSError:

@@ -158,6 +158,17 @@ class ShowUndo:
             "undo_label": self._undo[-1]["label"] if self._undo else "", "redo_label": self._redo[-1]["label"] if self._redo else "",
         }
 
+    # ------------------------------------------------------------------ Aufzeichnen ueber laengere Aufrufe (MCP)
+    _HELD = ("_ctx", "_sel", "_live_before", "_live_ids", "_play_before", "_master_before")
+
+    def hold(self) -> Dict[str, Any]:
+        """Direkt nach begin(): die Ausgangslage beiseitelegen, weil bis end() andere Nachrichten verarbeitet werden koennen."""
+        return {name: copy.copy(getattr(self, name)) for name in self._HELD}
+
+    def resume(self, held: Dict[str, Any]) -> None:
+        for name, value in held.items():
+            setattr(self, name, value)
+
     # ------------------------------------------------------------------ Aufzeichnen: vor und nach einer Client-Nachricht
     def _programmer_key(self, message_type: str, ids: Optional[List[str]]) -> Any:
         return ("programmer", message_type, tuple(sorted(ids)) if ids is not None else None)

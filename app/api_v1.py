@@ -846,7 +846,8 @@ def _sim_devices() -> List[Any]:
     st = srv.state
     bus = srv.event_bus
     locked = bool(st.locked and st.lock_enabled)
-    return sim_aim.relay.candidates(lambda c: bus.is_connected(c) and not (locked and bus.is_local(c)), bus.is_local)
+    from app import ui_shot
+    return sim_aim.relay.candidates(lambda c: bus.is_connected(c) and not ui_shot.is_shot(c) and not (locked and bus.is_local(c)), bus.is_local)
 
 
 def _no_sim() -> ApiError:

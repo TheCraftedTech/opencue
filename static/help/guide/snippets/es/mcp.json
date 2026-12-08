@@ -1,0 +1,144 @@
+[
+ {
+  "id": "mcp-001",
+  "page": "mcp",
+  "path": [
+   "La IA controla OpenCue (servidor MCP)"
+  ],
+  "title": "La IA controla OpenCue (servidor MCP)",
+  "keywords": [],
+  "text": "Mediante el **servidor MCP**, una IA de este ordenador (por ejemplo **Claude Desktop** o **Claude Code**) puede leer y programar tu espectáculo: parchear focos, crear cues y efectos, montar el escenario 3D, asignar teclas y más. Escribes en frases normales lo que quieres. Lo que puede hacer la IA lo decides tú en OpenCue.\n\nNo es el *asistente de IA* integrado: allí trabaja un modelo local, aquí un programa de IA aparte se conecta a OpenCue."
+ },
+ {
+  "id": "mcp-002",
+  "page": "mcp",
+  "path": [
+   "La IA controla OpenCue (servidor MCP)",
+   "1. Conectar"
+  ],
+  "title": "1. Conectar",
+  "keywords": [],
+  "text": "1. Abre **Ajustes → Servidor MCP**, activa **Activar el servidor MCP** y pulsa **Guardar**.\n2. **Claude Desktop:** pulsa **Configurar**. OpenCue crea un pequeño archivo con el que Claude Desktop instala la conexión. Basta con hacerlo una vez.\n3. **Claude Code:** copia la línea mostrada y ejecútala una vez en un terminal. Contiene tu clave, no la compartas.\n\nSin más permisos, solo se puede conectar este ordenador. Tras una actualización de OpenCue, reinicia una vez OpenCue y el programa de IA."
+ },
+ {
+  "id": "mcp-003",
+  "page": "mcp",
+  "path": [
+   "La IA controla OpenCue (servidor MCP)",
+   "2. Desde otro dispositivo"
+  ],
+  "title": "2. Desde otro dispositivo",
+  "keywords": [],
+  "text": "**En la misma red** (un portátil con Claude Code, un segundo PC con Claude Desktop):\n\n1. **Ajustes → Servidor MCP → Red:** activa **Accesible en la red** y pulsa **Guardar**. Si falta la regla en el Firewall de Windows, el botón de debajo la crea.\n2. En **Dispositivos**, añade uno por cada ordenador y elige sus permisos: **Solo lectura**, **Leer y modificar** o **Como este PC**. Ningún dispositivo puede hacer más de lo que permiten los interruptores de permisos.\n3. **Claude Code:** **Copiar el comando de Claude Code** y ejecuta la línea en un terminal del otro ordenador. **Claude Desktop:** crea el **Archivo para Claude Desktop**, cópialo al otro ordenador e instálalo allí como extensión.\n\n- Cada dispositivo tiene su propia clave. **Quitar** lo bloquea al instante. La clave de este PC nunca sirve desde la red.\n- La conexión **no está cifrada**. Actívalo solo en una red de confianza, no en la Wi-Fi de una sala desconocida. Las direcciones de Internet se rechazan.\n- Las rutas de archivos que das a la IA están siempre en el ordenador con OpenCue."
+ },
+ {
+  "id": "mcp-004",
+  "page": "mcp",
+  "path": [
+   "La IA controla OpenCue (servidor MCP)",
+   "2. Desde otro dispositivo"
+  ],
+  "title": "2. Desde otro dispositivo (2)",
+  "keywords": [],
+  "text": "**Desde el móvil, también fuera de casa:** usa **Remote Control** de Claude Code. Ejecuta `claude remote-control` en el ordenador y abre la sesión en la aplicación de Claude. Para ello OpenCue no necesita ser accesible en la red; el ordenador debe estar encendido y la sesión en marcha. La aplicación de Claude no puede conectarse directamente a OpenCue."
+ },
+ {
+  "id": "mcp-005",
+  "page": "mcp",
+  "path": [
+   "La IA controla OpenCue (servidor MCP)",
+   "3. Permisos"
+  ],
+  "title": "3. Permisos",
+  "keywords": [],
+  "text": "Cada función tiene su propio interruptor. Están ordenados por **área** y, dentro de cada área, en tres tipos:\n\n| Tipo | Significado |\n| --- | --- |\n| **Leer** | La IA ve algo pero no cambia nada. |\n| **Cambiar** | La IA crea y modifica cosas. |\n| **Crítico** | Borrar, sobrescribir, ejecutar comandos y acciones con efecto inmediato (salida DMX, puerto de red). |\n\n- Los botones **Solo lectura**, **Escritura**, **Todo, incluido lo crítico** y **Todo apagado** solo rellenan los interruptores. Después puedes cambiar cada uno.\n- Junto a cada área, los botones **Leer**, **Cambiar** y **Crítico** conmutan todo ese tipo del área.\n- Despliega un área para ver cada función.\n- Con una selección **personalizada**, las funciones que añade una actualización empiezan apagadas.\n- No olvides pulsar **Guardar**."
+ },
+ {
+  "id": "mcp-006",
+  "page": "mcp",
+  "path": [
+   "La IA controla OpenCue (servidor MCP)",
+   "4. Qué puede hacer la IA"
+  ],
+  "title": "4. Qué puede hacer la IA",
+  "keywords": [],
+  "text": "| Área | Ejemplos |\n| --- | --- |\n| Espectáculos y copias | guardar, abrir, hacer copias, restaurar |\n| Focos y grupos | parchear, direcciones, grupos, importar y exportar MVR, montar la vista *Layout* de la selección |\n| Biblioteca de focos | crear tipos de foco propios |\n| Programador, variables, cues, efectos | crear ambientes, guardar cues, crear efectos |\n| Scripts de efectos | escribir efectos nuevos y comprobarlos antes sin focos |\n| Música y línea de tiempo | analizar música y crear un espectáculo de luz |\n| Programación horaria, atajos de teclado, MIDI, OSC, entrada DMX | por ejemplo «lanza la cue 1 a las 19 h» o «la tecla F6 ejecuta un comando» |\n| Salida DMX y ajustes | Art-Net, sACN, USB, puerto, idioma, colores, valores por defecto |\n| Escenario 3D, diseños y paneles | montar el escenario, orientar focos, ver imágenes de él, organizar la pantalla |\n| Chat y notas | listas de comprobación y mensajes para ti |\n| Borrar archivos y papelera | borrar diseños, escenarios, medios, scripts de efectos y más (*crítico*), recuperarlos de la papelera |\n| Visión general y cambios en serie | revisar todo el show, leer todos los cues con su contenido, renombrar muchos cues a la vez |\n| Archivos de Internet | cargar un modelo 3D (STL, OBJ), imagen, sonido, vídeo o GDTF desde un enlace directo (*crítico*); buscar y cargar focos de GDTF Share |\n| Pantallas, transmisiones, MIDI | poner imágenes y vídeos en las pantallas del escenario 3D, añadir transmisiones de cámara, «aprender» una señal MIDI |"
+ },
+ {
+  "id": "mcp-007",
+  "page": "mcp",
+  "path": [
+   "La IA controla OpenCue (servidor MCP)",
+   "4. Qué puede hacer la IA"
+  ],
+  "title": "4. Qué puede hacer la IA (2)",
+  "keywords": [],
+  "text": "Para GDTF Share inicias sesión tú una vez en la biblioteca de focos; la IA nunca recibe la contraseña. Desde un enlace solo carga de Internet, no de tu red, y no ejecuta nada.\n\nTambién puede hacer una **imagen de la interfaz** con cualquier diseño guardado sin cambiar tu ventana.\n\nDel **escenario 3D** hace imágenes desde cualquier punto y en cualquier dirección, o una **vista de conjunto**: una cuadrícula de 3 × 3 casillas con los ocho lados y la vista desde arriba. Los focos llevan su número y un contorno luminoso; la luz de sala, la bruma y el brillo los elige solo para la imagen, tu escenario no cambia. Con las **líneas de puntería** ve hacia dónde apunta cada foco y recibe los puntos alcanzados."
+ },
+ {
+  "id": "mcp-008",
+  "page": "mcp",
+  "path": [
+   "La IA controla OpenCue (servidor MCP)",
+   "5. Plantillas"
+  ],
+  "title": "5. Plantillas",
+  "keywords": [],
+  "text": "Hay plantillas listas para las tareas habituales. En **Claude Desktop** están en el botón más, en *OpenCue*; en **Claude Code** escribe `/mcp__opencue__` y elige.\n\n| Plantilla | Qué pasa |\n| --- | --- |\n| Revisar el show (`check_show`) | busca errores y huecos, no cambia nada |\n| Resumen de cues (`cue_overview`) | todos los cues con nombre y lo que hacen |\n| Nombrar los cues (`name_cues`) | propone nombres y los cambia todos tras tu visto bueno |\n| Show de luces con música (`music_to_cues`) | analiza una canción y crea cues en el timecode |\n| Construir el escenario 3D (`build_stage`) | a partir de tu descripción de la sala |\n| Ordenar la interfaz (`tidy_layout`) | propone una disposición más clara |\n\nLas plantillas no dan permisos adicionales."
+ },
+ {
+  "id": "mcp-009",
+  "page": "mcp",
+  "path": [
+   "La IA controla OpenCue (servidor MCP)",
+   "6. Lo que la IA nunca puede hacer"
+  ],
+  "title": "6. Lo que la IA nunca puede hacer",
+  "keywords": [],
+  "text": "- Poner contraseñas, cambiar el acceso remoto o el inicio de sesión de controladores, crear claves de API.\n- Cambiar el servidor MCP y sus permisos.\n- Cambiar el bloqueo de operador, el asistente integrado, las actualizaciones, la carpeta de datos, el arranque automático y el cortafuegos.\n- Desactivar las preguntas de seguridad antes de borrar o las copias automáticas.\n- Vaciar la papelera o borrar algo para siempre: lo que borra la IA se queda 7 días en la papelera.\n\nCuando la consola está bloqueada para un operador, la IA solo puede reproducir y controlar."
+ },
+ {
+  "id": "mcp-010",
+  "page": "mcp",
+  "path": [
+   "La IA controla OpenCue (servidor MCP)",
+   "7. Paso a paso, ventanas y preguntas"
+  ],
+  "title": "7. Paso a paso, ventanas y preguntas",
+  "keywords": [],
+  "text": "Cuando tengas que hacer algo tú (poner una contraseña, enchufar un cable) o quieras aprender algo, la IA puede mostrarte en OpenCue una **tarjeta paso a paso**: pasos numerados abajo a la derecha.\n\n- **Mostrar** abre la página de ajustes, el menú, la guía o el panel correspondiente y hace brillar el sitio. No se pulsa nada por ti.\n- Un clic en el texto marca el paso como hecho.\n- Arrastra la tarjeta por el título para moverla; **✕** la cierra.\n- La IA también puede **abrir una ventana** (por ejemplo la asignación MIDI o de teclado) o hacerte una **pregunta con botones** en su propio diálogo y seguir con tu respuesta.\n\nLa tarjeta solo aparece en este ordenador, no en las tabletas conectadas."
+ },
+ {
+  "id": "mcp-011",
+  "page": "mcp",
+  "path": [
+   "La IA controla OpenCue (servidor MCP)",
+   "8. Seguridad"
+  ],
+  "title": "8. Seguridad",
+  "keywords": [],
+  "text": "- Antes de su primer cambio, OpenCue hace una **copia de seguridad** del espectáculo (*Archivo → Restaurar copia de seguridad*).\n- **Lo que hizo la IA** muestra sus llamadas. Las últimas 1000 llamadas se conservan allí, incluso tras reiniciar.\n- **Desconectar ahora** apaga el servidor al instante.\n- Durante un evento en marcha, **Solo lectura** o **Todo apagado** es la opción segura."
+ },
+ {
+  "id": "mcp-012",
+  "page": "mcp",
+  "path": [
+   "La IA controla OpenCue (servidor MCP)",
+   "9. Si no funciona"
+  ],
+  "title": "9. Si no funciona",
+  "keywords": [],
+  "text": "- **La IA no encuentra OpenCue:** ¿está OpenCue en marcha? ¿El servidor está activado y guardado?\n- **Falta una función:** ¿está encendido su interruptor? Reinicia el programa de IA tras un cambio.\n- **Claude Code es rechazado:** después de **Generar clave nueva** hay que ejecutar otra vez la línea."
+ },
+ {
+  "id": "mcp-013",
+  "page": "mcp",
+  "path": [
+   "La IA controla OpenCue (servidor MCP)",
+   "10. Ejemplos"
+  ],
+  "title": "10. Ejemplos",
+  "keywords": [],
+  "text": "- «Parchea 8 PAR LED desde la dirección 1 y crea cinco ambientes de color como cues.»\n- «Escribe un efecto en el que un punto blanco recorra los focos y ponlo en el grupo 1.»\n- «Lanza la lista de cues Entrada todos los días a las 19 h.»\n- «Pon el blackout en la tecla F9.»\n- «Enséñame dónde poner la contraseña del acceso remoto.»\n- «Pon nombres con sentido a todos los cues del acto 1.»\n- «Carga esta tarima como STL desde este enlace y ponla al fondo del escenario.»"
+ }
+]

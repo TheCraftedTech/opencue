@@ -1,0 +1,144 @@
+[
+ {
+  "id": "mcp-001",
+  "page": "mcp",
+  "path": [
+   "KI steuert OpenCue (MCP-Server)"
+  ],
+  "title": "KI steuert OpenCue (MCP-Server)",
+  "keywords": [],
+  "text": "Über den **MCP-Server** kann eine KI auf diesem Computer (zum Beispiel **Claude Desktop** oder **Claude Code**) deine Show lesen und programmieren: Scheinwerfer patchen, Cues und Effekte bauen, die 3D-Bühne einrichten, Tasten belegen und mehr. Du schreibst in normalen Sätzen, was du möchtest. Was die KI dabei darf, legst du in OpenCue fest.\n\nDas ist nicht der eingebaute *KI-Assistent*: Dort rechnet ein lokales Modell, hier verbindet sich ein eigenes KI-Programm mit OpenCue."
+ },
+ {
+  "id": "mcp-002",
+  "page": "mcp",
+  "path": [
+   "KI steuert OpenCue (MCP-Server)",
+   "1. Verbinden"
+  ],
+  "title": "1. Verbinden",
+  "keywords": [],
+  "text": "1. Öffne **Einstellungen → MCP-Server**, schalte **MCP-Server aktivieren** ein und drücke **Speichern**.\n2. **Claude Desktop:** Drücke **Einrichten**. OpenCue erzeugt eine kleine Datei, mit der Claude Desktop die Verbindung installiert. Das ist nur einmal nötig.\n3. **Claude Code:** Kopiere die angezeigte Zeile und führe sie einmal in einem Terminal aus. Sie enthält deinen Schlüssel, gib sie nicht weiter.\n\nOhne weitere Freigabe kann sich nur dieser Computer verbinden. Nach einem Update von OpenCue starte OpenCue und das KI-Programm einmal neu."
+ },
+ {
+  "id": "mcp-003",
+  "page": "mcp",
+  "path": [
+   "KI steuert OpenCue (MCP-Server)",
+   "2. Von einem anderen Gerät"
+  ],
+  "title": "2. Von einem anderen Gerät",
+  "keywords": [],
+  "text": "**Im selben Netzwerk** (Laptop mit Claude Code, zweiter PC mit Claude Desktop):\n\n1. **Einstellungen → MCP-Server → Netzwerk:** schalte **Im Netzwerk erreichbar** ein und drücke **Speichern**. Fehlt die Regel in der Windows-Firewall, legt der Knopf darunter sie an.\n2. Lege unter **Geräte** für jeden Computer eines an und wähle seine Rechte: **Nur lesen**, **Lesen und ändern** oder **Wie dieser PC**. Mehr als die Schalter der Berechtigungen darf kein Gerät.\n3. **Claude Code:** **Befehl für Claude Code kopieren** und die Zeile auf dem anderen Computer im Terminal ausführen. **Claude Desktop:** **Datei für Claude Desktop** erzeugen, auf den anderen Computer kopieren und dort als Erweiterung installieren.\n\n- Jedes Gerät hat seinen eigenen Schlüssel. **Entfernen** sperrt es sofort. Der Schlüssel dieses PCs gilt nie aus dem Netzwerk.\n- Die Verbindung ist **nicht verschlüsselt**. Schalte das nur in einem Netzwerk ein, dem du vertraust, nicht in einem fremden Hallen-WLAN. Adressen aus dem Internet werden abgewiesen.\n- Dateipfade, die du der KI nennst, liegen immer auf dem Computer mit OpenCue."
+ },
+ {
+  "id": "mcp-004",
+  "page": "mcp",
+  "path": [
+   "KI steuert OpenCue (MCP-Server)",
+   "2. Von einem anderen Gerät"
+  ],
+  "title": "2. Von einem anderen Gerät (2)",
+  "keywords": [],
+  "text": "**Vom Handy, auch von unterwegs:** Das geht über **Remote Control** von Claude Code. Starte auf dem Computer `claude remote-control` und öffne die Sitzung in der Claude-App. OpenCue selbst muss dafür nicht im Netzwerk erreichbar sein; der Computer muss an sein und die Sitzung laufen. Die Claude-App kann sich nicht direkt mit OpenCue verbinden."
+ },
+ {
+  "id": "mcp-005",
+  "page": "mcp",
+  "path": [
+   "KI steuert OpenCue (MCP-Server)",
+   "3. Berechtigungen"
+  ],
+  "title": "3. Berechtigungen",
+  "keywords": [],
+  "text": "Jede Funktion hat einen eigenen Schalter. Die Schalter sind nach **Bereichen** sortiert und in jedem Bereich nach drei Arten:\n\n| Art | Bedeutung |\n| --- | --- |\n| **Lesen** | Die KI sieht etwas, ändert aber nichts. |\n| **Ändern** | Die KI baut und ändert Dinge. |\n| **Kritisch** | Löschen, Überschreiben, Befehle ausführen und Eingriffe, die sofort Folgen haben (DMX-Ausgabe, Netzwerk-Port). |\n\n- Die Knöpfe **Nur lesen**, **Schreiben**, **Alles inkl. kritisch** und **Alles aus** füllen nur die Schalter aus. Danach kannst du jeden einzeln ändern.\n- Neben jedem Bereich schalten die Knöpfe **Lesen**, **Ändern** und **Kritisch** die ganze Art dieses Bereichs.\n- Klappe einen Bereich auf, um jede Funktion einzeln zu sehen.\n- Wenn du eine **eigene Auswahl** hast, sind Funktionen, die mit einem Update neu dazukommen, zunächst aus.\n- Vergiss nicht, auf **Speichern** zu drücken."
+ },
+ {
+  "id": "mcp-006",
+  "page": "mcp",
+  "path": [
+   "KI steuert OpenCue (MCP-Server)",
+   "4. Was die KI kann"
+  ],
+  "title": "4. Was die KI kann",
+  "keywords": [],
+  "text": "| Bereich | Beispiele |\n| --- | --- |\n| Show-Dateien und Sicherungen | speichern, öffnen, sichern, wiederherstellen |\n| Scheinwerfer und Gruppen | patchen, Adressen, Gruppen, MVR einlesen und ausgeben, Ansicht *Layout* der Auswahl bauen |\n| Scheinwerfer-Bibliothek | eigene Scheinwerfertypen anlegen |\n| Programmer, Variablen, Cues, Effekte | Looks bauen, Cues speichern, Effekte anlegen |\n| Effekt-Skripte | neue Effekte selbst schreiben, vorher ohne Scheinwerfer prüfen |\n| Musik und Timeline | Musik analysieren und eine Lichtshow dazu bauen |\n| Zeitplan, Tastenkürzel, MIDI, OSC, DMX-Eingang | zum Beispiel „um 19 Uhr Cue 1 starten“ oder „Taste F6 führt einen Befehl aus“ |\n| DMX-Ausgabe und Einstellungen | Art-Net, sACN, USB, Port, Sprache, Farben, Standardwerte |\n| 3D-Bühne, Layouts und Panels | Bühne bauen, Lampen ausrichten, Bilder davon ansehen, Oberfläche einrichten |\n| Chat und Notizen | Checklisten und Nachrichten für dich |\n| Dateien löschen und Papierkorb | Layouts, Bühnen, Medien, Effekt-Skripte und mehr löschen (*kritisch*), aus dem Papierkorb zurückholen |\n| Überblick und viele Änderungen | die ganze Show auf Fehler prüfen, alle Cues mit ihrem Inhalt lesen, viele Cues auf einmal umbenennen |\n| Dateien aus dem Internet | von einem direkten Link ein 3D-Modell (STL, OBJ), Bild, Ton, Video oder GDTF laden (*kritisch*); Scheinwerfer auf GDTF Share suchen und laden |\n| Leinwände, Streams, MIDI | Bilder und Videos auf Leinwände der 3D-Bühne legen, Kamera-Streams anlegen, ein MIDI-Signal „lernen“ |"
+ },
+ {
+  "id": "mcp-007",
+  "page": "mcp",
+  "path": [
+   "KI steuert OpenCue (MCP-Server)",
+   "4. Was die KI kann"
+  ],
+  "title": "4. Was die KI kann (2)",
+  "keywords": [],
+  "text": "Für GDTF Share meldest du dich selbst einmal in der Scheinwerfer-Bibliothek an; die KI bekommt das Passwort nicht. Von einem Link lädt sie nur aus dem Internet, nicht aus deinem Netzwerk, und führt nichts davon aus.\n\nAußerdem kann sie ein **Bild der Oberfläche** mit jedem gespeicherten Layout machen, ohne dein Fenster umzuschalten.\n\nVon der **3D-Bühne** macht sie Bilder von jedem Standort und in jede Richtung oder ein **Sammelbild**: ein Raster aus 3 × 3 Feldern mit den acht Seiten und der Draufsicht. Die Scheinwerfer tragen ihre Nummer und einen Leuchtrand; Raumlicht, Dunst und Helligkeit wählt sie für das Bild selbst, deine Bühne bleibt unverändert. Mit **Ziellinien** sieht sie, worauf jeder Scheinwerfer zeigt, und bekommt die getroffenen Punkte."
+ },
+ {
+  "id": "mcp-008",
+  "page": "mcp",
+  "path": [
+   "KI steuert OpenCue (MCP-Server)",
+   "5. Vorlagen"
+  ],
+  "title": "5. Vorlagen",
+  "keywords": [],
+  "text": "Für häufige Aufgaben gibt es fertige Vorlagen. In **Claude Desktop** findest du sie beim Plus-Zeichen unter *OpenCue*, in **Claude Code** tippst du `/mcp__opencue__` und wählst aus.\n\n| Vorlage | Was passiert |\n| --- | --- |\n| Show prüfen (`check_show`) | sucht Fehler und Lücken, ändert nichts |\n| Cue-Übersicht (`cue_overview`) | alle Cues mit Name und was sie tun |\n| Cues sinnvoll benennen (`name_cues`) | schlägt Namen vor und benennt nach deinem OK alle auf einmal um |\n| Lichtshow zur Musik (`music_to_cues`) | untersucht ein Lied und baut Cues auf dem Timecode |\n| 3D-Bühne bauen (`build_stage`) | aus deiner Beschreibung des Raums |\n| Oberfläche aufräumen (`tidy_layout`) | schlägt eine übersichtlichere Anordnung vor |\n\nVorlagen geben keine zusätzlichen Rechte."
+ },
+ {
+  "id": "mcp-009",
+  "page": "mcp",
+  "path": [
+   "KI steuert OpenCue (MCP-Server)",
+   "6. Was die KI nie kann"
+  ],
+  "title": "6. Was die KI nie kann",
+  "keywords": [],
+  "text": "- Passwörter setzen, den Fernzugriff oder die Controller-Anmeldung ändern, API-Schlüssel anlegen.\n- Den MCP-Server und seine Berechtigungen ändern.\n- Die Bedien-Sperre, den eingebauten Assistenten, Updates, den Datenordner, Autostart und Firewall ändern.\n- Die Sicherheitsabfragen beim Löschen oder die automatischen Sicherungen abschalten.\n- Den Papierkorb leeren oder etwas endgültig löschen: was die KI löscht, liegt 7 Tage im Papierkorb.\n\nIst die Konsole als Bedien-Konsole gesperrt, darf die KI nur abspielen und steuern."
+ },
+ {
+  "id": "mcp-010",
+  "page": "mcp",
+  "path": [
+   "KI steuert OpenCue (MCP-Server)",
+   "7. Wegweiser, Fenster und Fragen"
+  ],
+  "title": "7. Wegweiser, Fenster und Fragen",
+  "keywords": [],
+  "text": "Wenn du selbst etwas tun musst (ein Passwort setzen, ein Kabel einstecken) oder etwas lernen möchtest, kann die KI dir eine **Wegweiser-Karte** in OpenCue zeigen: nummerierte Schritte unten rechts.\n\n- **Zeigen** öffnet die passende Einstellungsseite, das Menü, die Anleitung oder das Panel und lässt die Stelle aufleuchten. Geklickt wird nichts, das machst du selbst.\n- Ein Klick auf den Text hakt den Schritt ab.\n- Am Titel kannst du die Karte wegziehen, mit **✕** schließt du sie.\n- Die KI kann auch ein **Fenster öffnen** (zum Beispiel die MIDI- oder Tastatur-Belegung) oder dir in einem eigenen Dialog eine **Frage mit Knöpfen** stellen und mit deiner Antwort weiterarbeiten.\n\nDie Karte erscheint nur an diesem Computer, nicht auf verbundenen Tablets."
+ },
+ {
+  "id": "mcp-011",
+  "page": "mcp",
+  "path": [
+   "KI steuert OpenCue (MCP-Server)",
+   "8. Sicherheit"
+  ],
+  "title": "8. Sicherheit",
+  "keywords": [],
+  "text": "- Vor der ersten Änderung legt OpenCue eine **Sicherung** der Show an (*Datei → Sicherung wiederherstellen*).\n- Unter **Was die KI getan hat** siehst du ihre Aufrufe. Dort bleiben die letzten 1000 Aufrufe auch nach einem Neustart erhalten.\n- **Sofort trennen** schaltet den Server auf der Stelle aus.\n- Während einer laufenden Veranstaltung ist **Nur lesen** oder **Alles aus** die sichere Wahl."
+ },
+ {
+  "id": "mcp-012",
+  "page": "mcp",
+  "path": [
+   "KI steuert OpenCue (MCP-Server)",
+   "9. Wenn es nicht klappt"
+  ],
+  "title": "9. Wenn es nicht klappt",
+  "keywords": [],
+  "text": "- **Die KI findet OpenCue nicht:** Läuft OpenCue? Ist der Server eingeschaltet und gespeichert?\n- **Eine Funktion fehlt:** Ist ihr Schalter an? Starte nach einer Änderung das KI-Programm neu.\n- **Claude Code wird abgewiesen:** Nach **Neuen Schlüssel erzeugen** muss die Zeile erneut ausgeführt werden."
+ },
+ {
+  "id": "mcp-013",
+  "page": "mcp",
+  "path": [
+   "KI steuert OpenCue (MCP-Server)",
+   "10. Beispiele"
+  ],
+  "title": "10. Beispiele",
+  "keywords": [],
+  "text": "- „Patche 8 LED-PARs ab Adresse 1 und bau mir fünf Farbstimmungen als Cues.“\n- „Schreib einen Effekt, bei dem ein weißer Punkt über die Lampen läuft, und leg ihn auf Gruppe 1.“\n- „Starte jeden Tag um 19 Uhr die Cue-Liste Einlass.“\n- „Leg Blackout auf die Taste F9.“\n- „Zeig mir, wo ich das Fernzugriffs-Passwort setze.“\n- „Benenne alle Cues in Akt 1 sinnvoll um.“\n- „Lade dieses Podest als STL von diesem Link und stell es hinten auf die Bühne.“"
+ }
+]

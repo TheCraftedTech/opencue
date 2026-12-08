@@ -81,6 +81,7 @@ Todo lo demás son **paneles** que colocas libremente. Los más importantes:
 | **Audio** | Análisis musical en directo (espectro, beat, tempo): las luces y las cues pueden reaccionar a la música |
 | **Control sencillo** | Una superficie de control sencilla para entregar: elegir luces por tesela, **joystick**, brillo, campo de color, zoom, gobos – ver *Acceso remoto → Modo operador* |
 | **Botón**, **Fader**, **Interruptor** | Botones, faders e interruptores propios que ejecutan comandos (o los escriben en la línea de comandos) |
+| **Separador**, **Campo de texto** | Líneas y textos propios para convertir el diseño en un panel de control |
 
 Añade paneles con **Editar → Añadir panel…**.
 
@@ -148,7 +149,7 @@ El panel **Monitor DMX** muestra exactamente lo que se envía. El botón **Black
 
 ## 7. Hacer tuya la interfaz
 
-- **Modo edición** (**Editar → Editar paneles**, `Ctrl+E`): mover y cambiar el tamaño de los paneles (se puede muy pequeño, el contenido entonces se desplaza), cambiar sus propiedades y colores, copiarlos y pegarlos. Un **clic derecho en el espacio de trabajo vacío** añade un panel, botón, interruptor o fader en el punto del clic. La casilla **Editar → Guías** activa o desactiva las guías de alineación al mover (mantén `Alt`: desactivadas un momento).
+- **Modo edición** (**Editar → Editar paneles**, `Ctrl+E`): mover y cambiar el tamaño de los paneles (se puede muy pequeño, el contenido entonces se desplaza), cambiar sus propiedades y colores, copiarlos y pegarlos. Un **clic derecho en el espacio de trabajo vacío** añade un panel, botón, interruptor o fader en el punto del clic. La casilla **Editar → Guías** activa o desactiva las guías de alineación al mover (mantén `Alt`: desactivadas un momento). Allí están también el **Separador** (color, grosor, estilo, con rótulo, horizontal o vertical) y el **Campo de texto** (títulos, notas) para tu propio panel de control. Ambos quedan sobre el área de trabajo sin marco y durante el uso dejan pasar los clics.
 - Las **disposiciones** son archivos. Crea varias (por ejemplo una pequeña para programar y una grande para reproducir) y cambia con `Ctrl+1` … `Ctrl+9` o **Ver → Disposiciones**. Guarda con `Ctrl+S` o en el gestor de archivos. Crea un nuevo layout vacío con **Editar → Nuevo layout…**.
 - **Temas** (perfiles de color): *Ajustes → Apariencia* – oscuro, claro o el tuyo.
 - **Escala de la interfaz** (`Ctrl +` / `Ctrl -`): agranda todo para pantallas táctiles; se guarda por dispositivo.
@@ -218,5 +219,9 @@ Tus datos son archivos sencillos en la carpeta de datos (`%LOCALAPPDATA%\OpenCue
 Para hacer una copia de seguridad, copia la carpeta – o usa la **exportación** del gestor de archivos (un show como ZIP con los proyectores y efectos que necesita), que también permite llevar un show a otro ordenador.
 
 En el **gestor de archivos** las listas *Modelos 3D*, *Medios*, *Efectos* y *Proyectores* tienen un selector **Lista | Grupos** (OpenCue recuerda tu elección). *Grupos* muestra primero los grupos: efectos por tipo (Dimmer, Color, Posición, Gobo, Zoom, Foco), medios por clase (Audio, Imagen, Vídeo), proyectores por marca y modelos 3D por el **show** en que se usan (un modelo usado en dos shows está en ambos grupos; la lista lo muestra una vez). Un clic abre un grupo, *Todos los grupos* vuelve atrás. **Borrar los no usados** (lista *Modelos 3D*) elimina todo modelo 3D que no está en ningún escenario –ni en el cargado ni en uno guardado– para que las importaciones antiguas no se acumulen.
+
+**Medios:** La lista *Medios* muestra **todos** tus archivos, también en un show nuevo. Cuando eliges uno para un panel o una pantalla, a partir de entonces pertenece al show. Si borras un archivo allí, va a la papelera; si otros shows lo usan, la pregunta indica cuáles. Al borrar un show se conservan sus medios.
+
+**Papelera:** lo que borras (shows, diseños, escenarios, modelos 3D, medios, scripts de efectos, tipos de foco, perfiles de color, chats y notas) se queda **7 días** en la papelera. En el gestor de archivos, en **Papelera**, lo recuperas (no se sobrescribe nada, un nombre ocupado recibe "(2)") o lo borras para siempre. OpenCue elimina las entradas caducadas al arrancar.
 
 Al desinstalar OpenCue se pregunta si también se borran estos datos; la respuesta por defecto es **No**.

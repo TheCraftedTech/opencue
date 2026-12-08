@@ -798,7 +798,7 @@
         const name = c.title || t("AIP_NEW_TITLE", "New chat");
         const created = await api("POST", "/api/ai/chats/" + c.id + "/duplicate", { title: t("AIP_COPY_NAME", "{name} (copy)").replace("{name}", name) });
         touchList(created.id, { title: created.title, model: created.model, mode: created.mode, messages: c.messages, updated: Date.now() / 1000 });
-        await view.select(created.id);
+        await view.select(created.id, true);
       } catch (err) {
         if (typeof _showToast === "function") _showToast(err.message, "error", 3500);
       }
@@ -844,7 +844,7 @@
         more.addEventListener("click", (e) => { e.stopPropagation(); openFor(more); });
         item.addEventListener("contextmenu", (e) => { e.preventDefault(); openFor(more); });
         item.append(modeIcon, text, more);
-        item.addEventListener("click", () => view.select(c.id));
+        item.addEventListener("click", () => view.select(c.id, true));
         list.appendChild(item);
       });
       if (!S.chats.length) list.appendChild(el("div", "aip__chat-empty", t("AIP_NO_CHATS", "No chats yet.")));
@@ -963,14 +963,14 @@
 
     view.renderAll = () => { view.renderNotice(); view.renderHeader(); view.renderList(); view.renderMessages(); view.renderInput(); };
 
-    view.select = async (id) => {
+    view.select = async (id, byUser) => {              // byUser: nur dann ins Textfeld springen (nie beim Aufbau des Panels)
       view.chatId = id;
       view.forceBottom = true;                                  // ein geoeffneter Chat beginnt unten
       try { if (id) localStorage.setItem(KEY, id); else localStorage.removeItem(KEY); } catch (err) { /* ohne Speicher */ }
       if (id) { try { await loadChat(id); markSeen(id); } catch (err) { view.chatId = null; } }
       view.renderAll();
       if (root.classList.contains("aip--narrow")) root.classList.remove("aip--list");
-      text.focus();
+      if (byUser) text.focus();
     };
 
     view.ensureChat = () => {
@@ -986,7 +986,7 @@
         touchList(created.id, { title: "", model: created.model, mode: created.mode, messages: 0, updated: created.updated });
         view.pendingModel = "";
         view.pendingMode = "";                                      // der naechste neue Chat startet wieder im Standardmodus der Einstellungen
-        await view.select(created.id);
+        await view.select(created.id, true);
         return created.id;
       } catch (err) {
         if (typeof _showToast === "function") _showToast(err.message, "error", 3500);

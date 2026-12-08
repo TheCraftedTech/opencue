@@ -824,7 +824,7 @@ export function createLive(sim, ctx) {
   function update() {
     if (destroyed) return;
     const now = performance.now();
-    const dt = Math.min(0.1, Math.max(0.001, (now - last) / 1000));
+    const dt = sim.capture ? 60 : Math.min(0.1, Math.max(0.001, (now - last) / 1000));       // Bild auf Anforderung: alle Werte sofort am Ziel
     last = now;
     if (sim.quality.level !== level) buildPool();
     else { const w = wanted(); if (w.lights !== lights.length || w.shadows !== shadowCount) buildPool(); }          // Scheinwerfer platziert/entfernt oder Grenze geaendert: Vorrat anpassen
@@ -901,7 +901,7 @@ export function createLive(sim, ctx) {
       entry.group.updateMatrixWorld(true);
       tmpColor.setRGB(st.r, st.g, st.b, THREE.SRGBColorSpace);
       const strobe = resolveShutter(entry, live);
-      const gate = strobe ? shutterGate(strobe, now / 1000, st.seed, dt) : 1;
+      const gate = strobe && !sim.capture ? shutterGate(strobe, now / 1000, st.seed, dt) : 1;       // im Standbild blitzt nichts weg
       if (strobe && st.dim > 0.004) busy = true;                                          // der Takt braucht jedes Bild
       const power = st.dim * gate;
       if (entry.built) {                                          // Linse leuchtet in der Farbe des Lichts
@@ -1110,7 +1110,7 @@ export function createLive(sim, ctx) {
     // Schattenkarten: jede Karte zeichnet die ganze Buehne neu - bei vielen bewegten Scheinwerfern der groesste Posten. Darum hoechstens alle SHADOW_MS ms (mehr Karten = laengerer Abstand), der letzte Stand kommt immer.
     if (shadowsMoved) pendingShadow = true;
     if (pendingShadow) {
-      if (now - lastShadowAt >= Math.min(SHADOW_MAX_MS, SHADOW_STEP_MS * shadowCount)) { sim.renderer.shadowMap.needsUpdate = true; lastShadowAt = now; pendingShadow = false; }
+      if (sim.capture || now - lastShadowAt >= Math.min(SHADOW_MAX_MS, SHADOW_STEP_MS * shadowCount)) { sim.renderer.shadowMap.needsUpdate = true; lastShadowAt = now; pendingShadow = false; }
       else busy = true;
     }
     if (busy) sim.keepAlive();

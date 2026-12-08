@@ -44,6 +44,7 @@ from app import backups as _backups
 from app import schedule as _schedule
 from app import timeline_tracks as _timeline_tracks
 from app import timeofday
+from app import trash
 from app import console_defaults as _console_defaults
 from app import show_safety
 from app import ui_store as _ui_store
@@ -122,6 +123,16 @@ def normalize_theme(raw: Any) -> Dict[str, Any]:
         theme["radius"] = max(0, min(MAX_RADIUS, int(raw.get("radius", DEFAULT_RADIUS))))
     except (TypeError, ValueError):
         pass
+    name = " ".join(str(raw.get("name") or "").split())[:60]          # aktives Theme: Name der eigenen Darstellung, aus der es stammt (Farbprofile selbst tragen keinen)
+    if name:
+        theme["name"] = name
+    return theme
+
+
+def profile_theme(raw: Any) -> Dict[str, Any]:
+    """Ein Theme, wie es als Farbprofil abgelegt wird: ohne den Namen im Inneren."""
+    theme = normalize_theme(raw)
+    theme.pop("name", None)
     return theme
 
 
@@ -156,8 +167,8 @@ LEGACY_PANEL_DEFAULTS = {
 }
 
 MIN_PANEL_SIZE = 1.0         # Prozent der Arbeitsflaeche - harte Untergrenze fuer Breite/Hoehe (die Oberflaeche begrenzt je Panel-Typ und Zoom enger, siehe getPanelMinSize in app.js)
-MIN_COMPACT_PANEL_SIZE = 0.5 # Button/Fader/Toggle duerfen sehr klein skaliert werden
-COMPACT_PANEL_TYPES = {"button", "fader", "toggle", "executor"}
+MIN_COMPACT_PANEL_SIZE = 0.5 # Button/Fader/Toggle/Trennlinie/Textfeld duerfen sehr klein skaliert werden
+COMPACT_PANEL_TYPES = {"button", "fader", "toggle", "executor", "divider", "textbox"}
 MIN_PANEL_SCALE = 0.5
 MAX_PANEL_SCALE = 2.0
 HEX_COLOR_PATTERN = re.compile(r"^#[0-9a-fA-F]{6}$")
@@ -454,6 +465,7 @@ class StateManager:
         # Die zuletzt benutzte Cue-Liste (Go, Zurueck, Springen, Auswahl, Speichern): auf ihren aktiven Cue bezieht sich die Anzeige "geaendert" (cue_changes). Nicht gespeichert.
         self.last_used_cuelist_id: Optional[str] = None
         self.cue_context_hook: Optional[Callable[[], None]] = None      # vom Server gesetzt: aktiver Cue / Cue-Inhalt hat sich geaendert
+        self.media_hook: Optional[Callable[[], None]] = None            # vom Server gesetzt: die Medienliste der Show ist gewachsen
 
         # Gesamthelligkeit (Grand Master, 0-100 %) - skaliert alle Dimmer-
         # Kanaele, siehe dmx_resolve.apply_abstract_values(). Persistiert im
@@ -1081,7 +1093,22 @@ class StateManager:
         if existing is not None:
             return existing
         self.media[meta["id"]] = meta
+        media_store.remember(meta)
         self.mark_dirty()
+        return meta
+    def library_media(self) -> Dict[str, Dict[str, Any]]:
+        """Alle Medien auf diesem Computer; was die Show kennt, mit ihrem Eintrag."""
+        return {**media_store.library([_paths.SHOWFILES_DIR]), **self.media}
+    def adopt_media(self, media_id: str) -> Optional[Dict[str, Any]]:
+        """Ein Medium der Bibliothek soll in dieser Show benutzt werden: in ihre Liste aufnehmen. None = gibt es nicht."""
+        if media_id in self.media:
+            return self.media[media_id]
+        meta = self.library_media().get(media_id)
+        if meta is None:
+            return None
+        meta = self.add_media(dict(meta))
+        if self.media_hook is not None:
+            self.media_hook()
         return meta
     def update_media(self, media_id: str, name: Any = None) -> Optional[Dict[str, Any]]:
         meta = self.media.get(media_id)
@@ -1089,6 +1116,7 @@ class StateManager:
             return None
         if isinstance(name, str) and name.strip():
             meta["name"] = media_store.clean_name(name)
+            media_store.remember(meta, rename=True)
         self.mark_dirty()
         return meta
     def remove_media(self, media_id: str) -> Optional[Dict[str, Any]]:
@@ -2578,7 +2606,7 @@ class StateManager:
     # Appearance / Theme
     # ------------------------------------------------------------------
     def theme_payload(self) -> Dict[str, Any]:
-        return {"base": self.theme["base"], "tokens": dict(self.theme["tokens"]), "radius": self.theme["radius"]}
+        return {"base": self.theme["base"], "tokens": dict(self.theme["tokens"]), "radius": self.theme["radius"], **({"name": self.theme["name"]} if self.theme.get("name") else {})}
 
     @staticmethod
     def settings_defaults() -> Dict[str, Any]:
@@ -2636,9 +2664,9 @@ class StateManager:
         filename = self._theme_files.pop(name, None)
         if filename:
             try:
-                (_paths.themes_dir() / filename).unlink(missing_ok=True)
-            except OSError:
-                pass
+                trash.discard("themes", name, [_paths.themes_dir() / filename])
+            except (OSError, trash.TrashError):
+                logger.warning("[TRASH] colour profile %s could not be moved", filename)
 
     def reload_theme_profiles(self) -> None:
         """Ordner themes/ neu einlesen: Dateien sind die Wahrheit (neu = dazu, geloescht = weg, geaendert = uebernommen)."""
@@ -2660,7 +2688,7 @@ class StateManager:
             name = self._clean_profile_name(content.get("name") or path.stem)
             if not name or name in found or len(found) >= MAX_THEME_PROFILES:
                 continue
-            found[name] = normalize_theme(raw)
+            found[name] = profile_theme(raw)
             files[name] = path.name
         self.theme_profiles = found
         self._theme_files = files
@@ -2679,7 +2707,7 @@ class StateManager:
         clean = self._clean_profile_name(name)
         if not clean or (clean not in self.theme_profiles and len(self.theme_profiles) >= MAX_THEME_PROFILES):
             return None
-        self.theme_profiles[clean] = normalize_theme(theme if theme is not None else self.theme_payload())
+        self.theme_profiles[clean] = profile_theme(theme if theme is not None else self.theme_payload())
         self._write_theme_file(clean)
         return clean
 
@@ -2698,6 +2726,9 @@ class StateManager:
                 (_paths.themes_dir() / own).unlink(missing_ok=True)
             except OSError:
                 pass
+        if self.theme.get("name") == name:                  # die aktive Darstellung heisst mit
+            self.theme["name"] = clean
+            self.save_app_config()
         return clean
 
     def duplicate_theme_profile(self, name: Any) -> Optional[str]:
@@ -2717,13 +2748,16 @@ class StateManager:
             return False
         del self.theme_profiles[name]
         self._remove_theme_file(name)
+        if self.theme.get("name") == name:                  # die Farben bleiben, nur die Zuordnung faellt weg
+            self.theme.pop("name")
+            self.save_app_config()
         return True
 
     def import_theme_profile(self, name: str, theme: Any) -> Dict[str, Any]:
         """Profil aus einer Datei (Upload/ZIP): gleicher Name + gleicher Inhalt = uebersprungen, gleicher Name + anderer Inhalt = Kopie 'Name (2)', sonst neu.
         Rueckgabe {name, file, status: created|identical|copy, original}."""
         original = self._clean_profile_name(name) or "Profil"
-        normalized = normalize_theme(theme)
+        normalized = profile_theme(theme)
         candidate, index = original, 1
         while candidate in self.theme_profiles:
             if self.theme_profiles[candidate] == normalized:

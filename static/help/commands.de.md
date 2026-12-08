@@ -387,7 +387,7 @@ Alles, was im Bearbeiten-Dialog (und in den Spalten der Cue-Liste) steht, lässt
 | `Cue 1 Zoom Fade 2` / `Zoom Delay 1` | Eigene Zeit für Zoom. |
 | `Cue 1 Color Fade -` | Ein `-` (oder `default`) setzt die Gruppe zurück auf die allgemeine Zeit. |
 | `Cue 1 FX In 2` / `FX Out 1` | Effekte ein-/ausblenden in Sekunden (`Effect In` / `Effect Out` gehen auch). |
-| `Cue 1 Trigger Go` / `Follow` | Auslöser des Cues. |
+| `Cue 1 Trigger Go` / `Follow` | Auslöser des Cues. `Go` wartet auf dich; `Follow` startet von selbst, die Delay-Zeit nach dem Ende des Cues davor. Ist auch der erste Cue der Liste `Follow`, beginnt sie nach dem letzten von vorn (*Stopp* beendet das). |
 | `Cue 1 Trigger Timecode 00:01:30` | Auslöser per globalem Timecode (Zeit wie bei `Timecode At`). |
 | `Cue 2 Trigger Audio Beat 4` | Auslöser per Musik: feuert bei jedem 4. Beat, sobald er der nächste Cue ist (das Audio-Panel muss laufen). Quellen: `Beat`, `Kick`, `Snare`, `Hat` (dann die Zahl = jeder n-te, Standard 1) und `Level`, `Bass`, `Mid`, `High`, `B1` … `B8` (dann die Zahl = Schwelle in %, Standard 70). |
 | `Cue 2 Trigger Audio Kick` | Feuert beim nächsten Bassdrum-Schlag. |

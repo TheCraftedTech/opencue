@@ -76,10 +76,22 @@
   ],
   "title": "Panels",
   "keywords": [],
-  "text": "Everything else is **panels** that you place freely. The most important ones:\n\n| Panel | Purpose |\n|---|---|\n| **Fixture List** | The patch: add, edit and delete fixtures |\n| **Fixture Control** | Dimmer, position, colour, beam, focus and DMX direct for the selected fixtures; also the tile grid for selecting |\n| **Cue List** | The cues of a list: store, update, edit, delete, play |\n| **Executor** | Playback with Go / Pause / Back / Stop and a mix fader |\n| **Command Line**, **Command Numpad**, **Command Buttons** | Typing and touch input for commands |\n| **Variables / Effects** | Reusable colours, positions, beams and effects |\n| **Effect Studio** | Write your own effects |\n| **DMX Monitor** | See the values that are being sent |\n| **3D Simulation** | See your stage and lights live |\n| **Timecode**, **Timeline editor**, **Video/Audio Player**, **Livestream / Camera** | Time and media (guide *Timeline editor and LTC*) |\n| **Audio** | Live music analysis (spectrum, beat, tempo): lights and cues can react to music |\n| **Simple control** | A simple control surface to hand over: pick lights by tile, **joystick**, brightness, colour field, zoom, gobos - see *Remote → Operator mode* |\n| **Button**, **Fader**, **Toggle** | Own buttons, faders and on/off switches that run commands (or write them into the command line) |\n\nAdd panels with **Edit → Add Panel…**."
+  "text": "Everything else is **panels** that you place freely. The most important ones:"
  },
  {
   "id": "getting-started-008",
+  "page": "getting-started",
+  "path": [
+   "Getting Started with OpenCue",
+   "4. The interface in a minute",
+   "Panels"
+  ],
+  "title": "Panels (2)",
+  "keywords": [],
+  "text": "| Panel | Purpose |\n|---|---|\n| **Fixture List** | The patch: add, edit and delete fixtures |\n| **Fixture Control** | Dimmer, position, colour, beam, focus and DMX direct for the selected fixtures; also the tile grid for selecting |\n| **Cue List** | The cues of a list: store, update, edit, delete, play |\n| **Executor** | Playback with Go / Pause / Back / Stop and a mix fader |\n| **Command Line**, **Command Numpad**, **Command Buttons** | Typing and touch input for commands |\n| **Variables / Effects** | Reusable colours, positions, beams and effects |\n| **Effect Studio** | Write your own effects |\n| **DMX Monitor** | See the values that are being sent |\n| **3D Simulation** | See your stage and lights live |\n| **Timecode**, **Timeline editor**, **Video/Audio Player**, **Livestream / Camera** | Time and media (guide *Timeline editor and LTC*) |\n| **Audio** | Live music analysis (spectrum, beat, tempo): lights and cues can react to music |\n| **Simple control** | A simple control surface to hand over: pick lights by tile, **joystick**, brightness, colour field, zoom, gobos - see *Remote → Operator mode* |\n| **Button**, **Fader**, **Toggle** | Own buttons, faders and on/off switches that run commands (or write them into the command line) |\n| **Divider**, **Text field** | Own lines and texts to turn the layout into a dashboard |\n\nAdd panels with **Edit → Add Panel…**."
+ },
+ {
+  "id": "getting-started-009",
   "page": "getting-started",
   "path": [
    "Getting Started with OpenCue",
@@ -91,7 +103,7 @@
   "text": "Click fixtures in the **Fixtures** tab of the Fixture Control panel (or in the fixture list) – or type in the command line:\n\n```\nFixture 1 Thru 3\n```"
  },
  {
-  "id": "getting-started-009",
+  "id": "getting-started-010",
   "page": "getting-started",
   "path": [
    "Getting Started with OpenCue",
@@ -103,7 +115,7 @@
   "text": "Use the **Dimmer** fader – or type:\n\n```\nAt 80\n```\n\nChoose a colour if your fixtures have one (`Color Red`). Changed fixtures get a red marker: they are now in the **programmer**.\n\nFor moving heads, **Position** has three views: **Coarse** (faders for pan and tilt), **Fine** (one swipe strip per axis: swipe up or down, the marks follow your finger - one step of the fine channel per 4 pixels) and **Joystick**. The joystick is a round knob with two axes, **relative**: the further you push it, the faster the fixture moves; the inner circle is very precise, the outside fast. When you let go the knob snaps back to the centre and the fixture stays where it is. It changes the coarse and the fine value, and several selected fixtures move by the same amount (their offsets stay). Mouse and touch both work."
  },
  {
-  "id": "getting-started-010",
+  "id": "getting-started-011",
   "page": "getting-started",
   "path": [
    "Getting Started with OpenCue",
@@ -115,7 +127,7 @@
   "text": "Click **Save Cue** in the Cue List panel. A dialog asks for the **position** (at the end, after a cue, or free), the **cue number** and an optional **name**. Click **Store**. Or type:\n\n```\nStore Cue 3 \"Warm look\"\n```\n\nIf the number already exists you choose **Merge** (only the changed channels go in) or **Overwrite**."
  },
  {
-  "id": "getting-started-011",
+  "id": "getting-started-012",
   "page": "getting-started",
   "path": [
    "Getting Started with OpenCue",
@@ -127,7 +139,7 @@
   "text": "Press **Go** in the Cue List or Executor panel – or type `Go`. The look fades in over the cue's fade time. `Go Cue 3` jumps directly to a cue; **Back** goes one cue back; **Pause** and **Stop** control a running fade.\n\nUse the **Executor fader** to mix between your manual values (0 %) and the cue (100 %). For a big show add **several Executor panels**, each bound to its own cue list (panel settings → list): every one has its own fader and Go / Pause / Back / Stop - together with the grand master (*Master*) they work as submasters."
  },
  {
-  "id": "getting-started-012",
+  "id": "getting-started-013",
   "page": "getting-started",
   "path": [
    "Getting Started with OpenCue",
@@ -139,7 +151,7 @@
   "text": "Press `Ctrl+S`. This saves the **showfile** and your **layout**. Without saving, changes live only in memory; OpenCue asks before it closes."
  },
  {
-  "id": "getting-started-013",
+  "id": "getting-started-014",
   "page": "getting-started",
   "path": [
    "Getting Started with OpenCue",
@@ -150,7 +162,7 @@
   "text": "1. Open **Settings → DMX output**.\n2. For **Art-Net**: it is **off** on the first start (it sends into the network) - switch it on. **Find devices automatically** is on by default: OpenCue looks for Art-Net devices in the network (every few seconds) and sends to each of them directly, so a node you plug in simply works. **Scan network** lists what it found (name, address, universes); **Use** makes one device a fixed target. Switch the automatic mode off to type a fixed **Target IP** yourself (for example the Art-Net broadcast address) and, if needed, the **Bind IP** (which network card to use).\n3. For **sACN (E1.31)**: switch it on. It is also off by default so that Windows does not show a firewall question on first start.\n4. For **USB DMX** (Enttec DMX USB Pro or compatible): switch it on. The **COM port** stays on **Automatic (recommended)**: OpenCue recognises the adapter itself when you plug it in, connects, and connects again after you unplug and re-plug it (even on another USB port). Choose the **universe**; pick a COM port by hand only if you have several adapters.\n5. If an interface does not start, use **Re-initialize DMX Interfaces** – no restart needed.\n\nThen **patch** your fixtures (guide *Fixtures and Patching*): the universe and start channel must match the address set on each device."
  },
  {
-  "id": "getting-started-014",
+  "id": "getting-started-015",
   "page": "getting-started",
   "path": [
    "Getting Started with OpenCue",
@@ -161,7 +173,7 @@
   "text": "The **DMX Monitor** panel shows exactly what is being sent. The **Blackout** button sets all brightness to 0 instantly; clicking it again brings the look back."
  },
  {
-  "id": "getting-started-015",
+  "id": "getting-started-016",
   "page": "getting-started",
   "path": [
    "Getting Started with OpenCue",
@@ -169,10 +181,10 @@
   ],
   "title": "7. Making the interface yours",
   "keywords": [],
-  "text": "- **Edit mode** (**Edit → Edit Panels**, `Ctrl+E`): move and resize panels (very small is possible, the content then scrolls), change their properties and colours, copy and paste them. **Right-click on the empty workspace** adds a panel, button, toggle or fader at the click position. The tick **Edit → Guides** switches the alignment guides on or off while moving (hold `Alt`: off briefly).\n- **Layouts** are files. Build several (for example a small one for programming and a big one for playback) and switch with `Ctrl+1` … `Ctrl+9` or **View → Layouts**. Save with `Ctrl+S` or in the file manager. Create a new, empty layout with **Edit → New layout…**.\n- **Themes** (colour profiles): *Settings → Appearance* – dark, light, or your own.\n- **GUI scale** (`Ctrl +` / `Ctrl -`): makes everything larger for touch screens; it is stored per device.\n- **Language:** *Language* menu (English, Deutsch, Français, Nederlands, Italiano, Español) or `Ctrl+Shift+L`. The guides are available in all six languages."
+  "text": "- **Edit mode** (**Edit → Edit Panels**, `Ctrl+E`): move and resize panels (very small is possible, the content then scrolls), change their properties and colours, copy and paste them. **Right-click on the empty workspace** adds a panel, button, toggle or fader at the click position. The tick **Edit → Guides** switches the alignment guides on or off while moving (hold `Alt`: off briefly). Also there: **Divider** (colour, thickness, style, with a caption, horizontal or vertical) and **Text field** (headings, notes) for your own dashboard. Both lie on the workspace without a frame and let clicks through during operation.\n- **Layouts** are files. Build several (for example a small one for programming and a big one for playback) and switch with `Ctrl+1` … `Ctrl+9` or **View → Layouts**. Save with `Ctrl+S` or in the file manager. Create a new, empty layout with **Edit → New layout…**.\n- **Themes** (colour profiles): *Settings → Appearance* – dark, light, or your own.\n- **GUI scale** (`Ctrl +` / `Ctrl -`): makes everything larger for touch screens; it is stored per device.\n- **Language:** *Language* menu (English, Deutsch, Français, Nederlands, Italiano, Español) or `Ctrl+Shift+L`. The guides are available in all six languages."
  },
  {
-  "id": "getting-started-016",
+  "id": "getting-started-017",
   "page": "getting-started",
   "path": [
    "Getting Started with OpenCue",
@@ -184,7 +196,7 @@
   "text": "The gear (**Settings**) opens a dialog with categories on the left, grouped by task. Important categories begin with a **big on/off switch**: when it is off, everything below is dimmed and locked. Nothing applies before you click **Save** (the dialog stays open); **Close** asks when there are unsaved changes. The field **Search settings ...** also finds settings in categories you have never opened and lists the hits across **all categories** (*setting - category / section*); a click jumps to the row. The small **(i)** behind a setting shows its explanation; the **(i) button next to the search field** shows or hides all explanations (remembered per device).\n\n**Back up settings:** At the bottom of *General*, **Export settings** saves all settings as a file (`opencue-settings.json`), **Import settings ...** reads one back. Imported values show up as **changes** (marked and counted) - only **Save** applies them, **Close** discards them. Not included are passwords and access keys, device- or computer-specific values (scale, data folder, microphones, MIDI devices) and the keyboard and MIDI mappings - those have their own export."
  },
  {
-  "id": "getting-started-017",
+  "id": "getting-started-018",
   "page": "getting-started",
   "path": [
    "Getting Started with OpenCue",
@@ -196,7 +208,7 @@
   "text": "| Group | Category | What for |\n|---|---|---|\n| Program | **General** | The basics: language, GUI scale, switching layouts by swiping, start with Windows, updates, show backups, data folder, back up settings |\n| Program | **Appearance** | Colours, themes, defaults for new panels |\n| Output | **DMX output** | Art-Net, sACN, USB DMX - each with its own switch, **everything is off on the first start** |\n| Network | **Remote access** | Tablet / phone as a remote control: master switch, HTTP / HTTPS, password, addresses and QR codes, network name `opencue.local` |\n| Network | **REST API** | Other programs control OpenCue: switch, *Reachable from* (this computer only / the network), tokens |\n| Controls | **Keyboard** | Look at the keyboard shortcuts, **custom key mapping** (guide *Keyboard shortcuts*) |\n| Controls | **MIDI** | Use MIDI, choose devices, output, timecode / tempo from MIDI, **MIDI mapping** (guide *MIDI*) |\n| Speech & audio | **Wake word** | Voice control with its own microphone: wake word + English command, e.g. \"OpenCue, blackout on\" (guide *Voice commands*); on/off with the microphone symbol at the top right |\n| Speech & audio | **Dictation** | Microphone and speech model for dictating in the AI chat |\n| Assistant | **AI assistant** | Master switch, connection to Ollama, behaviour, permissions |\n| Advanced | **More options** | **Quick switches** (voice control, MIDI, blackout, undo including Go – they act immediately, even when their button is hidden in the toolbar), **Keep the screen awake** (computer and tablets; on the iPad only on a secure page, https), what appears at the top right of the bar (each entry on its own, per device) and the **internet connection** (button *Test connection*) |\n| Advanced | **Defaults** | Defaults for new cues, base state after *Clear Clear*, start values and **Deleting**: a confirmation before deleting per category (cues, fixtures, library, files, other) – on by default |\n| Advanced | **Inputs & outputs** | Display only: every connection, what it is for and **how far it reaches** (*this PC only*, *local network*, *Internet*), with a link to the matching setting |"
  },
  {
-  "id": "getting-started-018",
+  "id": "getting-started-019",
   "page": "getting-started",
   "path": [
    "Getting Started with OpenCue",
@@ -208,7 +220,7 @@
   "text": "**Nothing leaves the computer on the first start:** remote access, Art-Net, sACN and the REST API towards the outside are off. Only the update check is on (it can be switched off); it needs the internet. If the internet works in the browser but not in OpenCue (firewall, antivirus, company network), *General -> Internet connection -> Test connection* shows **what** is in the way."
  },
  {
-  "id": "getting-started-019",
+  "id": "getting-started-020",
   "page": "getting-started",
   "path": [
    "Getting Started with OpenCue",
@@ -219,7 +231,7 @@
   "text": "| Topic | Where |\n|---|---|\n| Fixtures, GDTF library, patching, groups | *Fixtures and Patching* |\n| All typed commands | *Command Reference* |\n| Own effects with a small scripting language | *Effect Studio* |\n| Tablet and phone as remote control | *Remote Control* |\n| Every shortcut and gesture | *Keyboard Shortcuts* (also **Help → Keyboard Shortcuts**) |\n| Stage in 3D, aiming moving heads at a point | Panel **3D Simulation** (add it via *Add Panel*; modes View / Build / Fixtures) |\n| Own 3D models (STL or OBJ) on the stage | 3D Simulation → **Build** → **3D model …** (import or pick from the library; the file unit mm/cm/m/inch sets the original size). **Import several files at once** (select them in the file dialog or drag them from Explorer onto the stage in *Build* mode): they are placed next to each other around the middle of the view and selected together. Managed in the file manager under **3D models** |\n| Use a panel briefly without putting it in the layout | **View → Open Panel as Window**; command line with keypad and keys: **Ctrl+F** (command console) |\n| Cues that start at a time | **Timecode** panel and cue trigger *Timecode* |\n| Lights and cues that react to music | **Audio** panel, effects with the tag *Audio*, cue trigger *Audio* (guide *Audio*) |\n| Cues that wait for a key, pad or fader of a MIDI device | cue trigger *MIDI* (guide *MIDI*, section 5c) |\n| Control OpenCue from other programs | **REST API** (Settings → API; guide *REST API*) |\n| Files: shows, layouts, stages, 3D models, effects | **Library → Shows… / Layouts… / 3D stages… / Effects…** (the file manager, with import and export as ZIP; a show's export package can also include the 3D models of its stage) |"
  },
  {
-  "id": "getting-started-020",
+  "id": "getting-started-021",
   "page": "getting-started",
   "path": [
    "Getting Started with OpenCue",
@@ -227,10 +239,10 @@
   ],
   "title": "9. Where your data is and how to back it up",
   "keywords": [],
-  "text": "Your data is plain files in the data folder (`%LOCALAPPDATA%\\OpenCue` by default):\n\n| Folder | Content |\n|---|---|\n| `showfiles` | Shows (fixtures, groups, cues, presets, effects) |\n| `layouts` | Panel layouts |\n| `themes` | Colour profiles |\n| `fixtures` | GDTF fixture files |\n| `effects` | Effect scripts (`.fx`) |\n| `stages` | 3D stages |\n| `media` | Videos and audio of your shows |\n| `config` | Settings (`app_config.json`, incl. the chosen audio source) and the API tokens (`api_tokens.json`, only hashes) |\n\nTo back up, copy the folder – or use the file manager's **export** (a show as a ZIP including the fixtures and effects it needs), which also lets you move a show to another computer.\n\nIn the **file manager** the lists of *3D models*, *media*, *effects* and *fixtures* have a switch **List | Groups** (OpenCue remembers your choice). *Groups* first shows the groups: effects by kind (Dimmer, Color, Position, Gobo, Zoom, Focus), media by type (Audio, Image, Video), fixtures by brand and 3D models by the **show** they are used in (a model that is used in two shows is in both groups; the list shows it once). A click opens one group, *All groups* takes you back. **Delete unused** (list *3D models*) removes every 3D model that is on no stage - neither the loaded one nor a saved one - so old imports do not pile up."
+  "text": "Your data is plain files in the data folder (`%LOCALAPPDATA%\\OpenCue` by default):\n\n| Folder | Content |\n|---|---|\n| `showfiles` | Shows (fixtures, groups, cues, presets, effects) |\n| `layouts` | Panel layouts |\n| `themes` | Colour profiles |\n| `fixtures` | GDTF fixture files |\n| `effects` | Effect scripts (`.fx`) |\n| `stages` | 3D stages |\n| `media` | Videos and audio of your shows |\n| `config` | Settings (`app_config.json`, incl. the chosen audio source) and the API tokens (`api_tokens.json`, only hashes) |\n\nTo back up, copy the folder – or use the file manager's **export** (a show as a ZIP including the fixtures and effects it needs), which also lets you move a show to another computer.\n\nIn the **file manager** the lists of *3D models*, *media*, *effects* and *fixtures* have a switch **List | Groups** (OpenCue remembers your choice). *Groups* first shows the groups: effects by kind (Dimmer, Color, Position, Gobo, Zoom, Focus), media by type (Audio, Image, Video), fixtures by brand and 3D models by the **show** they are used in (a model that is used in two shows is in both groups; the list shows it once). A click opens one group, *All groups* takes you back. **Delete unused** (list *3D models*) removes every 3D model that is on no stage - neither the loaded one nor a saved one - so old imports do not pile up.\n\n**Media:** The *Media* list shows **all** your files, also in a new show. When you pick one for a panel or a screen, it belongs to the show from then on. Deleting a file there moves it into the trash; if other shows use it, the question names them. Deleting a show keeps its media."
  },
  {
-  "id": "getting-started-021",
+  "id": "getting-started-022",
   "page": "getting-started",
   "path": [
    "Getting Started with OpenCue",
@@ -238,6 +250,6 @@
   ],
   "title": "9. Where your data is and how to back it up (2)",
   "keywords": [],
-  "text": "Uninstalling OpenCue asks whether to delete this data too; the default is **No**."
+  "text": "**Trash:** what you delete (shows, layouts, stages, 3D models, media, effect scripts, fixture types, colour profiles, chats and notes) stays in the trash for **7 days**. In the file manager under **Trash** you bring it back (nothing is overwritten, a taken name gets \"(2)\") or delete it for good. OpenCue removes expired entries at start.\n\nUninstalling OpenCue asks whether to delete this data too; the default is **No**."
  }
 ]

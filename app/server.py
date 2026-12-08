@@ -106,6 +106,8 @@ from app import diag
 from app import show_safety
 from app import api_v1
 from app import api_v1_stream
+from app.mcp import routes as mcp_routes
+from app.mcp.service import mcp_service
 from app.ai import routes as ai_routes
 from app.ai import AiError as _AiError, assistant as ai_assistant
 from app import audio_routes
@@ -118,6 +120,9 @@ from app import paths as _paths
 from app import remote
 from app import remote_pwa
 from app import sim_aim
+from app import sim_shot
+from app import trash
+from app import ui_shot
 from app.show_undo import show_undo
 from app.state_manager import Panel, panels_from_dicts, state, undo_history
 from app.timecode import timecode
@@ -310,7 +315,7 @@ class EventBus:
         Layout fuer externe Clients."""
         if message.get("type") != "state_snapshot":
             return message
-        return _decorate_snapshot(message, EventBus.is_local(websocket), websocket.state.cid)
+        return _shot_view(websocket, _decorate_snapshot(message, EventBus.is_local(websocket), websocket.state.cid))
 
     async def broadcast(self, message: Dict[str, Any], exclude: Optional[WebSocket] = None) -> None:
         """Schickt ein JSON-Event an alle verbundenen Clients (ausser `exclude`, dem
@@ -333,6 +338,8 @@ class EventBus:
             local = self.is_local(connection)
             if connection is exclude or (local_only and not local):
                 continue
+            if ui_shot.is_shot(connection) and (local_only or message.get("type") == "panels_changed"):
+                continue
             try:
                 await self._send(connection, shared if shared is not None
                                  else json.dumps(self._message_for(connection, message)), message.get("type"), message)
@@ -344,7 +351,7 @@ class EventBus:
     async def send_to_local(self, message: Dict[str, Any]) -> None:
         """Schickt eine Nachricht an alle Konsolen-Fenster (lokale Verbindungen)."""
         for connection in list(self._connections):
-            if self.is_local(connection):
+            if self.is_local(connection) and not ui_shot.is_shot(connection):
                 try:
                     await self.send_to(connection, message)
                 except Exception:
@@ -536,7 +543,16 @@ def _snapshot_for_client(local: bool, cid: Optional[str]) -> Dict[str, Any]:
 
 
 def _snapshot_for(websocket: WebSocket) -> Dict[str, Any]:
-    return _snapshot_for_client(EventBus.is_local(websocket), websocket.state.cid)
+    return _shot_view(websocket, _snapshot_for_client(EventBus.is_local(websocket), websocket.state.cid))
+
+
+def _shot_view(websocket: WebSocket, snapshot: Dict[str, Any]) -> Dict[str, Any]:
+    """Zuschauer-Seite (app/ui_shot.py): die Panels des gewuenschten Layouts, keine Start-Dialoge."""
+    wanted = ui_shot.ticket(websocket.state.shot) if ui_shot.is_shot(websocket) else None
+    if wanted is None:
+        return snapshot
+    payload = {**snapshot["payload"], "panels": wanted["panels"], "last_active_layout": wanted["layout"] or None, "onboarding_pending": False, "whats_new_pending": False}
+    return {**snapshot, "payload": payload}
 
 
 event_bus = EventBus()
@@ -740,6 +756,13 @@ def _live_values_for(universes: Optional[Set[int]], full: bool = False, only: Op
         _live_cache[fx.id] = values
         out[fx.id] = values
     return out
+
+
+async def _send_new_fixture_values(fixtures: List[Any]) -> None:
+    """Neu gepatchte Scheinwerfer: offene Fenster bekommen sofort ihren echten Stand (sonst zeigt die 3D-Simulation Pan / Tilt in der Mitte, die Lampe steht aber auf DMX 0)."""
+    live = _live_values_for(None, full=True, only={fx.id for fx in fixtures})
+    if live:
+        await event_bus.broadcast({"type": "fixtures_live", "payload": {"values": live}})
 
 
 command_line_mod.live_values_provider = lambda universes: _live_values_for(universes)      # Master / Blackout: Live-Werte vor der Meldung senden (app/command_line.py)
@@ -1523,6 +1546,7 @@ async def lifespan(_: FastAPI):
     await osc_mod.osc.configure(state.osc_config)                         # OSC lauscht nur, wenn der Nutzer es eingeschaltet hat
     await dmx_in_mod.manager.configure(state.dmx_in_config)               # DMX-Eingang: nur, wenn der Nutzer ihn eingeschaltet hat
     schedule_task = asyncio.create_task(_schedule_pump())                 # Zeitplan der Show und Uhrzeit-Ausloeser der Cues
+    trash_task = asyncio.create_task(asyncio.to_thread(trash.purge_expired))      # Papierkorb: bei jedem Start alles raus, was aelter als 7 Tage ist
     _host_baseline = _strip_panels(state.panels) if state.last_active_layout else None
 
     async def _startup_update_check() -> None:
@@ -1537,10 +1561,13 @@ async def lifespan(_: FastAPI):
         await event_bus.broadcast({"type": "remote_changed", "payload": remote.remote_info(True)})
 
     mdns.on_change = _mdns_changed                       # der Name ist angemeldet (oder es gibt keinen): sofort in allen Einstellungen zeigen
+    await mcp_service.start()                            # MCP-Server (nur wenn eingeschaltet)
     yield
+    mcp_service.stop()
     await osc_mod.osc.stop()
     dmx_in_mod.manager.stop()
     schedule_task.cancel()
+    trash_task.cancel()
     backup_task.cancel()
     update_task.cancel()
     lan_task.cancel()
@@ -1577,6 +1604,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="OpenCue", lifespan=lifespan)
 app.include_router(dmx_in_mod.router)             # DMX-Eingang (/api/dmx-in)
+app.include_router(trash.router)                  # Papierkorb (/api/trash)
 app.include_router(fs_browser.router)             # OpenCue-Explorer: Dateien im Datenordner, Ordner waehlen (/api/fs/*)
 app.include_router(sim_stages.router)
 app.include_router(sim_models.router)
@@ -1604,6 +1632,7 @@ app.include_router(backups.router)             # Sicherungen im Hintergrund, Wie
 app.include_router(audio_routes.router)          # Audio-Panel: Geraete, Quelle, Einstellungen (/api/audio)
 app.include_router(notebook_mod.router)          # Chat und Notizen (/api/notebook); Aenderungen gehen als WebSocket-Nachricht notebook_event an alle Geraete
 app.include_router(ai_routes.router)             # KI-Assistent: Einstellungen, Modelle, Chats (/api/ai); Senden und Antwort laufen ueber den WebSocket
+app.include_router(mcp_routes.router)             # MCP-Server (/api/mcp: Einstellungen; der Server selbst hat einen eigenen Port, app/mcp/service.py)
 api_v1.install(app)          # REST-API /api/v1 (Token-Anmeldung) und Token-Verwaltung /api/apikeys (nur Konsole)
 @app.get("/api/effects")
 async def list_effects() -> JSONResponse:
@@ -1629,8 +1658,8 @@ async def delete_effect(filename: str) -> JSONResponse:
     if entry["origin"] != "user":
         return JSONResponse({"error": "Nur Skripte im Benutzerordner koennen geloescht werden."}, status_code=403)
     try:
-        Path(entry["path"]).unlink()
-    except OSError as exc:
+        await asyncio.to_thread(trash.discard, "effects", name, [Path(entry["path"])], {"favorite": name in state.fx_favorites})
+    except (OSError, trash.TrashError) as exc:
         return JSONResponse({"error": f"Deleting failed: {exc}"}, status_code=500)
     registry.load(_effect_sources())
     state.forget_fx_favorite(name)
@@ -1663,6 +1692,11 @@ async def remote_access_guard(request: Request, call_next):
     client = request.client.host if request.client else None
     if remote.is_local(client):
         request.state.cid = None
+        if ui_shot.token_of(request.headers.get("user-agent")):                  # unsichtbare Zweit-Seite fuer Bilder der Oberflaeche: nur ansehen
+            if request.method not in ("GET", "HEAD", "OPTIONS"):
+                return JSONResponse({"error": "read-only view"}, status_code=403)
+        else:
+            ui_shot.note_port(request.scope.get("server"))
         if not request.url.path.startswith(api_v1.API_PREFIX) and not remote.local_request_allowed(request.headers.get("host"), request.headers.get("origin")):
             return JSONResponse({"error": "forbidden origin"}, status_code=403)     # fremde Webseite / DNS-Rebinding gegen die passwortlose lokale Verbindung (die REST-API meldet per Token an)
         if state.locked and state.lock_enabled and request.method not in ("GET", "HEAD", "OPTIONS") and not request.url.path.startswith(remote.LOCKED_ALLOWED_PATHS):
@@ -2264,6 +2298,16 @@ async def _broadcast_media_changed() -> None:
     await event_bus.broadcast({"type": "media_changed", "payload": {"media": state.media_payload(), "is_dirty": state.is_dirty}})
 
 
+def _media_adopted() -> None:
+    try:
+        asyncio.get_running_loop().create_task(_broadcast_media_changed())
+    except RuntimeError:
+        pass                                                       # ohne laufenden Server (Tests) gibt es keine Oberflaeche
+
+
+state.media_hook = _media_adopted
+
+
 def _media_error(exc: Exception) -> JSONResponse:
     if isinstance(exc, media_store.MediaError):
         return JSONResponse({"error": exc.code, "message": exc.message}, status_code=exc.status)
@@ -2304,7 +2348,7 @@ async def media_upload(request: Request) -> JSONResponse:
 
 @app.api_route("/api/media/{media_id}", methods=["GET", "HEAD"])
 async def media_get(media_id: str) -> Response:
-    meta = state.media.get(media_id)
+    meta = state.media.get(media_id) or media_store.lookup(media_id)
     path = media_store.file_path(meta) if meta else None
     if meta is None or path is None or not path.is_file():
         return JSONResponse({"error": "not_found"}, status_code=404)
@@ -2316,31 +2360,46 @@ async def media_get(media_id: str) -> Response:
 @app.patch("/api/media/{media_id}")
 async def media_update(media_id: str, request: Request) -> JSONResponse:
     body = await request.json()
-    meta = state.update_media(media_id, body.get("name"))
+    name = body.get("name")
+    meta = state.update_media(media_id, name)
+    if meta is None:                                                       # nur in der Bibliothek, nicht in dieser Show
+        known = (await asyncio.to_thread(state.library_media)).get(media_id)
+        if known is None:
+            return JSONResponse({"error": "not_found"}, status_code=404)
+        if isinstance(name, str) and name.strip():
+            known = media_store.remember({**known, "name": media_store.clean_name(name)}, rename=True)
+        meta = known
+    await _broadcast_media_changed()
+    return JSONResponse({"ok": True, "media": {**meta, "missing": not media_store.exists(meta)}})
+
+
+@app.post("/api/media/{media_id}/use")
+async def media_use(media_id: str) -> JSONResponse:
+    """Ein Medium der Bibliothek in dieser Show benutzen (Auswahl im Dateimanager)."""
+    meta = state.adopt_media(media_id)
     if meta is None:
         return JSONResponse({"error": "not_found"}, status_code=404)
-    await _broadcast_media_changed()
     return JSONResponse({"ok": True, "media": {**meta, "missing": not media_store.exists(meta)}})
 
 
 @app.delete("/api/media/{media_id}")
 async def media_delete(media_id: str) -> JSONResponse:
-    """Medium aus der Show nehmen und die Kopie im Medien-Ordner loeschen (ausser eine andere gespeicherte Show nennt sie noch)."""
-    meta = state.remove_media(media_id)
+    """Medium loeschen: aus der Show nehmen und die Datei aus der Bibliothek in den Papierkorb legen. `shows` = gespeicherte Shows, die es noch nennen."""
+    in_show = media_id in state.media
+    meta = state.remove_media(media_id) or (await asyncio.to_thread(state.library_media)).get(media_id)
     if meta is None:
         return JSONResponse({"error": "not_found"}, status_code=404)
-    deleted, kept = False, ""
-    other = await asyncio.to_thread(media_store.referenced_elsewhere, media_id, _showfile_dirs(), state.showfile_path)
-    if other:
-        kept = "other_show"
-        kept_name = other
-    else:
-        deleted = await asyncio.to_thread(media_store.delete_stored, media_id)
+    used = await asyncio.to_thread(media_store.shows_using, [media_id], _showfile_dirs(), state.showfile_path)
+    stored = media_store.stored_file(media_id)
+    files = [stored] if stored else []
+    deleted = False
+    try:                                                   # auch ohne Datei ein Eintrag: Wiederherstellen setzt das Medium wieder in die Show
+        await asyncio.to_thread(trash.discard, "media", str(meta.get("name", media_id[:8])), files, {"media": dict(meta), "in_show": in_show})
+        deleted = bool(files)
+    except (OSError, trash.TrashError) as exc:
+        logger.warning("[TRASH] medium %s stays on disk: %s", media_id[:8], exc)
     await _broadcast_media_changed()
-    result = {"ok": True, "file_deleted": deleted, "kept": kept}
-    if kept == "other_show":
-        result["show"] = kept_name
-    return JSONResponse(result)
+    return JSONResponse({"ok": True, "file_deleted": deleted, "shows": used.get(media_id, [])})
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -2753,7 +2812,7 @@ async def open_show_from_file(raw_path: str) -> Dict[str, Any]:
     ist gar keine Konsole verbunden (Server ohne Fenster), wird sofort geladen."""
     path, info = await asyncio.to_thread(file_manager.prepare_show_file, raw_path)
     await _announce_showfiles_changed()
-    if any(event_bus.is_local(ws) for ws in list(event_bus._connections)):
+    if any(event_bus.is_local(ws) and not ui_shot.is_shot(ws) for ws in list(event_bus._connections)):
         await event_bus.broadcast({"type": "open_show_request", "payload": {"path": str(path), "name": path.stem}})
         return {"ok": True, "path": str(path), "name": path.stem, "loaded": False}
     if state.is_dirty:
@@ -2906,17 +2965,13 @@ async def delete_showfile(request: Request) -> JSONResponse:
     if show_safety.is_locked(path):
         return JSONResponse({"ok": False, "error": "locked"}, status_code=409)
     was_loaded = _same_path(state.showfile_path, path)
-    media_ids = await asyncio.to_thread(media_store.ids_in_showfile, path)
-    path.unlink()
-    # Medien-Kopien, die nur diese Show brauchte, gehen mit: nicht in der geladenen Show und in keiner anderen gespeicherten
-    media_deleted = 0
-    for media_id in media_ids:
-        if media_id in state.media:
-            continue
-        if await asyncio.to_thread(media_store.referenced_elsewhere, media_id, _showfile_dirs(), None):
-            continue
-        if await asyncio.to_thread(media_store.delete_stored, media_id):
-            media_deleted += 1
+    await asyncio.to_thread(media_store.library, _showfile_dirs())        # die Namen der Medien merken, solange diese Show sie noch nennt
+    files = [path]                                                          # die Medien bleiben in der Bibliothek
+    name = str(file_manager._show_head(path).get("showfile_name", path.stem))
+    try:
+        await asyncio.to_thread(trash.discard, "shows", name, files)
+    except (OSError, trash.TrashError) as exc:
+        return JSONResponse({"ok": False, "error": "delete_failed", "message": f"Deleting failed: {exc}"}, status_code=500)
     if was_loaded:
         # Die geladene Show bleibt im Arbeitsspeicher erhalten, hat aber keine Datei mehr: gilt als ungespeichert.
         state.showfile_path = None
@@ -2924,7 +2979,7 @@ async def delete_showfile(request: Request) -> JSONResponse:
         state.is_dirty = True
         state.save_app_config()
     await _announce_showfiles_changed()
-    return JSONResponse({"ok": True, "was_loaded": was_loaded, "media_deleted": media_deleted})
+    return JSONResponse({"ok": True, "was_loaded": was_loaded})
 
 
 # ---- Layout-Stand je Geraet und Live-Sync beim Ueberschreiben -----------------------------------------------
@@ -3358,11 +3413,18 @@ async def load_layout(request: Request) -> JSONResponse:
 async def delete_layout(request: Request) -> JSONResponse:
     body = await request.json()
     filename = str(body.get("filename", "")).strip()
-    if not filename:
+    if not filename or filename != Path(filename).name:
         return JSONResponse({"error": "filename required"}, status_code=400)
     path = _paths.LAYOUTS_DIR / filename
-    if path.exists():
-        path.unlink()
+    if path.is_file():
+        try:
+            name = str(json.loads(path.read_text(encoding="utf-8")).get("name") or path.stem)
+        except (OSError, ValueError, AttributeError):
+            name = path.stem
+        try:
+            await asyncio.to_thread(trash.discard, "layouts", name, [path])
+        except (OSError, trash.TrashError) as exc:
+            return JSONResponse({"error": f"Deleting failed: {exc}"}, status_code=500)
     if _host_layout_filename() == filename:
         state.last_active_layout = None
         state.last_active_layout_path = None
@@ -3377,6 +3439,10 @@ async def delete_layout(request: Request) -> JSONResponse:
 @app.get("/api/layouts/status")
 async def layout_status(request: Request) -> JSONResponse:
     """Welches Layout hat das anfragende Geraet geladen, und gibt es ungespeicherte Aenderungen?"""
+    shot = ui_shot.ticket(ui_shot.token_of(request.headers.get("user-agent")))      # Zuschauer-Seite: ihr Layout, nicht das gezeigte
+    if shot is not None and request.state.cid is None:
+        name = shot["layout"]
+        return JSONResponse({**_layout_status_for(None), "name": name or None, "filename": _safe_layout_filename(name) + ".json" if name else None, "dirty": False})
     return JSONResponse(_layout_status_for(request.state.cid))
 
 
@@ -3523,6 +3589,7 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
     websocket.state.connected_at = time.time()
     websocket.state.token = websocket.cookies.get(remote.SESSION_COOKIE)
     websocket.state.kicked = False
+    websocket.state.shot = ui_shot.token_of(websocket.state.ua) if local else ""
     if local and not remote.local_request_allowed(websocket.headers.get("host"), websocket.headers.get("origin")):
         await websocket.accept()                                                  # fremde Webseite im Browser desselben Rechners (WebSocket kennt kein CORS)
         await websocket.close(code=4403)
@@ -3542,7 +3609,7 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
             return
         websocket.state.cid = cid
     await websocket.accept()
-    if local:
+    if local and not websocket.state.shot:
         _startup_report(84, "Connecting to console")
     await event_bus.connect(websocket)
     if not local:
@@ -3552,7 +3619,7 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
     await event_bus.send_to(websocket, _snapshot_for(websocket))
     for message in _live_state_messages():
         await event_bus.send_to(websocket, message)
-    if local:
+    if local and not websocket.state.shot:
         _startup_report(90, "Building interface")
     if not local:
         await _broadcast_remote_clients()
@@ -3569,6 +3636,7 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
         ping_task.cancel()
         event_bus.disconnect(websocket)
         sim_aim.relay.drop(websocket)
+        sim_shot.drop(websocket)
         if getattr(websocket.state, "cam_group", ""):
             websocket.state.cam_group = ""
             try:
@@ -3747,6 +3815,9 @@ async def _handle_client_message(websocket: WebSocket, raw_message: str) -> None
     payload = message.get("payload", {})
     if not isinstance(payload, dict):
         payload = {}
+
+    if ui_shot.is_shot(websocket) and message_type not in ui_shot.READ_MESSAGES:
+        return          # Zuschauer-Seite: aendert nie etwas
 
     if state.locked and state.lock_enabled and event_bus.is_local(websocket) and message_type not in remote.LOCKED_ALLOWED_MESSAGES:
         return          # Sichermodus: ein gesperrtes Konsolen-Fenster kann nichts mehr aendern
@@ -4450,6 +4521,7 @@ async def _process_client_message(websocket: WebSocket, message_type: str, paylo
                 "type": "fixtures_changed",
                 "payload": {"fixtures": state.fixtures_as_dicts(), "is_dirty": state.is_dirty},
             })
+            await _send_new_fixture_values(created)
             if len(created) < wanted:                         # auch das letzte Universum ist voll: sagen, wie viele angelegt wurden
                 await event_bus.send_to(websocket, {"type": "error", "payload": {
                     "code": "PATCH_TRUNCATED", "created": len(created), "wanted": wanted, "universe": int(payload.get("universe", 1)), "start": int(payload.get("start_channel", 1))}})
@@ -5143,6 +5215,10 @@ async def _process_client_message(websocket: WebSocket, message_type: str, paylo
 
     if message_type == "sim_aim_reply":
         sim_aim.relay.reply(websocket, payload)
+        return
+
+    if message_type == "sim_shot_reply":                        # Bild / Zielwinkel aus der 3D-Szene (app/sim_shot.py)
+        sim_shot.reply(websocket, payload)
         return
 
     if message_type == "autocomplete":

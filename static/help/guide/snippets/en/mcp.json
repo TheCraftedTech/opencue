@@ -1,0 +1,133 @@
+[
+ {
+  "id": "mcp-001",
+  "page": "mcp",
+  "path": [
+   "AI controls OpenCue (MCP server)"
+  ],
+  "title": "AI controls OpenCue (MCP server)",
+  "keywords": [],
+  "text": "Through the **MCP server** an AI on this computer (for example **Claude Desktop** or **Claude Code**) can read and program your show: patch fixtures, build cues and effects, set up the 3D stage, assign keys and more. You write what you want in plain sentences. What the AI may do is decided by you in OpenCue.\n\nThis is not the built-in *AI assistant*: there a local model does the work, here a separate AI program connects to OpenCue."
+ },
+ {
+  "id": "mcp-002",
+  "page": "mcp",
+  "path": [
+   "AI controls OpenCue (MCP server)",
+   "1. Connect"
+  ],
+  "title": "1. Connect",
+  "keywords": [],
+  "text": "1. Open **Settings → MCP server**, switch **MCP server** on and press **Save**.\n2. **Claude Desktop:** press **Set up**. OpenCue creates a small file with which Claude Desktop installs the connection. You only need to do this once.\n3. **Claude Code:** copy the line shown and run it once in a terminal. It contains your key, do not pass it on.\n\nUnless you allow more, only this computer can connect. After an update of OpenCue, restart OpenCue and the AI program once."
+ },
+ {
+  "id": "mcp-003",
+  "page": "mcp",
+  "path": [
+   "AI controls OpenCue (MCP server)",
+   "2. From another device"
+  ],
+  "title": "2. From another device",
+  "keywords": [],
+  "text": "**In the same network** (a laptop with Claude Code, a second PC with Claude Desktop):\n\n1. **Settings → MCP server → Network:** switch on **Reachable in the network** and press **Save**. If the Windows Firewall has no rule yet, the button below adds it.\n2. Under **Devices**, add one for every computer and choose its permissions: **Read only**, **Read and change** or **Like this PC**. No device may do more than the permission switches allow.\n3. **Claude Code:** **Copy Claude Code command** and run the line in a terminal on the other computer. **Claude Desktop:** create the **File for Claude Desktop**, copy it to the other computer and install it there as an extension.\n\n- Every device has its own key. **Remove** locks it out at once. The key of this PC never works from the network.\n- The connection is **not encrypted**. Only switch this on in a network you trust, not in the Wi-Fi of an unknown venue. Addresses from the internet are refused.\n- File paths you give the AI are always on the computer that runs OpenCue.\n\n**From your phone, also on the go:** use **Remote Control** of Claude Code. Run `claude remote-control` on the computer and open the session in the Claude app. OpenCue itself does not need to be reachable in the network for this; the computer has to be on and the session running. The Claude app cannot connect to OpenCue directly."
+ },
+ {
+  "id": "mcp-004",
+  "page": "mcp",
+  "path": [
+   "AI controls OpenCue (MCP server)",
+   "3. Permissions"
+  ],
+  "title": "3. Permissions",
+  "keywords": [],
+  "text": "Every function has its own switch. The switches are sorted by **category**, and inside each category into three kinds:\n\n| Kind | Meaning |\n| --- | --- |\n| **Read** | The AI sees something but changes nothing. |\n| **Change** | The AI builds and changes things. |\n| **Critical** | Deleting, overwriting, running commands and steps that take effect at once (DMX output, network port). |\n\n- The buttons **Read only**, **Write**, **Everything incl. critical** and **All off** only fill in the switches. Afterwards you can change every single one.\n- Next to each category, the buttons **Read**, **Change** and **Critical** switch that whole kind of the category.\n- Open a category to see every function on its own.\n- If you have a **custom** selection, functions added by an update are off at first.\n- Remember to press **Save**."
+ },
+ {
+  "id": "mcp-005",
+  "page": "mcp",
+  "path": [
+   "AI controls OpenCue (MCP server)",
+   "4. What the AI can do"
+  ],
+  "title": "4. What the AI can do",
+  "keywords": [],
+  "text": "| Category | Examples |\n| --- | --- |\n| Show files and backups | save, open, back up, restore |\n| Fixtures and groups | patch, addresses, groups, import and export MVR, build the *Layout* view of the selection |\n| Fixture library | create own fixture types |\n| Programmer, variables, cues, effects | build looks, store cues, create effects |\n| Effect scripts | write new effects and check them first without lamps |\n| Music and timeline | analyse music and build a light show for it |\n| Schedule, keyboard shortcuts, MIDI, OSC, DMX input | for example \"start cue 1 at 7 pm\" or \"key F6 runs a command\" |\n| DMX output and settings | Art-Net, sACN, USB, port, language, colours, default values |\n| 3D stage, layouts and panels | build the stage, aim lamps, look at pictures of it, arrange the screen |\n| Chat and notes | checklists and messages for you |\n| Deleting files and the trash | delete layouts, stages, media, effect scripts and more (*critical*), bring them back from the trash |\n| Overview and many changes | check the whole show for problems, read all cues with their content, rename many cues at once |\n| Files from the internet | load a 3D model (STL, OBJ), picture, sound, video or GDTF from a direct link (*critical*); search and load fixtures from GDTF Share |\n| Screens, streams, MIDI | put pictures and videos on screens of the 3D stage, add camera streams, “learn” a MIDI signal |"
+ },
+ {
+  "id": "mcp-006",
+  "page": "mcp",
+  "path": [
+   "AI controls OpenCue (MCP server)",
+   "4. What the AI can do"
+  ],
+  "title": "4. What the AI can do (2)",
+  "keywords": [],
+  "text": "For GDTF Share you sign in once yourself in the fixture library; the AI never gets the password. From a link it only loads from the internet, not from your network, and runs none of it.\n\nIt can also take a **picture of the interface** with any saved layout without switching your window.\n\nOf the **3D stage** it takes pictures from any position and in any direction, or one **overview**: a grid of 3 × 3 tiles with the eight sides and the top view. Fixtures carry their number and a glowing outline; it picks room light, haze and brightness for the picture itself, your stage stays unchanged. With **aim lines** it sees what every fixture points at and gets the points that are hit."
+ },
+ {
+  "id": "mcp-007",
+  "page": "mcp",
+  "path": [
+   "AI controls OpenCue (MCP server)",
+   "5. Templates"
+  ],
+  "title": "5. Templates",
+  "keywords": [],
+  "text": "There are ready-made templates for common tasks. In **Claude Desktop** you find them under the plus button in *OpenCue*, in **Claude Code** type `/mcp__opencue__` and pick one.\n\n| Template | What happens |\n| --- | --- |\n| Check the show (`check_show`) | looks for mistakes and gaps, changes nothing |\n| Cue overview (`cue_overview`) | all cues with name and what they do |\n| Name the cues (`name_cues`) | suggests names and renames them all after your OK |\n| Light show to music (`music_to_cues`) | analyses a song and builds cues on the timecode |\n| Build the 3D stage (`build_stage`) | from your description of the venue |\n| Tidy up the layout (`tidy_layout`) | suggests a clearer arrangement |\n\nTemplates give no extra permissions."
+ },
+ {
+  "id": "mcp-008",
+  "page": "mcp",
+  "path": [
+   "AI controls OpenCue (MCP server)",
+   "6. What the AI can never do"
+  ],
+  "title": "6. What the AI can never do",
+  "keywords": [],
+  "text": "- Set passwords, change remote access or the controller sign-in, create API keys.\n- Change the MCP server and its permissions.\n- Change the operator lock, the built-in assistant, updates, the data folder, autostart and firewall.\n- Switch off the safety questions before deleting, or the automatic backups.\n- Empty the trash or delete anything for good: what the AI deletes stays in the trash for 7 days.\n\nWhile the console is locked as an operator console, the AI may only play back and control."
+ },
+ {
+  "id": "mcp-009",
+  "page": "mcp",
+  "path": [
+   "AI controls OpenCue (MCP server)",
+   "7. Signpost, windows and questions"
+  ],
+  "title": "7. Signpost, windows and questions",
+  "keywords": [],
+  "text": "When you have to do something yourself (set a password, plug in a cable) or want to learn something, the AI can show you a **signpost card** in OpenCue: numbered steps at the bottom right.\n\n- **Show** opens the matching settings page, menu, guide or panel and lets the spot light up. Nothing is clicked for you.\n- A click on the text ticks the step off.\n- Drag the card by its title to move it; **✕** closes it.\n- The AI can also **open a window** (for example the MIDI or keyboard assignment) or ask you a **question with buttons** in its own dialog and carry on with your answer.\n\nThe card appears only on this computer, not on connected tablets."
+ },
+ {
+  "id": "mcp-010",
+  "page": "mcp",
+  "path": [
+   "AI controls OpenCue (MCP server)",
+   "8. Safety"
+  ],
+  "title": "8. Safety",
+  "keywords": [],
+  "text": "- Before its first change OpenCue takes a **backup** of the show (*File → Restore backup*).\n- **What the AI did** lists its calls. The last 1000 calls are kept there, also after a restart.\n- **Disconnect now** switches the server off at once.\n- During a running event, **Read only** or **All off** is the safe choice."
+ },
+ {
+  "id": "mcp-011",
+  "page": "mcp",
+  "path": [
+   "AI controls OpenCue (MCP server)",
+   "9. If it does not work"
+  ],
+  "title": "9. If it does not work",
+  "keywords": [],
+  "text": "- **The AI does not find OpenCue:** is OpenCue running? Is the server switched on and saved?\n- **A function is missing:** is its switch on? Restart the AI program after a change.\n- **Claude Code is rejected:** after **Generate new key** the line has to be run again."
+ },
+ {
+  "id": "mcp-012",
+  "page": "mcp",
+  "path": [
+   "AI controls OpenCue (MCP server)",
+   "10. Examples"
+  ],
+  "title": "10. Examples",
+  "keywords": [],
+  "text": "- \"Patch 8 LED PARs from address 1 and build five colour looks as cues.\"\n- \"Write an effect in which a white dot runs across the lamps and put it on group 1.\"\n- \"Start the cue list Doors every day at 7 pm.\"\n- \"Put blackout on key F9.\"\n- \"Show me where to set the remote access password.\"\n- “Give all cues in Act 1 sensible names.”\n- “Load this riser as an STL from this link and put it at the back of the stage.”"
+ }
+]

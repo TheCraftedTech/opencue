@@ -525,7 +525,7 @@ def build(data: bytes, filename: str, stage_capacity: int, up_axis: str, want_st
             for number, file in enumerate(todo):
                 tick("types", number, len(todo))
                 try:
-                    installed = fixture_library.install_bytes(archive.read(names[file]), stem_hint=file, on_conflict="copy", deep_check=False)
+                    installed = fixture_library.install_bytes(archive.read(names[file]), stem_hint=names[file].filename.replace("\\", "/").split("/")[-1], on_conflict="copy", deep_check=False)
                     fixture_manager._parse_gdtf_cached(_paths.FIXTURES_DIR / f"{installed['id']}.gdtf")          # noqa: SLF001 - hier wird gelesen und gemerkt
                     fixture_manager.flush_parse_cache()
                     ft = fixture_manager.get_fixture_type_by_id(installed["id"])

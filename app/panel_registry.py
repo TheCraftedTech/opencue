@@ -31,6 +31,7 @@ PANEL_META = {
     "cuelist": ("cues", "cuelist"), "executor": ("cues", "executor"),
     "command_line": ("input", "terminal"), "command_numpad": ("input", "keypad"), "command_buttons": ("input", "keys"),
     "button": ("input", "button"), "fader": ("input", "fader"), "toggle": ("input", "toggle"),
+    "divider": ("other", "divider"), "textbox": ("other", "textbox"),
     "sim3d": ("other", "cube"), "simple": ("input", "joystick"),
     "timecode": ("media", "clock"), "timeline": ("media", "timeline"), "media_player": ("media", "film"), "stream": ("media", "camera"), "audio": ("media", "audio"), "assistant": ("other", "chat"), "chat": ("other", "notes"),
 }
@@ -628,6 +629,24 @@ class TogglePanel(BasePanel):
     default_show_header = False
 
 
+class DividerPanel(BasePanel):
+    """Trennlinie fuer eigene Dashboards (static/js/dashboard_panels.js)."""
+    panel_type = "divider"
+    panel_name = "PANEL_DIVIDER"
+    default_width = 30.0
+    default_height = 3.0
+    default_show_header = False
+
+
+class TextBoxPanel(BasePanel):
+    """Freies Textfeld / Ueberschrift fuer eigene Dashboards (static/js/dashboard_panels.js)."""
+    panel_type = "textbox"
+    panel_name = "PANEL_TEXTBOX"
+    default_width = 16.0
+    default_height = 6.0
+    default_show_header = False
+
+
 # Alle eingebauten Panel-Typen direkt beim Import registrieren
 PanelRegistry.register(DmxMonitorPanel)
 PanelRegistry.register(FixturesPanel)
@@ -651,3 +670,5 @@ PanelRegistry.register(Sim3DPanel)
 PanelRegistry.register(SimplePanel)
 PanelRegistry.register(TimelinePanel)
 PanelRegistry.register(FaderPanel)
+PanelRegistry.register(DividerPanel)
+PanelRegistry.register(TextBoxPanel)

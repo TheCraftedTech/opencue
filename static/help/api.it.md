@@ -301,7 +301,7 @@ Tutti i percorsi iniziano con `/api/v1`. Il permesso nella colonna di destra è 
 | POST | `/effect-scripts/check` | `{"text": "…"}` | Compila e prova uno script senza salvare: `{ok, line, message}` |
 | POST | `/effect-scripts/preview` | `{"text": "…", "count": 3, "duration": 4, "bpm": 120, "params": {…}}` | Simula le curve senza apparecchi |
 | PUT | `/effect-scripts/{name}` | `{"text": "…", "overwrite": false}` | Salva come file nella cartella effetti dell'utente – **solo se compila e gira** (`422 invalid_script` con la riga). Un nome esistente richiede `overwrite` |
-| DELETE | `/effect-scripts/{name}` | – | Elimina uno script della cartella utente; gli effetti di questo tipo si fermano |
+| DELETE | `/effect-scripts/{name}` | – | Elimina uno script della cartella utente; gli effetti di questo tipo si fermano (il file va nel cestino) |
 
 Il linguaggio degli script è descritto nella guida *Studio effetti*.
 
@@ -314,7 +314,7 @@ Il linguaggio degli script è descritto nella guida *Studio effetti*.
 | DELETE | `/fixtures/{fixture}` · POST `/fixtures/delete` | `{"fixtures": [1, 2]}` | Elimina (i cue mantengono le loro voci per l'apparecchio mancante, come nella finestra) |
 | POST | `/groups` | `{"name": "Wash", "fixtures": [2, 3]}` | Crea un gruppo di apparecchi |
 | POST | `/fixture-types` | il file `.gdtf` grezzo; intestazione `X-Filename` (codificata come URL) | Installa un tipo di apparecchio (fino a 30 MB; controllato prima dell'installazione) |
-| DELETE | `/fixture-types/{id}` | – | Rimuove un tipo installato (`409 in_use` finché lo show lo usa) |
+| DELETE | `/fixture-types/{id}` | – | Rimuove un tipo installato (`409 in_use` finché lo show lo usa; il file va nel cestino) |
 | PUT · DELETE | `/groups/{name}` | `{"name": "…", "fixtures": […]}` | Rinomina / imposta i membri (sostituisce l'elenco) / elimina (gli apparecchi restano) |
 
 ### Modifica: file show – permesso *File show*
@@ -327,7 +327,7 @@ Il linguaggio degli script è descritto nella guida *Studio effetti*.
 | POST | `/showfile/load` | `{"name": "Concert", "force": false}` | Carica uno show salvato – sostituisce quello in esecuzione |
 | POST | `/showfiles/{name}/rename` | `{"new_name": "…", "overwrite": false}` | Rinomina un file salvato |
 | POST | `/showfiles/{name}/duplicate` | – | Copia un file salvato |
-| DELETE | `/showfiles/{name}` | `?force=true` per quello caricato | Elimina un file salvato |
+| DELETE | `/showfiles/{name}` | `?force=true` per quello caricato | Elimina un file salvato (va nel cestino) |
 
 **Nuovo** e **Carica** sostituiscono lo show in esecuzione. Con modifiche non salvate vengono rifiutati con `409 unsaved_changes` finché non salvate prima o inviate `"force": true`.
 
@@ -337,7 +337,7 @@ Il linguaggio degli script è descritto nella guida *Studio effetti*.
 |---|---|---|---|
 | POST | `/media` | il file grezzo; intestazione `X-Filename` (codificata come URL) | Carica un file video / audio (fino a 1 GB; lo stesso file due volte è una sola voce) |
 | PUT | `/media/{id}` | `{"name": "…"}` | Rinomina |
-| DELETE | `/media/{id}` | – | Rimuove dallo show ed elimina la copia |
+| DELETE | `/media/{id}` | – | Rimuove dallo show; la copia va nel cestino |
 
 ### Modifica: layout e impostazioni – permessi *Layout* e *Uscite DMX e lingua*
 
@@ -356,7 +356,7 @@ Il linguaggio degli script è descritto nella guida *Studio effetti*.
 | GET | `/notebook/{id}/export` | – | Scaricare come file Markdown |
 | POST | `/notebook` | `{"kind": "note", "title": "…", "body": "…"}` – `kind` è `chat` o `note`; `body` è il testo iniziale di una nota | Creare |
 | PUT | `/notebook/{id}` | `{"title": "…"}` | Rinominare |
-| DELETE | `/notebook/{id}` | – | Eliminare (su tutti i dispositivi) |
+| DELETE | `/notebook/{id}` | – | Eliminare (su tutti i dispositivi; va nel cestino) |
 | POST | `/notebook/{id}/messages` | `{"text": "…", "author": "…"}` – `author` è facoltativo | Inviare un messaggio (senza `author` il mittente è il nome del token) |
 | DELETE | `/notebook/{id}/messages/{message_id}` | – | Eliminare un messaggio |
 | PUT | `/notebook/{id}/body` | `{"body": "…", "base_rev": 3}` – `base_rev` è facoltativo | Sostituire il testo di una nota; con `base_rev` solo se nessuno l'ha modificata nel frattempo (altrimenti `409 conflict`, non viene salvato nulla) |

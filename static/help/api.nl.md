@@ -301,7 +301,7 @@ Alle paden beginnen met `/api/v1`. Het recht in de rechterkolom is wat het token
 | POST | `/effect-scripts/check` | `{"text": "…"}` | Compileert en test een script zonder op te slaan: `{ok, line, message}` |
 | POST | `/effect-scripts/preview` | `{"text": "…", "count": 3, "duration": 4, "bpm": 120, "params": {…}}` | Simuleert de curven zonder projectoren |
 | PUT | `/effect-scripts/{name}` | `{"text": "…", "overwrite": false}` | Slaat op als bestand in de effectenmap van de gebruiker – **alleen als het compileert en draait** (`422 invalid_script` met de regel). Een bestaande naam vraagt `overwrite` |
-| DELETE | `/effect-scripts/{name}` | – | Verwijdert een script uit de gebruikersmap; effecten van dit type stoppen |
+| DELETE | `/effect-scripts/{name}` | – | Verwijdert een script uit de gebruikersmap; effecten van dit type stoppen (het bestand gaat naar de prullenbak) |
 
 De scripttaal wordt beschreven in de handleiding *Effectenstudio*.
 
@@ -314,7 +314,7 @@ De scripttaal wordt beschreven in de handleiding *Effectenstudio*.
 | DELETE | `/fixtures/{fixture}` · POST `/fixtures/delete` | `{"fixtures": [1, 2]}` | Verwijdert (cues behouden hun items voor de ontbrekende projector, zoals in het venster) |
 | POST | `/groups` | `{"name": "Wash", "fixtures": [2, 3]}` | Maakt een projectorgroep |
 | POST | `/fixture-types` | het ruwe `.gdtf`-bestand; header `X-Filename` (URL-gecodeerd) | Installeert een projectortype (tot 30 MB; gecontroleerd vóór de installatie) |
-| DELETE | `/fixture-types/{id}` | – | Verwijdert een geïnstalleerd type (`409 in_use` zolang de show het gebruikt) |
+| DELETE | `/fixture-types/{id}` | – | Verwijdert een geïnstalleerd type (`409 in_use` zolang de show het gebruikt; het bestand gaat naar de prullenbak) |
 | PUT · DELETE | `/groups/{name}` | `{"name": "…", "fixtures": […]}` | Hernoemt / stelt de leden in (vervangt de lijst) / verwijdert (de projectoren blijven) |
 
 ### Bewerken: showbestanden – recht *Showbestanden*
@@ -327,7 +327,7 @@ De scripttaal wordt beschreven in de handleiding *Effectenstudio*.
 | POST | `/showfile/load` | `{"name": "Concert", "force": false}` | Laadt een opgeslagen show – vervangt de lopende |
 | POST | `/showfiles/{name}/rename` | `{"new_name": "…", "overwrite": false}` | Hernoemt een opgeslagen bestand |
 | POST | `/showfiles/{name}/duplicate` | – | Kopieert een opgeslagen bestand |
-| DELETE | `/showfiles/{name}` | `?force=true` voor het geladen bestand | Verwijdert een opgeslagen bestand |
+| DELETE | `/showfiles/{name}` | `?force=true` voor het geladen bestand | Verwijdert een opgeslagen bestand (gaat naar de prullenbak) |
 
 **Nieuw** en **Laden** vervangen de lopende show. Bij niet-opgeslagen wijzigingen worden ze geweigerd met `409 unsaved_changes` tot u eerst opslaat of `"force": true` stuurt.
 
@@ -337,7 +337,7 @@ De scripttaal wordt beschreven in de handleiding *Effectenstudio*.
 |---|---|---|---|
 | POST | `/media` | het ruwe bestand; header `X-Filename` (URL-gecodeerd) | Uploadt een video- / audiobestand (tot 1 GB; hetzelfde bestand twee keer is één item) |
 | PUT | `/media/{id}` | `{"name": "…"}` | Hernoemt |
-| DELETE | `/media/{id}` | – | Haalt uit de show en verwijdert de kopie |
+| DELETE | `/media/{id}` | – | Haalt uit de show; de kopie gaat naar de prullenbak |
 
 ### Bewerken: indelingen en instellingen – rechten *Indelingen* en *DMX-uitgangen en taal*
 
@@ -356,7 +356,7 @@ De scripttaal wordt beschreven in de handleiding *Effectenstudio*.
 | GET | `/notebook/{id}/export` | – | Als Markdown-bestand downloaden |
 | POST | `/notebook` | `{"kind": "note", "title": "…", "body": "…"}` – `kind` is `chat` of `note`; `body` is de starttekst van een notitie | Aanmaken |
 | PUT | `/notebook/{id}` | `{"title": "…"}` | Hernoemen |
-| DELETE | `/notebook/{id}` | – | Verwijderen (op alle apparaten) |
+| DELETE | `/notebook/{id}` | – | Verwijderen (op alle apparaten; gaat naar de prullenbak) |
 | POST | `/notebook/{id}/messages` | `{"text": "…", "author": "…"}` – `author` is optioneel | Een bericht sturen (zonder `author` is de afzender de naam van het token) |
 | DELETE | `/notebook/{id}/messages/{message_id}` | – | Een bericht verwijderen |
 | PUT | `/notebook/{id}/body` | `{"body": "…", "base_rev": 3}` – `base_rev` is optioneel | De tekst van een notitie vervangen; met `base_rev` alleen als niemand haar sindsdien wijzigde (anders `409 conflict`, er wordt niets opgeslagen) |

@@ -36,6 +36,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
 from app import paths as _paths
+from app import trash
 
 FORMAT = "opencue-sim-stage"
 VERSION = 1
@@ -167,8 +168,8 @@ def normalize_objects(raw: Any) -> List[Dict[str, Any]]:
     return objects
 
 
-ROOM_DEFAULTS: Dict[str, Any] = {"work": 100, "house": 0, "bounce": 0, "shell": 50, "reflect": 100, "bleed": 60, "exposure": 50, "haze": 10, "helpers": False}
-ROOM_LIMITS = {"work": (0, 100), "house": (0, 100), "bounce": (0, 300), "shell": (0, 95), "reflect": (0, 200), "bleed": (0, 300), "exposure": (50, 200), "haze": (0, 100)}
+ROOM_DEFAULTS: Dict[str, Any] = {"work": 100, "house": 0, "bounce": 0, "shell": 50, "reflect": 100, "bleed": 60, "exposure": 50, "haze": 10, "helpers": False, "aim_lines": False}
+ROOM_LIMITS = {"work": (0, 100), "house": (0, 500), "bounce": (0, 300), "shell": (0, 95), "reflect": (0, 200), "bleed": (0, 300), "exposure": (50, 200), "haze": (0, 100)}
 
 
 def normalize_room(raw: Any) -> Dict[str, Any]:
@@ -178,6 +179,7 @@ def normalize_room(raw: Any) -> Dict[str, Any]:
     for key, (low, high) in ROOM_LIMITS.items():
         out[key] = round(_num(raw.get(key), ROOM_DEFAULTS[key], low, high))
     out["helpers"] = bool(raw["helpers"]) if "helpers" in raw else ROOM_DEFAULTS["helpers"]
+    out["aim_lines"] = raw.get("aim_lines") is True
     return out
 
 
@@ -201,6 +203,8 @@ def normalize_layout(raw: Any) -> Dict[str, Dict[str, Any]]:
         }
         if item.get("hidden") is True:                       # ausgeblendet (in der Liste abgehakt): nur gespeichert, wenn gesetzt
             out[fixture_id]["hidden"] = True
+        if item.get("aim") is True:                          # Ziellinie dieses Scheinwerfers zeigen
+            out[fixture_id]["aim"] = True
         scale = round(float(_num(item.get("scale"), 1.0, 0.05, 20.0)), 3)
         if abs(scale - 1.0) > 1e-6:                          # Skalierung des 3D-Modells (1 = Originalgroesse aus der Scheinwerfer-Datei): nur gespeichert, wenn anders
             out[fixture_id]["scale"] = scale
@@ -279,7 +283,11 @@ def delete_file(filename: str) -> None:
     path = library_dir() / filename
     if not path.is_file():
         raise StageError("not_found")
-    path.unlink()
+    try:
+        name = str(read_file(filename).get("name") or path.stem)
+    except StageError:
+        name = path.stem
+    trash.discard("stages", name, [path])
 
 
 def rename_file(filename: str, new_name: str, overwrite: bool = False) -> str:
@@ -291,7 +299,7 @@ def rename_file(filename: str, new_name: str, overwrite: bool = False) -> str:
         raise StageError("exists")
     write_file(new_name, unit["objects"], overwrite=True)
     if new_filename != filename:
-        delete_file(filename)
+        (library_dir() / filename).unlink()                  # umbenannt, nicht geloescht: kein Papierkorb
     return new_filename
 
 

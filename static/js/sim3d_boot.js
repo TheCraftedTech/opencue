@@ -25,6 +25,16 @@
   };
   window.OCSimAim = registry;
 
+  // ---- Bilder und Zielwinkel fuer den Server (MCP): die 3D-Teile werden erst beim ersten Auftrag geladen (sim3d_shot.js, app/sim_shot.py)
+  window.OCSimShot = {
+    onRequest(request) {
+      import("/static/js/sim3d_shot.js").then((module) => module.handle(request)).catch((error) => {
+        console.error("3D picture:", error);
+        if (window.__panelAPI) window.__panelAPI.sendToServer("sim_shot_reply", { id: request.id, ok: false, error: "The 3D view could not be loaded." });
+      });
+    },
+  };
+
   // ---- Anleuchten ueber die REST-API (Hardware-Controller): der Server erfaehrt, ob dieses Geraet eine Simulation anbietet, und schickt ihm Auftraege (app/sim_aim.py)
   const aimSend = (type, payload) => { if (window.__panelAPI && window.__panelAPI.sendToServer) window.__panelAPI.sendToServer(type, payload); };
   let offered = false;

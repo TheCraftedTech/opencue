@@ -1,6 +1,43 @@
 {
  "releases": [
   {
+   "version": "2.5.0",
+   "date": "2026-12-08",
+   "title": "La IA colabora, una papelera, follow reparado",
+   "items": [
+    {
+     "icon": "chat",
+     "title": "La IA maneja OpenCue",
+     "text": "Claude y otros programas MCP pueden parchear focos, crear cues, montar el escenario 3D y más – desactivado por defecto, con un interruptor por función (ajustes del servidor MCP)."
+    },
+    {
+     "icon": "follow",
+     "title": "Los follow llegan al final – revisa los tiempos",
+     "text": "Los cues follow ya no se detienen y su retardo cuenta una sola vez. Si el cue 1 también es follow, la lista vuelve a empezar."
+    },
+    {
+     "icon": "folder",
+     "title": "Todos los medios visibles",
+     "text": "El gestor de archivos muestra todos los archivos de este ordenador. Borrar allí vale para todos los shows; borrar un show conserva sus medios."
+    },
+    {
+     "icon": "trash",
+     "title": "Papelera",
+     "text": "Lo que borras se queda 7 días y se recupera en el gestor de archivos."
+    },
+    {
+     "icon": "target",
+     "title": "Líneas de puntería en 3D",
+     "text": "Ve hacia dónde apunta cada foco, incluso a oscuras: Sala y luz o las propiedades de un foco."
+    },
+    {
+     "icon": "divider",
+     "title": "Panel propio y diseños",
+     "text": "Nuevos paneles Separador y Campo de texto, y tantos diseños de color propios como quieras."
+    }
+   ]
+  },
+  {
    "version": "2.4.0",
    "date": "2026-11-30",
    "title": "Máster y 3D corregidos, interfaz para tu propio hardware",

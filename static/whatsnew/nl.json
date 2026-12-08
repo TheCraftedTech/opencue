@@ -1,6 +1,43 @@
 {
  "releases": [
   {
+   "version": "2.5.0",
+   "date": "2026-12-08",
+   "title": "AI doet mee, een prullenbak, follow gerepareerd",
+   "items": [
+    {
+     "icon": "chat",
+     "title": "AI bedient OpenCue",
+     "text": "Claude en andere MCP-programma's kunnen armaturen patchen, cues bouwen, het 3D-podium inrichten en meer – standaard uit, met een schakelaar per functie (instellingen van de MCP-server)."
+    },
+    {
+     "icon": "follow",
+     "title": "Follow loopt door – controleer je timing",
+     "text": "Follow-cues blijven niet meer steken en hun vertraging telt nog maar één keer. Staat ook cue 1 op follow, dan begint de lijst opnieuw."
+    },
+    {
+     "icon": "folder",
+     "title": "Alle media zichtbaar",
+     "text": "Het bestandsbeheer toont alle bestanden van deze computer. Daar verwijderen geldt voor elke show; een show verwijderen laat de media staan."
+    },
+    {
+     "icon": "trash",
+     "title": "Prullenbak",
+     "text": "Wat je verwijdert blijft 7 dagen en kun je in het bestandsbeheer terughalen."
+    },
+    {
+     "icon": "target",
+     "title": "Richtlijnen in 3D",
+     "text": "Zie waarop elke armatuur gericht is, ook in het donker: Ruimte en licht of de eigenschappen van een armatuur."
+    },
+    {
+     "icon": "divider",
+     "title": "Dashboard en eigen ontwerpen",
+     "text": "Nieuwe panelen Scheidingslijn en Tekstveld, en zoveel eigen kleurontwerpen als je wilt."
+    }
+   ]
+  },
+  {
    "version": "2.4.0",
    "date": "2026-11-30",
    "title": "Master en 3D hersteld, interface voor eigen hardware",

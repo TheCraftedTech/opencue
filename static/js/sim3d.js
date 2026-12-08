@@ -207,6 +207,7 @@ function injectStyle() {
     .sim3d__btn.sim3d__btn--blackout { color: var(--warn, #ffb000); }
     .sim3d__btn.sim3d__btn--blackout.sim3d__btn--on { color: var(--error, #e5484d); border-color: var(--error, #e5484d); background: color-mix(in srgb, var(--error, #e5484d) 16%, transparent); box-shadow: 0 0 0.7rem color-mix(in srgb, var(--error, #e5484d) 55%, transparent); }
     .sim3d__snap-label { color: var(--secondary-text); font-size: 0.8rem; }
+    .sim3d__row input[data-field="aim"] { width: 1.2rem; height: 1.2rem; flex: none; accent-color: var(--accent-color); }
     .sim3d__select { flex: 1 1 auto; min-width: 0; height: 2.5rem; padding: 0 0.4rem; background: var(--bg-color); border: 1px solid var(--border-color); border-radius: var(--base-radius, 3px);
       color: var(--text-main); font: inherit; }
     .sim3d__quality { position: absolute; left: max(0.5rem, env(safe-area-inset-left)); bottom: max(0.5rem, env(safe-area-inset-bottom)); z-index: 2; min-height: 2rem; padding: 0 0.6rem;
@@ -222,7 +223,8 @@ function injectStyle() {
   document.head.appendChild(style);
 }
 
-function createScene(host) {
+function createScene(host, options = {}) {
+  const stillOnly = !!options.capture;                  // unsichtbare Szene fuer Bilder (sim3d_shot.js): keine Bildschleife, gezeichnet wird nur auf Anforderung
   const gpu = probeGpu();
   let renderer;
   try {
@@ -374,7 +376,7 @@ function createScene(host) {
   }
   /** Groesse der Zeichenflaeche in Pixeln, mit der das naechste Bild gezeichnet wird (fuer die Tiefenbilder des Nebels). */
   const drawSize = (target) => {
-    if (!sizeDirty || renderer.xr.isPresenting) return renderer.getDrawingBufferSize(target);
+    if (stillOnly || !sizeDirty || renderer.xr.isPresenting) return renderer.getDrawingBufferSize(target);
     const width = Math.max(1, host.clientWidth);
     const height = Math.max(1, host.clientHeight);
     const ratio = pixelRatio(width, height);
@@ -447,7 +449,7 @@ function createScene(host) {
     if (moving || wake) invalidateView();
     if (still) armSharp(); else { clearTimeout(sharpTimer); sharpTimer = 0; }                // nie zwei Ketten: invalidateView plant nur, wenn noch nichts geplant ist (wake: ein Bildhaken animiert noch, z. B. Live-Licht)
   };
-  const invalidateView = () => { if (sharp && !sharpEntering) leaveSharp(); else if (sharpTimer && !sharpEntering) { clearTimeout(sharpTimer); sharpTimer = 0; } if (!raf && !destroyed && !renderer.xr.isPresenting) raf = requestAnimationFrame(frame); };           // nur die Kamera hat sich bewegt: Schattenkarten bleiben
+  const invalidateView = () => { if (stillOnly) return; if (sharp && !sharpEntering) leaveSharp(); else if (sharpTimer && !sharpEntering) { clearTimeout(sharpTimer); sharpTimer = 0; } if (!raf && !destroyed && !renderer.xr.isPresenting) raf = requestAnimationFrame(frame); };           // nur die Kamera hat sich bewegt: Schattenkarten bleiben
   const onHostVisible = () => { if (window.__hostHidden) return; ignoreFrames = Math.max(ignoreFrames, 3); lastDone = performance.now(); invalidate(); };
   document.addEventListener("host-visibility", onHostVisible);
   const invalidate = () => { sceneVersion.n += 1; renderer.shadowMap.needsUpdate = true; invalidateView(); };                  // die Szene hat sich geaendert
@@ -493,6 +495,7 @@ function createScene(host) {
     return api;
   })();
   const pixelRatio = (width, height) => {
+    if (stillOnly) return 1;
     const budget = Math.sqrt((PIXEL_BUDGETS[level()] * 1e6) / Math.max(1, width * height));
     const dpr = window.devicePixelRatio || 1;
     const normal = Math.max(0.5, Math.min(dpr, budget));
@@ -687,8 +690,23 @@ function createScene(host) {
 
   resize();
   paintQuality();
-  return { scene, camera, controls, renderer, canvas, floor, reset, invalidate, invalidateView, drawSize, destroy, onDestroy, frameHooks, setShift, setHaze, quality, limits, helpers, bleed, patchBleed, lightSources: [], keepAlive: () => { wake = true; invalidateView(); }, get version() { return sceneVersion.n; },
+  return { capture: stillOnly, runHooks: () => frameHooks.forEach((fn) => fn()), scene, camera, controls, renderer, canvas, floor, reset, invalidate, invalidateView, drawSize, destroy, onDestroy, frameHooks, setShift, setHaze, quality, limits, helpers, bleed, patchBleed, lightSources: [], keepAlive: () => { wake = true; invalidateView(); }, get version() { return sceneVersion.n; },
     get sharpInfo() { return { sharp, timer: !!sharpTimer, delay: sharpDelay, lastFrameMs, interacting, wake, raf: !!raf, compiling, inflight: inflight.length, software: gpu.software, setting, ratio: renderer.getPixelRatio() }; } };
+}
+
+/** Unsichtbare Szene fuer Bilder (sim3d_shot.js): wie ein 3D-Panel, aber ohne Bedienung, Kamera-Abgleich, VR und Bildschleife. `host` muss im Dokument haengen und eine Groesse haben. */
+export function createCapture(host) {
+  injectStyle();
+  const sim = createScene(host, { capture: true });
+  if (!sim) return null;
+  const tools = document.createElement("div");
+  host.appendChild(tools);
+  sim.quality.force(2);                               // Mittel: Lichtflecken, Schatten und Gobos, unabhaengig von der Einstellung der Anzeige
+  sim.room = createRoom(sim, host, tools);
+  sim.onDestroy.push(() => sim.room.dispose());
+  const builder = attachBuilder(host, sim);
+  sim.onDestroy.push(() => builder.dispose());
+  return { sim, builder };
 }
 
 function toolButton(icon, titleKey) {

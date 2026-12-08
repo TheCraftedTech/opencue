@@ -300,7 +300,7 @@ Alle Pfade beginnen mit `/api/v1`. In der rechten Spalte steht die Berechtigung,
 | POST | `/effect-scripts/check` | `{"text": "…"}` | Ein Skript übersetzen und probeweise ausführen, ohne zu speichern: `{ok, line, message}` |
 | POST | `/effect-scripts/preview` | `{"text": "…", "count": 3, "duration": 4, "bpm": 120, "params": {…}}` | Die Verläufe ohne Scheinwerfer simulieren |
 | PUT | `/effect-scripts/{name}` | `{"text": "…", "overwrite": false}` | Als Datei im Effekt-Ordner des Benutzers speichern – **nur wenn es übersetzt und läuft** (`422 invalid_script` mit Zeile). Ein vorhandener Name braucht `overwrite` |
-| DELETE | `/effect-scripts/{name}` | – | Ein Skript aus dem Benutzerordner löschen; Effekte dieses Typs enden |
+| DELETE | `/effect-scripts/{name}` | – | Ein Skript aus dem Benutzerordner löschen; Effekte dieses Typs enden (Datei geht in den Papierkorb) |
 
 Die Skriptsprache steht in der Anleitung *Effekt-Studio*.
 
@@ -313,7 +313,7 @@ Die Skriptsprache steht in der Anleitung *Effekt-Studio*.
 | DELETE | `/fixtures/{fixture}` · POST `/fixtures/delete` | `{"fixtures": [1, 2]}` | Löschen (Cues behalten ihre Einträge für den fehlenden Scheinwerfer, wie im Fenster) |
 | POST | `/groups` | `{"name": "Wash", "fixtures": [2, 3]}` | Eine Scheinwerfer-Gruppe anlegen |
 | POST | `/fixture-types` | die rohe `.gdtf`-Datei; Kopfzeile `X-Filename` (URL-kodiert) | Einen Fixture-Typ installieren (bis 30 MB; wird vor der Installation geprüft) |
-| DELETE | `/fixture-types/{id}` | – | Einen installierten Typ entfernen (`409 in_use`, solange die Show ihn benutzt) |
+| DELETE | `/fixture-types/{id}` | – | Einen installierten Typ entfernen (`409 in_use`, solange die Show ihn benutzt; Datei geht in den Papierkorb) |
 | PUT · DELETE | `/groups/{name}` | `{"name": "…", "fixtures": […]}` | Umbenennen / Mitglieder setzen (ersetzt die Liste) / löschen (die Scheinwerfer bleiben) |
 
 ### Bearbeiten: Showfiles – Berechtigung *Showfiles*
@@ -326,7 +326,7 @@ Die Skriptsprache steht in der Anleitung *Effekt-Studio*.
 | POST | `/showfile/load` | `{"name": "Konzert", "force": false}` | Eine gespeicherte Show laden – ersetzt die laufende |
 | POST | `/showfiles/{name}/rename` | `{"new_name": "…", "overwrite": false}` | Eine gespeicherte Datei umbenennen |
 | POST | `/showfiles/{name}/duplicate` | – | Eine gespeicherte Datei kopieren |
-| DELETE | `/showfiles/{name}` | `?force=true` für das geladene | Eine gespeicherte Datei löschen |
+| DELETE | `/showfiles/{name}` | `?force=true` für das geladene | Eine gespeicherte Datei löschen (geht in den Papierkorb) |
 
 **Neu** und **Laden** ersetzen die laufende Show. Bei ungespeicherten Änderungen werden sie mit `409 unsaved_changes` abgelehnt, bis du erst speicherst oder `"force": true` mitschickst.
 
@@ -336,7 +336,7 @@ Die Skriptsprache steht in der Anleitung *Effekt-Studio*.
 |---|---|---|---|
 | POST | `/media` | die rohe Datei; Kopfzeile `X-Filename` (URL-kodiert) | Eine Video- / Audiodatei hochladen (bis 1 GB; dieselbe Datei zweimal ist ein Eintrag) |
 | PUT | `/media/{id}` | `{"name": "…"}` | Umbenennen |
-| DELETE | `/media/{id}` | – | Aus der Show nehmen und die Kopie löschen |
+| DELETE | `/media/{id}` | – | Aus der Show nehmen; die Kopie geht in den Papierkorb |
 
 ### Bearbeiten: Layouts und Einstellungen – Berechtigungen *Layouts* und *DMX-Ausgänge und Sprache*
 
@@ -355,7 +355,7 @@ Die Skriptsprache steht in der Anleitung *Effekt-Studio*.
 | GET | `/notebook/{id}/export` | – | Als Markdown-Datei herunterladen |
 | POST | `/notebook` | `{"kind": "note", "title": "…", "body": "…"}` – `kind` ist `chat` oder `note`; `body` ist der Starttext einer Notiz | Anlegen |
 | PUT | `/notebook/{id}` | `{"title": "…"}` | Umbenennen |
-| DELETE | `/notebook/{id}` | – | Löschen (auf allen Geräten) |
+| DELETE | `/notebook/{id}` | – | Löschen (auf allen Geräten; geht in den Papierkorb) |
 | POST | `/notebook/{id}/messages` | `{"text": "…", "author": "…"}` – `author` ist optional | Eine Nachricht senden (ohne `author` ist der Absender der Name des Tokens) |
 | DELETE | `/notebook/{id}/messages/{message_id}` | – | Eine Nachricht löschen |
 | PUT | `/notebook/{id}/body` | `{"body": "…", "base_rev": 3}` – `base_rev` ist optional | Den Text einer Notiz ersetzen; mit `base_rev` nur, wenn sie sich seitdem niemand geändert hat (sonst `409 conflict`, nichts wird gespeichert) |

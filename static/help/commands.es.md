@@ -387,7 +387,7 @@ Todo lo que está en el cuadro de edición (y en las columnas de la lista de cue
 | `Cue 1 Zoom Fade 2` / `Zoom Delay 1` | Tiempo propio para el zoom. |
 | `Cue 1 Color Fade -` | Un `-` (o `default`) devuelve el grupo al tiempo general. |
 | `Cue 1 FX In 2` / `FX Out 1` | Entrada/salida de los efectos en segundos (también funcionan `Effect In` / `Effect Out`). |
-| `Cue 1 Trigger Go` / `Follow` | Disparador del cue. |
+| `Cue 1 Trigger Go` / `Follow` | Disparador del cue. `Go` te espera; `Follow` arranca solo, el tiempo de retardo después de que termine el cue anterior. Si el primer cue de la lista también es `Follow`, la lista vuelve a empezar tras el último (*Stop* lo termina). |
 | `Cue 1 Trigger Timecode 00:01:30` | Disparo por el timecode global (hora como con `Timecode At`). |
 | `Cue 2 Trigger Audio Beat 4` | Disparo por la música: se dispara en cada 4.º pulso una vez que es el siguiente cue (el panel Audio debe estar en marcha). Fuentes: `Beat`, `Kick`, `Snare`, `Hat` (el número = cada n-ésimo, por defecto 1) y `Level`, `Bass`, `Mid`, `High`, `B1` … `B8` (el número = umbral en %, por defecto 70). |
 | `Cue 2 Trigger Audio Kick` | Se dispara con el siguiente golpe de bombo. |

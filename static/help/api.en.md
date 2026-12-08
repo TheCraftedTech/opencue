@@ -301,7 +301,7 @@ All paths start with `/api/v1`. The permission in the right column is what the t
 | POST | `/effect-scripts/check` | `{"text": "…"}` | Compile and test-run a script without saving: `{ok, line, message}` |
 | POST | `/effect-scripts/preview` | `{"text": "…", "count": 3, "duration": 4, "bpm": 120, "params": {…}}` | Simulate the curves without fixtures |
 | PUT | `/effect-scripts/{name}` | `{"text": "…", "overwrite": false}` | Save as file in the user's effect folder – **only if it compiles and runs** (`422 invalid_script` with the line). An existing name needs `overwrite` |
-| DELETE | `/effect-scripts/{name}` | – | Delete a script of the user folder; effects of this type stop |
+| DELETE | `/effect-scripts/{name}` | – | Delete a script of the user folder; effects of this type stop (the file goes to the trash) |
 
 The script language is described in the *Effect Studio* guide.
 
@@ -314,7 +314,7 @@ The script language is described in the *Effect Studio* guide.
 | DELETE | `/fixtures/{fixture}` · POST `/fixtures/delete` | `{"fixtures": [1, 2]}` | Delete (cues keep their entries for the missing fixture, like in the window) |
 | POST | `/groups` | `{"name": "Wash", "fixtures": [2, 3]}` | Create a fixture group |
 | POST | `/fixture-types` | the raw `.gdtf` file; header `X-Filename` (URL-encoded) | Install a fixture type (up to 30 MB; checked before it is installed) |
-| DELETE | `/fixture-types/{id}` | – | Remove an installed type (`409 in_use` while the show uses it) |
+| DELETE | `/fixture-types/{id}` | – | Remove an installed type (`409 in_use` while the show uses it; the file goes to the trash) |
 | PUT · DELETE | `/groups/{name}` | `{"name": "…", "fixtures": […]}` | Rename / set the members (replaces the list) / delete (the fixtures stay) |
 
 ### Edit: showfiles – permission *Showfiles*
@@ -327,7 +327,7 @@ The script language is described in the *Effect Studio* guide.
 | POST | `/showfile/load` | `{"name": "Concert", "force": false}` | Load a saved show – replaces the running one |
 | POST | `/showfiles/{name}/rename` | `{"new_name": "…", "overwrite": false}` | Rename a saved file |
 | POST | `/showfiles/{name}/duplicate` | – | Copy a saved file |
-| DELETE | `/showfiles/{name}` | `?force=true` for the loaded one | Delete a saved file |
+| DELETE | `/showfiles/{name}` | `?force=true` for the loaded one | Delete a saved file (it goes to the trash) |
 
 **New** and **Load** replace the running show. With unsaved changes they are refused with `409 unsaved_changes` until you save first or send `"force": true`.
 
@@ -337,7 +337,7 @@ The script language is described in the *Effect Studio* guide.
 |---|---|---|---|
 | POST | `/media` | the raw file; header `X-Filename` (URL-encoded) | Upload a video / audio file (up to 1 GB; the same file twice is one entry) |
 | PUT | `/media/{id}` | `{"name": "…"}` | Rename |
-| DELETE | `/media/{id}` | – | Remove from the show and delete the copy |
+| DELETE | `/media/{id}` | – | Remove from the show; the copy goes to the trash |
 
 ### Edit: layouts and settings – permissions *Layouts* and *DMX outputs and language*
 
@@ -356,7 +356,7 @@ The script language is described in the *Effect Studio* guide.
 | GET | `/notebook/{id}/export` | – | Download as a Markdown file |
 | POST | `/notebook` | `{"kind": "note", "title": "…", "body": "…"}` – `kind` is `chat` or `note`; `body` is the start text of a note | Create |
 | PUT | `/notebook/{id}` | `{"title": "…"}` | Rename |
-| DELETE | `/notebook/{id}` | – | Delete (on all devices) |
+| DELETE | `/notebook/{id}` | – | Delete (on all devices; it goes to the trash) |
 | POST | `/notebook/{id}/messages` | `{"text": "…", "author": "…"}` – `author` is optional | Send a message (without `author`, the sender is the name of the token) |
 | DELETE | `/notebook/{id}/messages/{message_id}` | – | Delete a message |
 | PUT | `/notebook/{id}/body` | `{"body": "…", "base_rev": 3}` – `base_rev` is optional | Replace the text of a note; with `base_rev` only if nobody changed it since (otherwise `409 conflict`, nothing is saved) |

@@ -23,7 +23,7 @@
   var META_DESC = "meta.desc." + META;
 
   var REPO = "TheCraftedTech/opencue";
-  var BUILT_IN_RELEASE = { version: "2.4.0", date: "2026-11-30" };     // set by tools/website/build_version.py (shown until GitHub answers)
+  var BUILT_IN_RELEASE = { version: "2.5.0", date: "2026-12-08" };     // set by tools/website/build_version.py (shown until GitHub answers)
   var RELEASES_API = "https://api.github.com/repos/" + REPO + "/releases?per_page=30";
   var DOWNLOAD_PREFIX = "https://github.com/" + REPO + "/releases/download/";
   var LIST_KEY = "opencue-releases-3";

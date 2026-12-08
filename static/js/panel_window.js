@@ -10,7 +10,7 @@
  * Klassisches Skript, nach app.js. */
 (function () {
   "use strict";
-  const EXCLUDED = new Set(["button", "fader", "toggle"]);
+  const EXCLUDED = new Set(["button", "fader", "toggle", "divider", "textbox"]);
   const CONSOLE = "command";                                                  // Strg+F: Befehlszeile + Ziffernblock + Befehlstasten
   const CONSOLE_PARTS = [["command_line", "cmd"], ["command_numpad", "num"], ["command_buttons", "keys"]];
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };

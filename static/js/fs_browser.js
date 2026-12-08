@@ -208,6 +208,11 @@
   }
 
   async function remove(r) {
+    const rel = join(cwd, r.name);
+    if (area === "data" && (rel === "trash" || rel.startsWith("trash/"))) {          // schon im Papierkorb: hier wird endgueltig geloescht, immer mit Rueckfrage
+      if (await _askLayoutConfirm({ title: t("FM_PURGE_TITLE"), body: t("FM_PURGE_BODY", { name: r.name }), confirmKey: "FM_PURGE" })) await op({ op: "delete", path: rel });
+      return;
+    }
     if (typeof _askDelete === "function" && !(await _askDelete("files", { title: t("FS_DELETE"), body: t(r.dir ? "FS_DELETE_BODY_DIR" : "FS_DELETE_BODY", { name: r.name }), confirmKey: "FS_DELETE" }))) return;
     await op({ op: "delete", path: join(cwd, r.name) });
   }

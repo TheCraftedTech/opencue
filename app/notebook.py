@@ -26,6 +26,7 @@ from fastapi import APIRouter, Body
 from fastapi.responses import JSONResponse, Response
 
 from app import paths as _paths
+from app import trash
 
 router = APIRouter(prefix="/api/notebook", tags=["notebook"], include_in_schema=False)
 
@@ -160,7 +161,11 @@ def delete(thread_id: str) -> None:
         path = _path(thread_id)
         if not path.exists():
             raise NotebookError("not_found", "No such chat or note.", 404)
-        path.unlink()
+        try:
+            title = str(json.loads(path.read_text(encoding="utf-8")).get("title") or "")
+        except (OSError, ValueError, AttributeError):
+            title = ""
+        trash.discard("notebook", title or thread_id, [path])
 
 
 def add_message(thread_id: str, author: str, cid: str, text: str) -> Dict[str, Any]:

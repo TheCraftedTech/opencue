@@ -28,6 +28,7 @@ from fastapi.responses import JSONResponse, Response
 
 from app import paths as _paths
 from app import sim_stages
+from app import trash
 
 router = APIRouter()
 
@@ -309,7 +310,7 @@ def delete(filename: str) -> Dict[str, Any]:
     path = path_of(filename)
     if filename in used_models():
         raise ModelError("in_use", "Das Modell steht auf der geladenen Buehne", 409)
-    path.unlink()
+    trash.discard("models", path.stem, [path])
     _meta_cache.pop(str(path), None)
     return {"ok": True}
 
@@ -344,9 +345,9 @@ async def api_delete_unused(request: Request) -> JSONResponse:
     if not (isinstance(body, dict) and body.get("dry_run")):
         for item in items:
             try:
-                (models_dir() / item["id"]).unlink()
+                trash.discard("models", Path(item["id"]).stem, [models_dir() / item["id"]])
                 _meta_cache.pop(str(models_dir() / item["id"]), None)
-            except OSError:
+            except (OSError, trash.TrashError):
                 pass
         if items:
             await _announce()

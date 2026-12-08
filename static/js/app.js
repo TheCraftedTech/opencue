@@ -55,6 +55,9 @@ const ASSET_VERSION = (() => {
 const _assetQuery = ASSET_VERSION ? "?v=" + encodeURIComponent(ASSET_VERSION) : "";
 // 3D-Fenster (app/window_host.py): dieselbe Oberflaeche mit ?solo=sim3d - kein Layout, nur das 3D-Panel in voller Groesse (panel_window.js solo()). Kein Speichern, keine Tastenkuerzel.
 window.__solo = (() => { try { return new URLSearchParams(location.search).get("solo") || ""; } catch (error) { return ""; } })();
+// Unsichtbare Zweit-Seite fuer Bilder der Oberflaeche (app/ui_shot.py): keine Start-Dialoge, keine Meldungen, sie aendert nichts.
+window.__shot = navigator.userAgent.indexOf("OpenCueShot/") >= 0;
+if (window.__shot) document.documentElement.classList.add("oc-shot");
 
 let _activeLayoutName = null;     // Anzeigename des aktuellen Layouts
 let _activeLayoutFilename = null; // Dateiname (z.B. "My Layout.json") für API-Aufrufe
@@ -371,6 +374,7 @@ function normalizeTheme(raw) {
   }
   const radius = Math.round(Number(raw.radius));
   if (Number.isFinite(radius)) theme.radius = Math.max(0, Math.min(THEME_MAX_RADIUS, radius));
+  if (typeof raw.name === "string" && raw.name.trim()) theme.name = raw.name.trim().slice(0, 60);          // eigene Darstellung, aus der die Farben stammen
   return theme;
 }
 
@@ -706,7 +710,7 @@ class OpenCueClient {
   /** Meldet dem Programm (nur im lokalen Fenster), dass die Oberflaeche steht: Startbild schliessen, Fenster zeigen (main.py). */
   _reportReady() {
     this._readyReported = true;
-    if (document.documentElement.classList.contains("is-remote")) return;
+    if (window.__shot || document.documentElement.classList.contains("is-remote")) return;
     // Das Fenster ist dabei noch verborgen: dort laufen keine Animations-Frames und Schriften werden nicht angefordert, nur Timer. Deshalb eine
     // kurze Beruhigungszeit, in der die Panels ihre erste Messung abschliessen; der Rest entsteht in den Millisekunden nach dem Einblenden.
     setTimeout(() => {
@@ -810,6 +814,25 @@ class OpenCueClient {
       case "command_value_updated":
         if (window.__applyCommandUpdate) window.__applyCommandUpdate(message.payload);
         break;
+      case "ai_signpost":                                                                                  // Wegweiser der KI (static/js/ai_signpost.js)
+        if (window.OCSignpost && !window.__solo) window.OCSignpost.show(message.payload);
+        break;
+      case "ai_open":
+        if (window.OCSignpost && !window.__solo) window.OCSignpost.open((message.payload || {}).target || "");
+        break;
+      case "ai_ask":
+        if (window.OCSignpost && !window.__solo) window.OCSignpost.ask(message.payload);
+        break;
+      case "sim_shot_request":
+        if ((message.payload || {}).op === "workspace") {                                            // Bildschirmformat fuer den MCP-Server (Panels anordnen)
+          const area = document.getElementById("app-root");
+          this.send("sim_shot_reply", { id: message.payload.id, ok: !!area && !window.__solo, width: area ? area.clientWidth : 0, height: area ? area.clientHeight : 0,
+                                        window_width: window.innerWidth, window_height: window.innerHeight, pixel_ratio: window.devicePixelRatio || 1 });
+        } else if (window.OCSimShot) {
+          this._flushLive();                                                                          // neue Lichtwerte sofort uebernehmen: im minimierten Fenster kaeme der Zeitgeber viel zu spaet
+          window.OCSimShot.onRequest(message.payload || {});                                          // Bild / Zielwinkel der 3D-Buehne (sim3d_shot.js)
+        }
+        break;
       case "sim_aim_request":
         if (window.OCSimAim) window.OCSimAim.onRequest(message.payload || {});                    // Anleuchten ueber die REST-API (sim3d_boot.js)
         break;
@@ -898,6 +921,7 @@ class OpenCueClient {
         this._showConnectionBanner(false);   // Resync fertig
         _restoreDeviceLayout(message.payload);
         if (window.__solo && window.OCPanelWindow) window.OCPanelWindow.solo(window.__solo);        // 3D-Fenster: das 3D-Panel (einmal) aufbauen
+        window.__shotReady = true;
         if (message.payload.grand_master != null) window.__grandMaster = message.payload.grand_master;
         document.dispatchEvent(new CustomEvent("grand-master-changed"));
         window.__blackout = !!message.payload.blackout;
@@ -1589,7 +1613,7 @@ const Modal = {
   },
   _guards: {},  // id -> Funktion, die statt des Schliessens laeuft (z. B. "Aenderungen verwerfen?"); wer wirklich schliessen will, ruft Modal.close(id, true)
   open(id) {
-    if (window.__solo && Modal.SOLO_BLOCKED.has(id)) return;
+    if ((window.__solo || window.__shot) && Modal.SOLO_BLOCKED.has(id)) return;
     const auto = Modal.AUTO_DELETE[id];                                        // Loesch-Dialoge mit eigenem Knopf: ohne Sicherheitsfrage fuehrt der Knopf die Aktion sofort aus
     if (auto && !_confirmWanted(auto[0])) {
       const button = document.getElementById(auto[1]);
@@ -1816,7 +1840,7 @@ const MIN_PANEL_WIDTH_PERCENT = 3;
 const MIN_PANEL_HEIGHT_PERCENT = 3.5;
 const MIN_COMPACT_WIDTH_PERCENT = 1;
 const MIN_COMPACT_HEIGHT_PERCENT = 1;
-const COMPACT_PANEL_TYPES = new Set(["button", "fader", "toggle", "executor"]);
+const COMPACT_PANEL_TYPES = new Set(["button", "fader", "toggle", "executor", "divider", "textbox"]);
 const PANEL_MIN_SIZE_BY_TYPE = {                           // Abweichungen vom Standard (w, h in Prozent)
   command_line: { w: 4, h: 3.5 },                          // eine Zeile: Breite zaehlt, Hoehe nur die Titelleiste + Eingabe
   media_player: { w: 3, h: 3 },
@@ -1850,6 +1874,8 @@ const PANEL_TITLE_KEYS = {
   button: "PANEL_BUTTON",
   fader: "PANEL_FADER",
   toggle: "PANEL_TOGGLE",
+  divider: "PANEL_DIVIDER",
+  textbox: "PANEL_TEXTBOX",
   stream: "PANEL_STREAM",
   simple: "PANEL_SIMPLE",
   sim3d: "PANEL_SIM3D",
@@ -2940,6 +2966,8 @@ document.addEventListener("contextmenu", (event) => {
     { label: i18n("ADD_WIDGET_BUTTON"), onClick: add("button") },
     { label: i18n("ADD_WIDGET_TOGGLE"), onClick: add("toggle") },
     { label: i18n("ADD_WIDGET_FADER"), onClick: add("fader") },
+    { label: i18n("ADD_WIDGET_DIVIDER"), onClick: add("divider") },
+    { label: i18n("ADD_WIDGET_TEXTBOX"), onClick: add("textbox") },
   ]);
 });
 
@@ -3655,9 +3683,12 @@ document.addEventListener("contextmenu", (event) => {
     var panelEl = document.querySelector('[data-panel-id="' + panelId + '"]');
     var plugin = window.__panelPlugins.get(type);
     if (!panelEl || !plugin) return;
-    var preview = function () { plugin.onModuleConfigChanged(panelEl, plugin.readPropertiesPane()); };
+    // Der Bereich bleibt von Oeffnen zu Oeffnen derselbe: alte Lauscher weg, und nie ein anderes als das gerade bearbeitete Panel zeichnen (sonst wuerde es mit leeren Feldern gemalt)
+    var preview = function () { if (panelPropertiesTargetId === panelId) plugin.onModuleConfigChanged(panelEl, plugin.readPropertiesPane()); };
+    if (paneEl._previewOff) paneEl._previewOff();
     paneEl.addEventListener("input", preview);
     paneEl.addEventListener("change", preview);
+    paneEl._previewOff = function () { paneEl.removeEventListener("input", preview); paneEl.removeEventListener("change", preview); };
   };
 })();
 
@@ -5045,8 +5076,9 @@ const ThemeUI = (() => {
   function changes() {
     if (!built) return [];
     const out = [];
-    if (draft.base !== saved.base) {
-      out.push({ key: "theme:base", label: tr("THEME_BASE_LABEL"), row: refs.baseSection, revert: () => { draft.base = saved.base; changed(); } });
+    if (draft.base !== saved.base || (draft.name || "") !== (saved.name || "")) {
+      out.push({ key: "theme:base", label: tr("THEME_BASE_LABEL"), row: refs.baseSection,
+        revert: () => { draft.base = saved.base; if (saved.name) draft.name = saved.name; else delete draft.name; changed(); } });
     }
     const tokens = new Set([...Object.keys(draft.tokens), ...Object.keys(saved.tokens)]);
     tokens.forEach((token) => {
@@ -5071,13 +5103,15 @@ const ThemeUI = (() => {
 
   function refresh(exceptToken) {
     if (!built) return;
-    const custom = isCustom();
+    const design = draft.name && profiles[draft.name] ? draft.name : "";
+    const custom = !!design || isCustom();
     refs.segDark.classList.toggle("segmented__btn--active", !custom && draft.base === "dark");
     refs.segLight.classList.toggle("segmented__btn--active", !custom && draft.base === "light");
     refs.segCustom.classList.toggle("segmented__btn--active", custom);
-    refs.baseNote.textContent = custom
-      ? tr("THEME_BASE_FROM").replace("{base}", tr(draft.base === "light" ? "THEME_BASE_LIGHT" : "THEME_BASE_DARK"))
-      : "";
+    const baseName = tr(draft.base === "light" ? "THEME_BASE_LIGHT" : "THEME_BASE_DARK");
+    refs.baseNote.textContent = design ? tr("THEME_DESIGN_ACTIVE").replace("{name}", design).replace("{base}", baseName)
+      : custom ? tr("THEME_BASE_FROM").replace("{base}", baseName) : "";
+    if (refs.profileList) refs.profileList.querySelectorAll("[data-design]").forEach((node) => node.classList.toggle("theme-profile--active", node.dataset.design === design));
     for (const [token, row] of Object.entries(rows)) {
       if (token !== exceptToken && document.activeElement !== row.hex) {
         const value = effectiveHex(token);
@@ -5127,9 +5161,56 @@ const ThemeUI = (() => {
     return button;
   }
 
-  function applyProfile(theme) {
+  function applyProfile(theme, name) {
     draft = clone(theme);              // Klick = als Entwurf uebernehmen (Vorschau); gespeichert wird mit "Speichern" wie alles andere
+    if (name) draft.name = name;
     changed();
+  }
+
+  /** Eine neue eigene Darstellung: Datei sofort anlegen, als Entwurf anwenden. Beliebig viele. */
+  function createDesign(name, from) {
+    const source = from === "dark" || from === "light" ? { base: from, tokens: {}, radius: THEME_DEFAULT_RADIUS } : { base: draft.base, tokens: { ...draft.tokens }, radius: draft.radius };
+    profiles = { ...profiles, [name]: source };
+    client.send("save_theme_profile", { name, theme: source });
+    renderProfiles();
+    applyProfile(source, name);
+    _showToast(tr("THEME_DESIGN_CREATED").replace("{name}", name), "info", 4000);
+  }
+
+  const freeDesignName = () => {
+    let index = 1;
+    while (profiles[`${tr("THEME_DESIGN_DEFAULT_NAME")} ${index}`]) index++;
+    return `${tr("THEME_DESIGN_DEFAULT_NAME")} ${index}`;
+  };
+
+  /** Knopf "Eigenes": vorhandene Darstellungen anwenden oder eine neue anlegen. */
+  function openDesigns() {
+    const list = document.getElementById("theme-design-list");
+    const input = document.getElementById("theme-design-name");
+    if (!list || !input) return;
+    list.textContent = "";
+    Object.keys(profiles).sort((a, b) => a.localeCompare(b)).forEach((name) => {
+      const button = el("button", "modal__button theme-design__item" + (draft.name === name ? " theme-design__item--active" : ""), name);
+      button.type = "button";
+      button.addEventListener("click", () => { Modal.close("theme-design", true); applyProfile(profiles[name], name); });
+      list.appendChild(button);
+    });
+    document.getElementById("theme-design-existing").hidden = !list.childElementCount;
+    input.value = freeDesignName();
+    document.getElementById("theme-design-from").value = "current";
+    const create = () => {
+      const name = input.value.replace(/\s+/g, " ").trim();
+      if (!name) { _showToast(tr("THEME_PROFILE_NAME_REQUIRED"), "warn", 3000); return; }
+      if (profiles[name]) { _showToast(tr("THEME_DESIGN_EXISTS").replace("{name}", name), "warn", 3500); return; }
+      Modal.close("theme-design", true);
+      createDesign(name, document.getElementById("theme-design-from").value);
+      const section = rows.bg && rows.bg.row.closest(".settings-section");
+      if (section) section.scrollIntoView({ behavior: "smooth", block: "start" });         // gleich zu den Farben
+    };
+    document.getElementById("theme-design-create").onclick = create;
+    input.onkeydown = (event) => { if (event.key === "Enter") create(); };
+    Modal.open("theme-design");
+    if (window.matchMedia("(hover: hover)").matches) setTimeout(() => { input.focus(); input.select(); }, 50);
   }
 
   function renderProfiles() {
@@ -5154,9 +5235,11 @@ const ThemeUI = (() => {
     if (!names.length) list.appendChild(el("div", "theme-profile-empty", tr("THEME_PROFILE_EMPTY")));
     names.forEach((profileName) => {
       const item = el("div", "theme-profile");
+      item.dataset.design = profileName;
+      item.classList.toggle("theme-profile--active", draft.name === profileName);
       const name = el("button", "theme-profile__name", profileName);
       name.type = "button";
-      name.addEventListener("click", () => applyProfile(profiles[profileName]));
+      name.addEventListener("click", () => applyProfile(profiles[profileName], profileName));
       const actions = el("div", "theme-profile__actions");
       actions.appendChild(profileButton("THEME_PROFILE_DUPLICATE", () => client.send("duplicate_theme_profile", { name: profileName })));
       actions.appendChild(profileButton("THEME_PROFILE_RENAME", () => {
@@ -5169,8 +5252,11 @@ const ThemeUI = (() => {
         input.select();
         const commit = () => {
           const next = input.value.trim();
-          if (next && next !== profileName) client.send("rename_theme_profile", { name: profileName, new_name: next });
-          else renderProfiles();
+          if (next && next !== profileName && !profiles[next]) {
+            if (draft.name === profileName) draft.name = next;
+            if (saved.name === profileName) saved.name = next;
+            client.send("rename_theme_profile", { name: profileName, new_name: next });
+          } else renderProfiles();
         };
         input.addEventListener("keydown", (event) => {
           if (event.key === "Enter") commit();
@@ -5180,7 +5266,12 @@ const ThemeUI = (() => {
       }));
       const del = profileButton("THEME_PROFILE_DELETE", async () => {
         const sure = await _askDelete("files", { title: tr("THEME_PROFILE_DELETE_TITLE"), body: tr("THEME_PROFILE_DELETE_BODY").replace("{name}", profileName), confirmKey: "THEME_PROFILE_DELETE" });
-        if (sure) client.send("delete_theme_profile", { name: profileName });
+        if (!sure) return;
+        if (draft.name === profileName) delete draft.name;
+        if (saved.name === profileName) delete saved.name;
+        client.send("delete_theme_profile", { name: profileName });
+        refresh();
+        if (window.OCSettings) window.OCSettings.touch();
       });
       actions.appendChild(del);
       item.append(name, actions);
@@ -5204,8 +5295,7 @@ const ThemeUI = (() => {
     label(refs.segDark, "THEME_BASE_DARK"); label(refs.segLight, "THEME_BASE_LIGHT"); label(refs.segCustom, "THEME_BASE_CUSTOM");
     refs.segDark.addEventListener("click", () => setBase("dark"));
     refs.segLight.addEventListener("click", () => setBase("light"));
-    refs.segCustom.addEventListener("click", () => {});   // "Eigenes" entsteht durch Aenderungen, nicht per Klick
-    refs.segCustom.classList.add("segmented__btn--indicator");
+    refs.segCustom.addEventListener("click", openDesigns);
     seg.append(refs.segDark, refs.segLight, refs.segCustom);
     refs.baseNote = el("div", "theme-hint");
     baseSection.append(seg, refs.baseNote);
@@ -5272,9 +5362,13 @@ const ThemeUI = (() => {
     const saveProfile = () => {
       const name = refs.profileName.value.trim();
       if (!name) { _showToast(tr("THEME_PROFILE_NAME_REQUIRED"), "warn", 3000); return; }
-      client.send("save_theme_profile", { name, theme: draft });
+      const theme = { base: draft.base, tokens: { ...draft.tokens }, radius: draft.radius };
+      profiles = { ...profiles, [name]: theme };
+      client.send("save_theme_profile", { name, theme });
       _showToast(tr("THEME_PROFILE_SAVED").replace("{name}", name), "info", 2500);
       refs.profileName.value = "";
+      renderProfiles();
+      applyProfile(theme, name);
     };
     saveBtn.addEventListener("click", saveProfile);
     refs.profileName.addEventListener("keydown", (event) => { if (event.key === "Enter") saveProfile(); });
@@ -5331,6 +5425,14 @@ const ThemeUI = (() => {
     resetToDefault,
     setProfiles(next) { profiles = next || {}; renderProfiles(); },
     getDraft() { return clone(draft); },
+    /** "Speichern" in den Einstellungen: die Farbaenderungen gehoeren zur gewaehlten eigenen Darstellung. */
+    commitDesign() {
+      const stored = draft.name && profiles[draft.name];
+      if (!stored) return;
+      const now = { base: draft.base, tokens: { ...draft.tokens }, radius: draft.radius };
+      const same = stored.base === now.base && stored.radius === now.radius && Object.keys({ ...stored.tokens, ...now.tokens }).every((key) => stored.tokens[key] === now.tokens[key]);
+      if (!same) client.send("save_theme_profile", { name: draft.name, theme: now });
+    },
     /** Import (Einstellungen): ein Theme als Entwurf uebernehmen (Format wie beim Farb-Import); ungueltiges wird ignoriert. */
     importDraft(source) {
       if (!source || typeof source !== "object" || !("tokens" in source || "base" in source)) return;
@@ -5430,9 +5532,10 @@ function setupSettingsModal() {
     Modal.open("settings");
     document.dispatchEvent(new CustomEvent("settings-opened"));            // Seiten, die ihren Stand zwischenspeichern (KI-Assistent), gleichen sich an
 
-    // If the trigger carries a category hint, navigate to that tab
+    // If the trigger carries a category hint, navigate to that tab. Without one the last tab stays - it has to be told too, so that it reloads its data.
     const trigger = event.target.closest('[data-action="open-settings-modal"]');
-    const category = trigger && trigger.dataset.settingsCategory;
+    const active = document.querySelector(".modal--settings .settings-modal__category--active");
+    const category = (trigger && trigger.dataset.settingsCategory) || (active && active.dataset.settingsCategory);
     if (category) {
       const root = document.querySelector(".modal--settings");
       if (root) {
@@ -5644,6 +5747,7 @@ function setupSettingsModal() {
     const universe = clamp(parseInt(document.getElementById("settings-default-universe").value, 10) || 1, 1, 64);
     client.send("set_default_universe", { universe });
 
+    ThemeUI.commitDesign();
     client.send("set_theme", ThemeUI.getDraft());
 
     const panelDefaults = {};
@@ -6054,11 +6158,23 @@ function _populateEnttecPorts(selectedPort, ports) {
 function updateSettingsFieldsInAllPanels(fieldName, value) {
   document.querySelectorAll(`[data-settings-field="${fieldName}"]`).forEach((input) => {
     if (document.activeElement === input) return;
-    if (input.type === "checkbox") {
-      input.checked = !!value;
-    } else {
-      input.value = value;
+    let shown = value;
+    const ids = input.id ? [input.id] : [];
+    if (input.id === "settings-artnet-target-ip") {          // "automatisch" ist der Haken daneben, nicht das Wort "auto" im Feld
+      const auto = value === "auto";
+      const box = document.getElementById("settings-artnet-auto");
+      if (box) box.checked = auto;
+      input.disabled = auto;
+      shown = auto ? "" : value;
+      ids.push("settings-artnet-auto");
     }
+    if (input.type === "checkbox") {
+      input.checked = !!shown;
+    } else {
+      input.value = shown;
+    }
+    // Die Rueckmeldung des Servers IST der gespeicherte Stand (auch wenn er den Wert korrigiert hat): nicht als ungespeicherte Aenderung zaehlen
+    if (window.OCSettings && input.closest(".modal--settings")) ids.forEach((id) => { window.OCSettings.rebaseline(id); });
   });
 }
 
@@ -6219,7 +6335,7 @@ function _renderRemoteSettings(fillInputs) {
   if (passwordOpen) passwordOpen.hidden = false;
   // Fernzugriffs-Geraete (iPad ...) haben nach dem Login vollen Zugriff auf alle Einstellungen; sie gelten fuer den Server (Server-Betrieb ohne Fenster).
   // Nur rein Physisches bleibt am Hauptrechner (Fenster, Explorer, Firewall-Rueckfrage, MIDI einlernen, Taste einer Tastatur, Mikrofon beim Diktieren).
-  for (const id of ["settings-api-category", "settings-ai-category", "settings-voice-category", "settings-net-section", "settings-dictation-category", "settings-io-category", "settings-midi-category", "settings-osc-category", "settings-defaults-category"]) {
+  for (const id of ["settings-api-category", "settings-ai-category", "settings-mcp-category", "settings-voice-category", "settings-net-section", "settings-dictation-category", "settings-io-category", "settings-midi-category", "settings-osc-category", "settings-defaults-category"]) {
     const node = document.getElementById(id);
     if (node) node.hidden = false;
   }
@@ -13303,6 +13419,11 @@ window.__panelAPI = {
       if (messageType === "fixture_groups_changed") {
         _renderTileGrid(panelEl, _getState(panelEl).fixtures || {});       // neue Gruppen-Sortierung
         _updateSidebarForSelection(panelEl);
+      } else if (messageType === "fixture_view") {
+        document.querySelectorAll('.fxprog-pane[data-pane="fixtures"] .fxprog-subtab[data-subtab="layout"]').forEach((tab) => {
+          const panelEl = tab.closest("[data-panel-id]");
+          if (panelEl) _activateSubtab(panelEl, tab);
+        });
       } else if (messageType === "fixture_layout_changed") {
         _renderLayoutView(panelEl, _getState(panelEl).fixtures || {});     // andere Rasterfeinheit
       } else if (messageType === "fixtures_changed" || messageType === "state_snapshot") {
@@ -14940,7 +15061,7 @@ window.__panelAPI = {
     bar.appendChild(fill);
     cell.appendChild(bar);
     const done = Math.min(1, Math.max(0, 1 - follow.remaining / Math.max(follow.duration, 1e-6)));
-    _paintFill(fill, { state: "running", progress: done, remaining: follow.remaining, at: pb.at });
+    _paintFill(fill, { state: pb.state === "paused" ? "paused" : "running", progress: done, remaining: follow.remaining, at: pb.at });
   }
 
   // Markierung in allen Cue-Listen-Panels nachfuehren, ohne die Tabelle neu aufzubauen.
@@ -16970,11 +17091,16 @@ window.__panelAPI = {
   function _paintGoProgress(panelEl, cl) {
     const fill = panelEl.querySelector(".executor__goprog");
     if (!fill) return;
-    const pb = _live(cl);
+    let pb = _live(cl);
     const key = pb ? pb.cue_id + ":" + pb.state + ":" + Math.round(pb.at) : "";
     if (fill._key === key) return;                   // nichts Neues: laufende Transition nicht neu starten
     fill._key = key;
     fill.style.transition = "none";
+    // Wartezeit vor dem naechsten Follow-Cue: derselbe Balken, damit die Liste nicht wie stehen geblieben aussieht
+    if (pb && pb.follow) {
+      const done = Math.min(1, Math.max(0, 1 - pb.follow.remaining / Math.max(pb.follow.duration, 1e-6)));
+      pb = { state: pb.state === "paused" ? "paused" : "running", progress: done, remaining: pb.follow.remaining, at: pb.at };
+    }
     if (!pb || pb.state === "done") { fill.style.opacity = "0"; fill.style.transform = "scaleX(0)"; return; }
     fill.style.opacity = "1";
     if (pb.state === "paused" || pb.state === "stopped") { fill.style.transform = "scaleX(" + pb.progress + ")"; return; }
@@ -17048,7 +17174,7 @@ window.__panelAPI = {
       const key = state === "paused" ? "CUELIST_RESUME" : "CUELIST_PAUSE";
       const label = pauseBtn.querySelector(".executor__label");
       if (label.dataset.i18n !== key) { label.dataset.i18n = key; label.textContent = i18n(key); }
-      pauseBtn.classList.toggle("executor__btn--idle", !(state === "running" || state === "paused"));
+      pauseBtn.classList.toggle("executor__btn--idle", !(state === "running" || state === "paused" || !!pb?.follow));
       pauseBtn.classList.toggle("cuelist-toolbar__btn--held", state === "paused");
     }
     _paintGoProgress(panelEl, cl);

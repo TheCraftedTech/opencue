@@ -486,7 +486,7 @@
         text.append(head, el("div", "chp__row-meta", meta));
         const when = el("span", "chp__row-time", shortTime(th.updated));
         row.append(ico, text, when);
-        const open = () => { closeMenu(); view.openThread(th.id); if (root.classList.contains("chp--narrow")) root.classList.remove("chp--list"); syncToggle(); };
+        const open = () => { closeMenu(); view.openThread(th.id, true); if (root.classList.contains("chp--narrow")) root.classList.remove("chp--list"); syncToggle(); };
         row.addEventListener("click", open);
         row.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
         list.appendChild(row);
@@ -742,7 +742,7 @@
     view.renderMessages = (keep) => renderMessages(keep);
     view.renderAll = () => { view.renderHeader(); view.renderList(); view.renderMain(); };
 
-    view.openThread = async (id) => {
+    view.openThread = async (id, byUser) => {          // byUser: nur dann ins Textfeld springen (nie beim Aufbau des Panels - sonst haengen die Pfeiltasten im Feld)
       await flushSave();
       view.dirty = false;
       view.threadId = id && S.threads.some((x) => x.id === id) ? id : null;
@@ -752,7 +752,7 @@
       }
       if (view.threadId) markSeen(view.threadId);
       view.renderAll();
-      if (view.threadId && S.cache[view.threadId] && S.cache[view.threadId].kind === "chat" && input && !isRemote()) input.focus();
+      if (view.threadId && S.cache[view.threadId] && S.cache[view.threadId].kind === "chat" && input && !isRemote() && byUser) input.focus();
     };
 
     async function create(kind) {
@@ -761,7 +761,7 @@
         S.cache[th.id] = th;
         touchList({ id: th.id, kind: th.kind, title: th.title, created: th.created, updated: th.updated, rev: th.rev, count: 0, last: null, snippet: "", tasks: { done: 0, total: 0 } });
         view.threadId = null;
-        await view.openThread(th.id);
+        await view.openThread(th.id, true);
         if (kind === "note") { view.mode = "edit"; syncMode(); }
       } catch (err) { if (typeof _showToast === "function") _showToast(err.message, "error", 3500); }
     }

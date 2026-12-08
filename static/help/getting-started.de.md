@@ -81,6 +81,7 @@ Alles andere sind **Panels**, die du frei anordnest. Die wichtigsten:
 | **Audio** | Live-Musikanalyse (Spektrum, Beat, Tempo): Lichter und Cues können auf Musik reagieren |
 | **Einfache Steuerung** | Eine schlichte Bedienfläche zum Weitergeben: Lichter per Kachel wählen, **Joystick**, Helligkeit, Farbfeld, Zoom, Gobos – siehe *Fernzugriff → Bedienmodus* |
 | **Button**, **Fader**, **Schalter** | Eigene Knöpfe, Fader und Ein/Aus-Schalter, die Befehle ausführen (oder in die Befehlszeile schreiben) |
+| **Trennlinie**, **Textfeld** | Eigene Linien und Texte, um das Layout zum Dashboard zu gliedern |
 
 Panels fügst du mit **Bearbeiten → Panel hinzufügen…** hinzu.
 
@@ -148,7 +149,7 @@ Das Panel **DMX-Monitor** zeigt genau, was gesendet wird. Der **Blackout**-Knopf
 
 ## 7. Die Oberfläche zu deiner machen
 
-- **Bearbeitungsmodus** (**Bearbeiten → Panels bearbeiten**, `Strg+E`): Panels verschieben und in der Größe ändern (sehr klein möglich, der Inhalt rollt dann), ihre Eigenschaften und Farben anpassen, sie kopieren und einfügen. **Rechtsklick auf die leere Fläche** legt ein Panel, einen Button, Schalter oder Fader an der Klickstelle an. Der Haken **Bearbeiten → Hilfslinien** schaltet die Ausrichtungslinien beim Verschieben ein oder aus (`Alt` gedrückt halten: kurz aus).
+- **Bearbeitungsmodus** (**Bearbeiten → Panels bearbeiten**, `Strg+E`): Panels verschieben und in der Größe ändern (sehr klein möglich, der Inhalt rollt dann), ihre Eigenschaften und Farben anpassen, sie kopieren und einfügen. **Rechtsklick auf die leere Fläche** legt ein Panel, einen Button, Schalter oder Fader an der Klickstelle an. Der Haken **Bearbeiten → Hilfslinien** schaltet die Ausrichtungslinien beim Verschieben ein oder aus (`Alt` gedrückt halten: kurz aus). Ebenfalls dort: **Trennlinie** (Farbe, Stärke, Stil, mit Beschriftung, waagerecht oder senkrecht) und **Textfeld** (Überschriften, Hinweise) für dein eigenes Dashboard. Beide liegen ohne Rahmen auf der Fläche und lassen im Betrieb Klicks durch.
 - **Layouts** sind Dateien. Baue mehrere (zum Beispiel ein kleines zum Programmieren und ein großes zur Wiedergabe) und wechsle mit `Strg+1` … `Strg+9` oder **Ansicht → Layouts**. Gespeichert wird mit `Strg+S` oder im Dateimanager. Ein neues, leeres Layout legst du über **Bearbeiten → Neues Layout…** an.
 - **Themes** (Farbprofile): *Einstellungen → Darstellung* – dunkel, hell oder eigene.
 - **GUI-Skalierung** (`Strg +` / `Strg -`): macht alles größer, etwa für Touchscreens; sie wird pro Gerät gespeichert.
@@ -218,5 +219,9 @@ Deine Daten sind einfache Dateien im Datenordner (standardmäßig `%LOCALAPPDATA
 Zum Sichern kopierst du den Ordner – oder nutzt den **Export** des Dateimanagers (eine Show als ZIP samt der Scheinwerfer und Effekte, die sie braucht), womit du eine Show auch auf einen anderen Computer bringst.
 
 Im **Dateimanager** haben die Listen *3D-Modelle*, *Medien*, *Effekte* und *Scheinwerfer* einen Umschalter **Liste | Gruppen** (OpenCue merkt sich deine Wahl). *Gruppen* zeigt zuerst die Gruppen: Effekte nach Art (Dimmer, Farbe, Position, Gobo, Zoom, Fokus), Medien nach Typ (Audio, Bild, Video), Scheinwerfer nach Marke und 3D-Modelle nach der **Show**, in der sie benutzt werden (ein Modell, das in zwei Shows vorkommt, steht in beiden Gruppen; die Liste zeigt es einmal). Ein Klick öffnet eine Gruppe, *Alle Gruppen* führt zurück. **Nicht benutzte löschen** (Liste *3D-Modelle*) entfernt jedes 3D-Modell, das auf keiner Bühne steht – weder auf der geladenen noch auf einer gespeicherten –, damit sich alte Importe nicht anhäufen.
+
+**Medien:** Die Liste *Medien* zeigt **alle** deine Dateien, auch in einer neuen Show. Wählst du eine für ein Panel oder eine Leinwand, gehört sie ab dann zur Show. Löschst du eine Datei dort, kommt sie in den Papierkorb; benutzen andere Shows sie, sagt die Nachfrage welche. Löschst du eine Show, bleiben ihre Medien erhalten.
+
+**Papierkorb:** Was du löschst (Shows, Layouts, Bühnen, 3D-Modelle, Medien, Effekt-Skripte, Scheinwerfertypen, Farbprofile, Chats und Notizen), liegt noch **7 Tage** im Papierkorb. Im Dateimanager unter **Papierkorb** holst du es zurück (nichts wird überschrieben, ein belegter Name bekommt „(2)“) oder löschst es endgültig. Abgelaufene Einträge entfernt OpenCue beim Start.
 
 Beim Deinstallieren von OpenCue wird gefragt, ob diese Daten auch gelöscht werden sollen; die Vorgabe ist **Nein**.

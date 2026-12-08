@@ -22,8 +22,10 @@ const INDIRECT_BOOST = 10;               // Anpassung des Auges an das Dunkle (F
 const BLEED_GAIN = 0.4;               // Staerke der Farbabstrahlung (Anteil der direkten Beleuchtung am getroffenen Punkt, ein Fleck der Groesse r)
 const GRADIENT = 0.9;                 // Staerke des Verlaufs im Umgebungslicht (0 = gleichmaessig, 1 = vom abgewandten Rand bis doppelt so hell)
 const ENV_SHARE = 0.6;                // Anteil der Raumhelligkeit, der in die Spiegelung glaenzender Oberflaechen eingeht (Objektreflexion bei 100 %)
-const FIELDS = ["work", "house", "bounce", "shell", "reflect", "bleed", "exposure", "haze", "helpers"];
-const DEFAULTS = { work: 100, house: 0, bounce: 0, shell: 50, reflect: 100, bleed: 60, exposure: 50, haze: 10, helpers: false };      // wie app/sim_stages.py ROOM_DEFAULTS
+const WHITE = new THREE.Color(0xffffff);
+const FIELDS = ["work", "house", "bounce", "shell", "reflect", "bleed", "exposure", "haze", "helpers", "aim_lines"];
+const SWITCHES = ["helpers", "aim_lines"];                      // Haken statt Regler
+const DEFAULTS = { work: 100, house: 0, bounce: 0, shell: 50, reflect: 100, bleed: 60, exposure: 50, haze: 10, helpers: false, aim_lines: false };      // wie app/sim_stages.py ROOM_DEFAULTS
 const MIN_ROOM = 10;                   // kleinste Raummasse der Huelle (Meter)
 const MIN_HEIGHT = 5;
 
@@ -138,11 +140,14 @@ export function createRoom(sim, host, tools) {
     sources.length = 0;
     for (const source of sim.lightSources) { const s = source(); if (s && s.lumens > 0) sources.push(s); }
     const work = mode !== "view" ? state.work / 100 : 0;
-    const house = state.house / 100 * 0.6;
-    hemi.groundColor.set(work > 0 ? 0xffffff : 0x2c2c2e);                  // Arbeitslicht: oben wie unten gleich hell (kein dunkler Boden-Anteil)
-    hemi.intensity = work * 1.05 + house;                                  // Arbeitslicht / Planungslicht: Raum gleichmaessig hell, auch die Waende
-    sun.intensity = 0.75 * work;
-    fills.forEach((l) => { l.intensity = 0.75 * work; });
+    // Grundlicht 0-100 % wie bisher; darueber (bis 500 %) waechst dazu, was das Arbeitslicht ausmacht - bei 500 % ist der Raum so hell und kontrastreich wie im Editor
+    const house = Math.min(1, state.house / 100) * 0.6;
+    const lift = Math.max(0, Math.min(1, (state.house - 100) / 400));
+    const flood = Math.max(0, lift - work);                                // im Editor mit vollem Arbeitslicht wird es nicht noch heller
+    if (work > 0) hemi.groundColor.set(0xffffff); else hemi.groundColor.set(0x2c2c2e).lerp(WHITE, Math.sqrt(lift));          // oben wie unten gleich hell (kein dunkler Boden-Anteil)
+    hemi.intensity = work * 1.05 + house + flood * 0.75;                   // Arbeitslicht / Planungslicht: Raum gleichmaessig hell, auch die Waende
+    sun.intensity = 0.75 * (work + flood);
+    fills.forEach((l) => { l.intensity = 0.75 * (work + flood); });
     sim.renderer.toneMappingExposure = state.exposure / 100;
     sim.setHaze(state.haze / 100, mode !== "view");                                        // Dunst: Dichte und Sichtbarkeit der Lichtkegel
     const boost = INDIRECT_BOOST * state.bounce / 100;
@@ -239,7 +244,7 @@ export function createRoom(sim, host, tools) {
       bounce.groundColor.setRGB(0, 0, 0);
     }
     ambient = avg;
-    const scale = Math.min(1.5, (work + house + avg) * ENV_SHARE * state.reflect / 100);
+    const scale = Math.min(1.5, (work + house + flood * 0.4 + avg) * ENV_SHARE * state.reflect / 100);
     envScale = scale;
     const next = scale.toFixed(3);
     if (next !== key) { key = next; listeners.forEach((fn) => fn(scale)); }
@@ -334,7 +339,7 @@ export function createRoom(sim, host, tools) {
   resetButton.addEventListener("click", async () => {
     const ok = await window._askLayoutConfirm({ title: i18n("SIM3D_ROOM_RESET_TITLE"), body: i18n("SIM3D_ROOM_RESET_BODY"), confirmKey: "SIM3D_ROOM_RESET" });
     if (!ok) return;
-    FIELDS.filter((f) => f !== "helpers").forEach((f) => { state[f] = DEFAULTS[f]; });
+    FIELDS.filter((f) => !SWITCHES.includes(f)).forEach((f) => { state[f] = DEFAULTS[f]; });
     paint();
     push();
     sim.invalidate();
@@ -350,6 +355,17 @@ export function createRoom(sim, host, tools) {
   helpers.addEventListener("change", () => change("helpers", helpers.checked));
   helpersLabel.addEventListener("click", () => helpers.click());
   helpersRow.append(helpersLabel, helpers);
+  const aimLinesRow = document.createElement("div");
+  aimLinesRow.className = "sim3d__room-row";
+  const aimLinesLabel = document.createElement("label");
+  aimLinesLabel.textContent = i18n("SIM3D_AIMLINES_ALL");
+  aimLinesLabel.title = i18n("SIM3D_AIMLINE_TIP");
+  const aimLines = document.createElement("input");
+  aimLines.type = "checkbox";
+  aimLines.dataset.field = "aim_lines";
+  aimLines.addEventListener("change", () => change("aim_lines", aimLines.checked));
+  aimLinesLabel.addEventListener("click", () => aimLines.click());
+  aimLinesRow.append(aimLinesLabel, aimLines);
   const qualityRow = document.createElement("div");
   qualityRow.className = "sim3d__room-row";
   const qualityLabel = document.createElement("label");
@@ -457,7 +473,7 @@ export function createRoom(sim, host, tools) {
     note("SIM3D_SECTION_ALL_HINT"),
     title("SIM3D_ROOM_LIGHTING"),
     slider("work", "SIM3D_WORKLIGHT", "SIM3D_WORKLIGHT_TIP", 100),
-    slider("house", "SIM3D_HOUSE", "SIM3D_HOUSE_TIP", 100),
+    slider("house", "SIM3D_HOUSE", "SIM3D_HOUSE_TIP", 500),
     title("SIM3D_ROOM_BOUNCE"),
     slider("bounce", "SIM3D_BOUNCE", "SIM3D_BOUNCE_TIP", 300),
     slider("shell", "SIM3D_SHELL", "SIM3D_SHELL_TIP", 95),
@@ -468,6 +484,7 @@ export function createRoom(sim, host, tools) {
     slider("haze", "SIM3D_HAZE", "SIM3D_HAZE_TIP", 100),
     hazeNote,
     helpersRow,
+    aimLinesRow,
     resetButton,
     title("SIM3D_SECTION_DEVICE"),
     note("SIM3D_SECTION_DEVICE_HINT"),
@@ -485,9 +502,10 @@ export function createRoom(sim, host, tools) {
   );
 
   function paint() {
-    FIELDS.filter((f) => f !== "helpers").forEach((f) => { rows[f].range.value = String(state[f]); rows[f].value.textContent = state[f] + " %"; });
+    FIELDS.filter((f) => !SWITCHES.includes(f)).forEach((f) => { rows[f].range.value = String(state[f]); rows[f].value.textContent = state[f] + " %"; });
     rows.work.row.hidden = mode === "view";                                // das Arbeitslicht gibt es nur im Baumodus
     helpers.checked = !!state.helpers;
+    aimLines.checked = !!state.aim_lines;
     qualitySelect.value = sim.quality.setting;
     paintLimits();
   }
@@ -564,6 +582,7 @@ export function createRoom(sim, host, tools) {
     get state() { return { ...state }; },
     get pool() { return pool; },
     setMode(next) { mode = next; applyHelpers(); paint(); sim.invalidate(); },
+    apply(room) { applyRemote(room); },
     onEnv(fn) { listeners.push(fn); },
     update,
     dispose() {

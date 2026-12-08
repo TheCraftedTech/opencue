@@ -11,6 +11,7 @@ import uuid
 from typing import Any, Dict, List
 
 from app import paths as _paths
+from app import trash
 from app.ai.errors import AiError
 
 MAX_CHATS = 500
@@ -77,7 +78,11 @@ class ChatStore:
         path = self._path(chat_id)
         if not path.exists():
             raise AiError("not_found", "No such chat.", 404)
-        path.unlink()
+        try:
+            title = str(json.loads(path.read_text(encoding="utf-8")).get("title") or "")
+        except (OSError, ValueError, AttributeError):
+            title = ""
+        trash.discard("assistant", title or chat_id, [path])
 
     def list(self) -> List[Dict[str, Any]]:
         out = []

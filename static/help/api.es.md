@@ -301,7 +301,7 @@ Todas las rutas empiezan por `/api/v1`. El permiso de la columna de la derecha e
 | POST | `/effect-scripts/check` | `{"text": "…"}` | Compila y prueba un script sin guardarlo: `{ok, line, message}` |
 | POST | `/effect-scripts/preview` | `{"text": "…", "count": 3, "duration": 4, "bpm": 120, "params": {…}}` | Simula las curvas sin proyectores |
 | PUT | `/effect-scripts/{name}` | `{"text": "…", "overwrite": false}` | Guarda como archivo en la carpeta de efectos del usuario – **solo si compila y se ejecuta** (`422 invalid_script` con la línea). Un nombre existente necesita `overwrite` |
-| DELETE | `/effect-scripts/{name}` | – | Elimina un script de la carpeta de usuario; los efectos de este tipo se detienen |
+| DELETE | `/effect-scripts/{name}` | – | Elimina un script de la carpeta de usuario; los efectos de este tipo se detienen (el archivo va a la papelera) |
 
 El lenguaje de script se describe en la guía *Estudio de efectos*.
 
@@ -314,7 +314,7 @@ El lenguaje de script se describe en la guía *Estudio de efectos*.
 | DELETE | `/fixtures/{fixture}` · POST `/fixtures/delete` | `{"fixtures": [1, 2]}` | Elimina (los cues conservan sus entradas del proyector que falta, como en la ventana) |
 | POST | `/groups` | `{"name": "Wash", "fixtures": [2, 3]}` | Crea un grupo de proyectores |
 | POST | `/fixture-types` | el archivo `.gdtf` en bruto; cabecera `X-Filename` (codificada como URL) | Instala un tipo de proyector (hasta 30 MB; se comprueba antes de instalarlo) |
-| DELETE | `/fixture-types/{id}` | – | Quita un tipo instalado (`409 in_use` mientras el show lo use) |
+| DELETE | `/fixture-types/{id}` | – | Quita un tipo instalado (`409 in_use` mientras el show lo use; el archivo va a la papelera) |
 | PUT · DELETE | `/groups/{name}` | `{"name": "…", "fixtures": […]}` | Renombra / fija los miembros (sustituye la lista) / elimina (los proyectores se quedan) |
 
 ### Editar: archivos de show – permiso *Archivos de show*
@@ -327,7 +327,7 @@ El lenguaje de script se describe en la guía *Estudio de efectos*.
 | POST | `/showfile/load` | `{"name": "Concert", "force": false}` | Carga un show guardado – sustituye el que está en marcha |
 | POST | `/showfiles/{name}/rename` | `{"new_name": "…", "overwrite": false}` | Renombra un archivo guardado |
 | POST | `/showfiles/{name}/duplicate` | – | Copia un archivo guardado |
-| DELETE | `/showfiles/{name}` | `?force=true` para el cargado | Elimina un archivo guardado |
+| DELETE | `/showfiles/{name}` | `?force=true` para el cargado | Elimina un archivo guardado (va a la papelera) |
 
 **Nuevo** y **Cargar** sustituyen el show en marcha. Con cambios sin guardar se rechazan con `409 unsaved_changes` hasta que guarde antes o envíe `"force": true`.
 
@@ -337,7 +337,7 @@ El lenguaje de script se describe en la guía *Estudio de efectos*.
 |---|---|---|---|
 | POST | `/media` | el archivo en bruto; cabecera `X-Filename` (codificada como URL) | Sube un archivo de vídeo / audio (hasta 1 GB; el mismo archivo dos veces es una sola entrada) |
 | PUT | `/media/{id}` | `{"name": "…"}` | Renombra |
-| DELETE | `/media/{id}` | – | Quita del show y elimina la copia |
+| DELETE | `/media/{id}` | – | Quita del show; la copia va a la papelera |
 
 ### Editar: disposiciones y ajustes – permisos *Disposiciones* y *Salidas DMX e idioma*
 
@@ -356,7 +356,7 @@ El lenguaje de script se describe en la guía *Estudio de efectos*.
 | GET | `/notebook/{id}/export` | – | Descargar como archivo Markdown |
 | POST | `/notebook` | `{"kind": "note", "title": "…", "body": "…"}` – `kind` es `chat` o `note`; `body` es el texto inicial de una nota | Crear |
 | PUT | `/notebook/{id}` | `{"title": "…"}` | Renombrar |
-| DELETE | `/notebook/{id}` | – | Borrar (en todos los dispositivos) |
+| DELETE | `/notebook/{id}` | – | Borrar (en todos los dispositivos; va a la papelera) |
 | POST | `/notebook/{id}/messages` | `{"text": "…", "author": "…"}` – `author` es opcional | Enviar un mensaje (sin `author`, el remitente es el nombre del token) |
 | DELETE | `/notebook/{id}/messages/{message_id}` | – | Borrar un mensaje |
 | PUT | `/notebook/{id}/body` | `{"body": "…", "base_rev": 3}` – `base_rev` es opcional | Sustituir el texto de una nota; con `base_rev` solo si nadie la ha cambiado desde entonces (si no, `409 conflict`, no se guarda nada) |

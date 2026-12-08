@@ -81,6 +81,7 @@ Al het andere zijn **panelen** die je vrij plaatst. De belangrijkste:
 | **Audio** | Live muziekanalyse (spectrum, beat, tempo): lampen en cues kunnen op muziek reageren |
 | **Eenvoudige bediening** | Een eenvoudig bedieningsvlak om uit te lenen: lampen kiezen per tegel, **joystick**, helderheid, kleurveld, zoom, gobo's – zie *Toegang op afstand → Operatormodus* |
 | **Knop**, **Fader**, **Schakelaar** | Eigen knoppen, faders en aan/uit-schakelaars die opdrachten uitvoeren (of ze in de opdrachtregel schrijven) |
+| **Scheidingslijn**, **Tekstveld** | Eigen lijnen en teksten om van de indeling een dashboard te maken |
 
 Panelen voeg je toe met **Bewerken → Paneel toevoegen…**.
 
@@ -148,7 +149,7 @@ Het paneel **DMX-monitor** toont precies wat wordt verzonden. De knop **Blackout
 
 ## 7. De interface naar je hand zetten
 
-- **Bewerkmodus** (**Bewerken → Panelen bewerken**, `Ctrl+E`): panelen verplaatsen en vergroten of verkleinen (heel klein kan, de inhoud scrolt dan), hun eigenschappen en kleuren wijzigen, kopiëren en plakken. **Rechtsklikken op de lege werkruimte** voegt een paneel, knop, schakelaar of fader toe op de plek van de klik. Het vinkje **Bewerken → Hulplijnen** zet de uitlijnhulplijnen tijdens het verplaatsen aan of uit (houd `Alt` ingedrukt: kortstondig uit).
+- **Bewerkmodus** (**Bewerken → Panelen bewerken**, `Ctrl+E`): panelen verplaatsen en vergroten of verkleinen (heel klein kan, de inhoud scrolt dan), hun eigenschappen en kleuren wijzigen, kopiëren en plakken. **Rechtsklikken op de lege werkruimte** voegt een paneel, knop, schakelaar of fader toe op de plek van de klik. Het vinkje **Bewerken → Hulplijnen** zet de uitlijnhulplijnen tijdens het verplaatsen aan of uit (houd `Alt` ingedrukt: kortstondig uit). Daar vind je ook de **Scheidingslijn** (kleur, dikte, stijl, met bijschrift, horizontaal of verticaal) en het **Tekstveld** (koppen, notities) voor je eigen dashboard. Beide liggen zonder kader op het werkvlak en laten tijdens het bedienen klikken door.
 - **Lay-outs** zijn bestanden. Bouw er meerdere (bijvoorbeeld een kleine om te programmeren en een grote om af te spelen) en wissel met `Ctrl+1` … `Ctrl+9` of **Weergave → Lay-outs**. Opslaan met `Ctrl+S` of in het bestandsbeheer. Een nieuwe, lege layout maak je met **Bewerken → Nieuwe layout…**.
 - **Thema's** (kleurprofielen): *Instellingen → Weergave* – donker, licht of je eigen.
 - **GUI-schaal** (`Ctrl +` / `Ctrl -`): maakt alles groter voor aanraakschermen; wordt per apparaat bewaard.
@@ -218,5 +219,9 @@ Je gegevens zijn gewone bestanden in de gegevensmap (standaard `%LOCALAPPDATA%\O
 Voor een back-up kopieer je de map – of gebruik je de **export** van het bestandsbeheer (een show als ZIP inclusief de projectoren en effecten die hij nodig heeft), waarmee je een show ook naar een andere computer verplaatst.
 
 In het **bestandsbeheer** hebben de lijsten *3D-modellen*, *media*, *effecten* en *projectoren* een schakelaar **Lijst | Groepen** (OpenCue onthoudt je keuze). *Groepen* toont eerst de groepen: effecten per soort (Dimmer, Kleur, Positie, Gobo, Zoom, Focus), media per type (Audio, Beeld, Video), projectoren per merk en 3D-modellen per **show** waarin ze worden gebruikt (een model dat in twee shows voorkomt, staat in beide groepen; de lijst toont het één keer). Een klik opent een groep, *Alle groepen* brengt je terug. **Ongebruikte verwijderen** (lijst *3D-modellen*) verwijdert elk 3D-model dat op geen enkel podium staat – noch het geladen noch een opgeslagen podium – zodat oude imports zich niet opstapelen.
+
+**Media:** de lijst *Media* toont **al** je bestanden, ook in een nieuwe show. Kies je er een voor een paneel of een scherm, dan hoort het vanaf dan bij de show. Verwijder je daar een bestand, dan gaat het naar de prullenbak; gebruiken andere shows het, dan noemt de vraag welke. Verwijder je een show, dan blijven de media bewaard.
+
+**Prullenbak:** wat je verwijdert (shows, indelingen, podia, 3D-modellen, media, effectscripts, armatuurtypes, kleurprofielen, chats en notities) blijft **7 dagen** in de prullenbak. In bestandsbeheer onder **Prullenbak** haal je het terug (niets wordt overschreven, een bezette naam krijgt "(2)") of verwijder je het definitief. OpenCue verwijdert verlopen items bij het starten.
 
 Bij het verwijderen van OpenCue wordt gevraagd of deze gegevens ook moeten worden gewist; de standaardkeuze is **Nee**.

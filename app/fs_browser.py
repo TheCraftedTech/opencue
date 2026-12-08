@@ -32,6 +32,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from starlette.background import BackgroundTask
 
 from app import paths as _paths
+from app import trash
 
 logger = logging.getLogger("opencue.fs")
 router = APIRouter()
@@ -179,11 +180,19 @@ def operate(body: Dict[str, Any]) -> Dict[str, Any]:
             shutil.copy2(target, new)
         return {"ok": True, "path": rel_of(new, area)}
     if op == "delete":
-        if target.is_dir():
-            shutil.rmtree(target)
-        else:
-            target.unlink()
-        return {"ok": True}
+        if trash.inside_trash(target):                                  # was schon im Papierkorb liegt, wird hier wirklich geloescht
+            if target.is_dir():
+                shutil.rmtree(target)
+            else:
+                target.unlink()
+            return {"ok": True, "trashed": False}
+        try:
+            trash.discard(trash.kind_of(target), target.name, [target])
+        except trash.TrashError as exc:
+            raise FsError(exc.code, exc.status)
+        except OSError as exc:
+            raise FsError("in_use", 409, detail=str(exc))
+        return {"ok": True, "trashed": True}
     raise FsError("bad_op")
 
 

@@ -56,6 +56,7 @@ from __future__ import annotations
 import asyncio
 import copy
 import json
+import logging
 import time
 from dataclasses import dataclass, field
 from typing import Any, Awaitable, Callable, Dict, Optional, Set, Tuple
@@ -80,6 +81,9 @@ _SCALAR_ATTRS = SCALAR_ATTRS
 _ATTR_GROUPS = ATTR_GROUPS
 
 _MIB_DARK_THRESHOLD = 1.0  # % - Schwellwert fuer "praktisch dunkel" (MIB "Auto")
+_LOOP_PAUSE = 0.1          # s - Mindestpause, wenn eine Follow-Kette am Listenende von vorn beginnt (sonst dreht eine Liste ohne Zeiten durch)
+
+logger = logging.getLogger(__name__)
 
 
 def _default_scalar(attr: str) -> float:
@@ -129,8 +133,8 @@ class CueEngine:
         # stehen (statt auf "vollstaendig geladen" zu springen), bis ein neuer Cue gestartet wird.
         self._stopped: Dict[str, Tuple[str, float]] = {}
         self._follow_tasks: Dict[str, asyncio.Task] = {}  # cuelist_id -> wartender Follow-Trigger
-        # cuelist_id -> (Follow-Cue, Start monotonic, Delay s): laeuft gerade der Follow-Delay vor dem naechsten Cue
-        self._follow_wait: Dict[str, Tuple[str, float, float]] = {}
+        # cuelist_id -> [Follow-Cue, Start monotonic, Delay s, pausiert seit | None]: laeuft gerade der Follow-Delay vor dem naechsten Cue
+        self._follow_wait: Dict[str, list] = {}
         self._task: Optional[asyncio.Task] = None
         self._on_playback: Optional[Callable[[Dict[str, Any]], None]] = None
         self._on_update: Optional[Callable[[Dict[str, Any]], Any]] = None
@@ -204,7 +208,7 @@ class CueEngine:
             pass
 
     # ------------------------------------------------------------------
-    async def trigger(self, cuelist_id: str, direction: int):
+    async def trigger(self, cuelist_id: str, direction: int, *, waited: float = 0.0):
         """direction=+1 (Go) oder -1 (Back). Berechnet den neuen aktiven Cue
         ueber state.step_cue() und startet eine Ueberblendung dorthin - mit
         dessen eigenen Attribut-Zeiten, unabhaengig von der Richtung. Gibt
@@ -213,7 +217,7 @@ class CueEngine:
         cue = self._state.step_cue(cuelist_id, direction)
         if cue is None:
             return None
-        await self._start(cuelist_id, cue, allow_follow=(direction >= 0))
+        await self._start(cuelist_id, cue, allow_follow=(direction >= 0), waited=waited)
         return cue
 
     async def jump_to(self, cuelist_id: str, cue_id: str):
@@ -277,8 +281,11 @@ class CueEngine:
         wait = self._follow_wait.get(cuelist_id)
         if wait is not None:
             # Follow-Delay des unmittelbar folgenden Cues laeuft: Restzeit fuer dessen Zeile (eine Stufe voraus)
-            remaining = max(0.0, wait[2] - (time.monotonic() - wait[1]))
+            now = wait[3] if wait[3] is not None else time.monotonic()
+            remaining = max(0.0, wait[2] - (now - wait[1]))
             payload["follow"] = {"cue_id": wait[0], "remaining": remaining, "duration": wait[2]}
+            if wait[3] is not None:
+                payload["state"] = "paused"
         return payload
 
     def _emit_playback(self, cuelist_id: str) -> None:
@@ -307,8 +314,13 @@ class CueEngine:
     # ------------------------------------------------------------------
     def pause(self, cuelist_id: str) -> bool:
         """Friert die laufende Ueberblendung auf dem aktuellen Wert ein (die zuletzt gesendeten DMX-Werte
-        bleiben stehen). Mit resume() geht es an derselben Stelle weiter."""
+        bleiben stehen). Laeuft gerade der Follow-Delay, wird dieser angehalten. Mit resume() geht es an derselben Stelle weiter."""
         transition = self._transitions.get(cuelist_id)
+        wait = self._follow_wait.get(cuelist_id)
+        if transition is None and wait is not None and wait[3] is None:
+            wait[3] = time.monotonic()
+            self._emit_playback(cuelist_id)
+            return True
         if transition is None or transition.paused_at is not None:
             return False
         transition.paused_at = time.monotonic()
@@ -318,6 +330,12 @@ class CueEngine:
 
     def resume(self, cuelist_id: str) -> bool:
         transition = self._transitions.get(cuelist_id)
+        wait = self._follow_wait.get(cuelist_id)
+        if transition is None and wait is not None and wait[3] is not None:
+            wait[1] += time.monotonic() - wait[3]
+            wait[3] = None
+            self._emit_playback(cuelist_id)
+            return True
         if transition is None or transition.paused_at is None:
             return False
         transition.started_at += time.monotonic() - transition.paused_at   # Pausenzeit zaehlt nicht mit
@@ -398,7 +416,7 @@ class CueEngine:
                 steps[fid] = merged
         return steps
 
-    async def _start(self, cuelist_id: str, cue, *, allow_follow: bool) -> None:
+    async def _start(self, cuelist_id: str, cue, *, allow_follow: bool, waited: float = 0.0) -> None:
         """Baut die Fade-Ziele fuer alle Fixtures eines Cues (inkl. Live-
         Aufloesung von Preset-UUIDs, Attribut-Gruppen-Zeiten und MIB) und
         startet die Ueberblendung. Fuehrt sofort den ersten Tick aus - bei
@@ -415,6 +433,8 @@ class CueEngine:
         self._cancel_follow(cuelist_id)
 
         group_timing = self._group_timing(cue)
+        if waited > 0:          # Follow: diese Zeit ist schon vor dem Start abgelaufen, sie zaehlt nicht ein zweites Mal
+            group_timing = {group: (max(0.0, delay - waited), fade) for group, (delay, fade) in group_timing.items()}
         fixtures: Dict[str, _FixtureFade] = {}
         released_any = False
         cue_fx = cue.fx or {}
@@ -495,8 +515,9 @@ class CueEngine:
         released_any = fx_engine.apply_cue_effects(cue_fx, cue.fx_order, cue.fx_fade_in) or released_any
         if released_any and self._on_broadcast is not None:
             await self._on_broadcast("fx_changed", fx_engine.state_payload())
-        if not fixtures:
-            self._emit_playback(cuelist_id)   # reiner Effekt-/Befehls-Cue: sofort "fertig", kein Rest-Balken
+        # Auch ein Cue ohne eigene Werte (nur Effekte oder Befehle) laeuft seine Zeit ab - erst am Ende folgt der naechste.
+        if not fixtures and self._state.active_cue_ids.get(cuelist_id) != cue.id:
+            self._emit_playback(cuelist_id)   # sein eigener Befehl hat schon einen anderen Cue gestartet
             return
 
         total_duration = max((delay + duration for delay, duration in group_timing.values()), default=0.0)
@@ -639,7 +660,14 @@ class CueEngine:
         for cuelist_id in list(self._transitions):
             transition = self._transitions.get(cuelist_id)
             if transition is not None and transition.paused_at is None:
-                await self._tick_transition(cuelist_id)
+                try:
+                    await self._tick_transition(cuelist_id)
+                except Exception:   # ein defekter Cue darf weder die Wiedergabe noch die Follow-Kette anhalten
+                    logger.exception("Ueberblendung der Cue-Liste %s abgebrochen", cuelist_id)
+                    if self._transitions.get(cuelist_id) is transition:
+                        del self._transitions[cuelist_id]
+                        if transition.allow_follow:
+                            self._follow_tasks[cuelist_id] = asyncio.create_task(self._maybe_follow(cuelist_id, transition.cue_id))
 
     async def _tick_transition(self, cuelist_id: str) -> None:
         transition = self._transitions.get(cuelist_id)
@@ -771,32 +799,43 @@ class CueEngine:
         if cl is None:
             return
         idx = next((i for i, c in enumerate(cl.cues) if c.id == completed_cue_id), None)
-        if idx is None or idx + 1 >= len(cl.cues):
+        if idx is None:
             return
-        next_cue = cl.cues[idx + 1]
-        if next_cue.trigger != "follow":
+        wraps = idx + 1 >= len(cl.cues)
+        # Am Listenende wie bei Go von vorn - aber nur, wenn auch dieser erste Cue auf Follow steht.
+        next_cue = self._state.first_cue(cl) if wraps else cl.cues[idx + 1]
+        if next_cue is None or next_cue.id == completed_cue_id or next_cue.trigger != "follow":
             self._follow_tasks.pop(cuelist_id, None)
             return
 
-        delay = max(0.0, float(next_cue.delay))
+        delay = max(_LOOP_PAUSE if wraps else 0.0, float(next_cue.delay))
         if delay > 0:
             # Der Delay beginnt, wenn die Ueberblendung des aktiven Cues fertig ist. Die Oberflaeche
             # bekommt Cue und Restzeit und zeichnet den Countdown in dessen Zeile (eine Stufe voraus).
-            self._follow_wait[cuelist_id] = (next_cue.id, time.monotonic(), delay)
+            wait = [next_cue.id, time.monotonic(), delay, None]
+            self._follow_wait[cuelist_id] = wait
             self._emit_playback(cuelist_id)
             try:
-                await asyncio.sleep(delay)
+                while True:
+                    left = 0.05 if wait[3] is not None else wait[2] - (time.monotonic() - wait[1])
+                    if left <= 0:
+                        break
+                    await asyncio.sleep(min(left, 0.05))
             finally:
-                self._follow_wait.pop(cuelist_id, None)
+                if self._follow_wait.get(cuelist_id) is wait:
+                    del self._follow_wait[cuelist_id]
 
         # Zwischenzeitlicher manueller Eingriff (Go/Back/jump_to) hat
         # bereits einen anderen Cue aktiv gemacht - nicht blind ueberschreiben.
         if self._state.active_cue_ids.get(cuelist_id) != completed_cue_id:
             return
 
-        new_cue = await self.trigger(cuelist_id, 1)
-        if new_cue is not None and self._on_cuelists_changed is not None:
-            await self._on_cuelists_changed()
+        try:
+            new_cue = await self.trigger(cuelist_id, 1, waited=delay)
+            if new_cue is not None and self._on_cuelists_changed is not None:
+                await self._on_cuelists_changed()
+        except Exception:
+            logger.exception("Follow in der Cue-Liste %s fehlgeschlagen", cuelist_id)
 
     async def _run_cue_cmd(self, cue) -> None:
         """Fuehrt den im Cue hinterlegten Konsolen-Befehl (Cue.cmd) automatisch
@@ -809,9 +848,12 @@ class CueEngine:
         if not cmd or self._on_broadcast is None:
             return
         from app.command_line import execute_command  # deferred: vermeidet Zirkelimport beim Modul-Laden
-        result = await execute_command(cmd, self._on_broadcast)
-        if self._on_command_log is not None:
-            await self._on_command_log(cmd, result)
+        try:
+            result = await execute_command(cmd, self._on_broadcast)
+            if self._on_command_log is not None:
+                await self._on_command_log(cmd, result)
+        except Exception:      # der Cue selbst laeuft trotzdem
+            logger.exception("Befehl eines Cues fehlgeschlagen: %s", cmd)
 
 
 # Einzige, global geteilte Instanz - von server.py importiert und gestartet.

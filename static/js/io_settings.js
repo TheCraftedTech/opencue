@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Samuel Zenker
 // SPDX-License-Identifier: GPL-3.0-or-later
 /* Einstellungen -> Kategorie "Ein- & Ausgaenge" (nur an der Konsole selbst; Server: app/io_overview.py). Reine Anzeige: ALLE Ein- und Ausgaenge, die OpenCue gerade benutzt, und
- * wofuer - DMX-Ausgabe (Art-Net, sACN, Enttec, Universen), Netzwerk (Fernzugriff, Netzwerk-Name, REST-API, verbundene Geraete), Audio-Eingaenge (Triggerwort, Diktieren, Audio-Analyse),
+ * wofuer - DMX-Ausgabe (Art-Net, sACN, Enttec, Universen), Netzwerk (Fernzugriff, Netzwerk-Name, REST-API, MCP-Server, verbundene Geraete), Audio-Eingaenge (Triggerwort, Diktieren, Audio-Analyse),
  * Tastaturen und KI-Server / Stream-Quellen. Darunter alle Audio-Geraete, die der Computer hat. Der Stand wird aktualisiert, solange die Seite offen ist.
  * Hier wird nichts eingestellt (kein Entwurf, kein Speichern). Klassisches Skript, laeuft nach settings_tracker.js. */
 (function () {
@@ -67,6 +67,7 @@
     remote_https: ["IOV_ROLE_HTTPS", (r) => r.extra.error || "", (r) => (r.name.startsWith(":") && r.state === "off" ? t("IOV_N_PORT", { p: r.name.slice(1) }) : r.name)],
     mdns: ["IOV_ROLE_MDNS", (r) => r.extra.error || ""],
     rest_api: ["IOV_ROLE_API", (r) => (r.extra.needs_remote ? t("IOV_D_NEEDS_REMOTE") : "")],
+    mcp: ["IOV_ROLE_MCP", (r) => [r.extra.network ? t("IOV_D_MCP_DEVICES", { n: r.extra.devices }) : "", r.extra.error || ""].filter(Boolean).join(" · "), (r) => (r.state === "off" ? t("IOV_N_PORT", { p: r.name.slice(1) }) : r.name)],
     clients: ["IOV_ROLE_CLIENTS", none, (r) => t("IOV_N_CLIENTS", { n: r.extra.count })],
     wake_mic: ["IOV_ROLE_WAKE", (r) => [r.state === "off" ? t("IOV_D_WAKE_OFF") : "", r.extra.error ? t("IOV_D_ERROR", { e: window.OCVoice ? window.OCVoice.errorText(r.extra.error) : r.extra.error }) : ""].filter(Boolean).join(" · "),
       micName, (r) => ({ word: r.extra.word || "OpenCue" })],

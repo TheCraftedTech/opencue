@@ -1,6 +1,43 @@
 {
  "releases": [
   {
+   "version": "2.5.0",
+   "date": "2026-12-08",
+   "title": "L'IA collabora, un cestino, follow riparato",
+   "items": [
+    {
+     "icon": "chat",
+     "title": "L'IA controlla OpenCue",
+     "text": "Claude e altri programmi MCP possono fare il patch dei proiettori, creare cue, allestire il palco 3D e altro – disattivato di default, con un interruttore per funzione (impostazioni del server MCP)."
+    },
+    {
+     "icon": "follow",
+     "title": "I follow arrivano in fondo – controlla i tempi",
+     "text": "I cue follow non si fermano più e il loro ritardo conta una sola volta. Se anche il cue 1 è follow, la lista ricomincia."
+    },
+    {
+     "icon": "folder",
+     "title": "Tutti i media visibili",
+     "text": "Il gestore file mostra tutti i file di questo computer. Eliminare lì vale per ogni show; eliminando uno show i suoi media restano."
+    },
+    {
+     "icon": "trash",
+     "title": "Cestino",
+     "text": "Ciò che elimini resta 7 giorni e si recupera nel gestore file."
+    },
+    {
+     "icon": "target",
+     "title": "Linee di puntamento in 3D",
+     "text": "Vedi dove punta ogni proiettore, anche al buio: Stanza e luce o le proprietà di un proiettore."
+    },
+    {
+     "icon": "divider",
+     "title": "Dashboard e design propri",
+     "text": "Nuovi pannelli Separatore e Campo di testo, e tutti i design di colore che vuoi."
+    }
+   ]
+  },
+  {
    "version": "2.4.0",
    "date": "2026-11-30",
    "title": "Master e 3D corretti, interfaccia per il vostro hardware",

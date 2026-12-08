@@ -5601,3 +5601,126 @@ h4.chp-h { font-size: 1rem; }
 
 /* Kennwortfelder: eine Systemschrift, damit die Punkte als Punkte erscheinen (in manchen Schriften fehlt das Zeichen und es erscheinen Striche) */
 input[type="password"] { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+
+/* ---- Einstellungen -> MCP-Server (static/js/mcp_settings.js) ---- */
+.mcp-status--on { color: var(--highlight-color); }
+.mcp-status--error { color: var(--error); }
+.mcp-custom { font-size: 0.82rem; color: var(--highlight-color); }
+/* Berechtigungen: je Bereich eine Zeile mit Sammelschaltern (Lesen / Aendern / Kritisch), aufklappbar bis zur einzelnen Funktion */
+.mcp-count { margin-top: -0.5rem; }
+.mcp-areas { display: flex; flex-direction: column; border: 1px solid var(--border-color); border-radius: var(--base-radius); overflow: hidden; }
+.mcp-area + .mcp-area { border-top: 1px solid var(--border-color); }
+.mcp-area__head { display: flex; align-items: center; gap: 0.8rem; padding: 0.4rem 0.6rem; cursor: pointer; list-style: none; }
+.mcp-area__head::-webkit-details-marker { display: none; }
+.mcp-area__head::before { content: ""; flex: 0 0 auto; width: 0.4rem; height: 0.4rem; border-right: 2px solid var(--secondary-text); border-bottom: 2px solid var(--secondary-text); transform: rotate(-45deg); transition: transform 0.12s; }
+.mcp-area[open] > .mcp-area__head::before { transform: rotate(45deg); }
+.mcp-area__head:hover { background: color-mix(in srgb, var(--highlight-color) 7%, transparent); }
+.mcp-area__name { flex: 1 1 auto; min-width: 0; font-weight: 600; font-size: 0.88rem; }
+.mcp-area__chips { display: grid; grid-template-columns: repeat(3, 6.6rem); gap: 0.35rem; flex: 0 0 auto; }
+.mcp-area__slot { display: flex; }
+.mcp-chip { flex: 1 1 auto; padding: 0.2rem 0.3rem; font-size: 0.74rem; white-space: nowrap; color: var(--secondary-text); background: transparent; border: 1px solid var(--border-color); border-radius: 999px; cursor: pointer; }
+.mcp-chip:hover { border-color: var(--highlight-color); }
+.mcp-chip--on { color: var(--highlight-color); border-color: var(--highlight-color); background: color-mix(in srgb, var(--highlight-color) 18%, transparent); }
+.mcp-chip--part { color: var(--highlight-color); border-style: dashed; border-color: var(--highlight-color); }
+.mcp-chip--critical.mcp-chip--on, .mcp-chip--critical.mcp-chip--part { color: var(--error); border-color: var(--error); background: color-mix(in srgb, var(--error) 14%, transparent); }
+.mcp-area__body { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.6rem 1.2rem; padding: 0.5rem 0.9rem 0.8rem 1.8rem; }
+.mcp-area__body .api-cap { align-items: center; }
+.mcp-area__body .mcp-fn { font-weight: 400; }
+.mcp-area__body .toggle-switch { transform: scale(0.85); transform-origin: left center; }
+.mcp-area__critical { color: var(--error); }
+@media (max-width: 46rem) { .mcp-area__head { flex-wrap: wrap; } .mcp-area__chips { width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* Wegweiser der KI (ai_signpost.js): ueber den Dialogen, unter den Meldungen */
+.ai-signpost { position: fixed; right: 1rem; bottom: 8.5rem; z-index: 100460; width: min(22rem, calc(100vw - 2rem)); max-height: min(28rem, calc(100vh - 11rem)); display: flex; flex-direction: column;
+  background: var(--panel-bg); color: var(--text-main); border: 1px solid var(--highlight-color); border-radius: var(--base-radius); box-shadow: 0 0.6rem 2rem rgba(0, 0, 0, 0.55); }
+.ai-signpost__head { display: flex; align-items: center; gap: 0.5rem; padding: 0.55rem 0.5rem 0.4rem 0.8rem; cursor: move; touch-action: none; }
+.ai-signpost__title { flex: 1 1 auto; font-weight: 700; font-size: 0.95rem; }
+.ai-signpost__close { background: none; border: 0; color: var(--secondary-text); font-size: 0.95rem; padding: 0.2rem 0.45rem; cursor: pointer; }
+.ai-signpost__close:hover { color: var(--text-main); }
+.ai-signpost__steps { margin: 0; padding: 0 0.8rem 0.2rem 2.1rem; overflow-y: auto; }
+.ai-signpost__step { padding: 0.3rem 0; font-size: 0.86rem; }
+.ai-signpost__step::marker { color: var(--highlight-color); font-weight: 700; }
+.ai-signpost__text { cursor: pointer; overflow-wrap: anywhere; user-select: text; }
+.ai-signpost__go { margin-left: 0.5rem; padding: 0.1rem 0.6rem; font-size: 0.78rem; }
+.ai-signpost__step--done .ai-signpost__text { color: var(--secondary-text); text-decoration: line-through; }
+.ai-signpost__from { padding: 0.35rem 0.8rem 0.55rem; font-size: 0.72rem; color: var(--secondary-text); }
+.ai-flash { outline: 2px solid var(--highlight-color); outline-offset: -2px; animation: ai-flash 0.8s ease-in-out 4; }
+@keyframes ai-flash { 50% { box-shadow: inset 0 0 0 2rem color-mix(in srgb, var(--highlight-color) 28%, transparent), 0 0 1rem var(--highlight-color); } }
+.mcp-disconnect { margin-left: auto; }
+.mcp-activity { max-height: 28rem; overflow-y: auto; }
+.mcp-log { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr) auto; gap: 0.1rem 0.8rem; padding: 0.3rem 0.2rem; font-size: 0.85rem; border-bottom: 1px solid color-mix(in srgb, var(--border-color) 60%, transparent); }
+.mcp-log__time { color: var(--secondary-text); white-space: nowrap; }
+.mcp-log--read .mcp-log__name { color: var(--secondary-text); }
+.mcp-log__detail { grid-column: 2 / -1; color: var(--secondary-text); font-size: 0.76rem; overflow-wrap: anywhere; user-select: text; }
+.mcp-log--failed .mcp-log__detail { color: var(--error); }
+.mcp-log--failed .mcp-log__state { color: var(--error); }
+.modal--settings .mcp-settings .api-preset--on { border-color: var(--highlight-color); color: var(--highlight-color); background: color-mix(in srgb, var(--highlight-color) 15%, transparent); }
+.mcp-settings .mcp-found { margin: 0 0 0.7rem; font-size: 0.8rem; color: var(--secondary-text); overflow-wrap: anywhere; user-select: text; }
+.mcp-settings .mcp-found--missing { color: var(--error); }
+.mcp-bundle-result { margin: 0.4rem 0 0.8rem; }
+.mcp-device { border: 1px solid var(--border-color); border-radius: var(--base-radius); padding: 0.5rem 0.7rem; margin-bottom: 0.5rem; }
+.mcp-device__level, .mcp-device__add input { background-color: var(--bg-color); border: 1px solid var(--border-color); border-radius: var(--base-radius); color: var(--text-main); font: inherit; padding: 0.3rem 0.5rem; }
+.mcp-device__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.4rem; }
+.mcp-device__name { font-weight: 600; overflow-wrap: anywhere; }
+.mcp-device__seen { font-size: 0.75rem; color: var(--secondary-text); }
+.mcp-device__actions, .mcp-device__add { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.mcp-device__add { margin-top: 0.3rem; }
+.modal--settings .mcp-settings select.mcp-device__level { width: auto; flex: 0 0 auto; }
+.mcp-device__add input { flex: 1 1 10rem; min-width: 0; }
+.mcp-firewall { margin-bottom: 0.6rem; }
+.mcp-templates { margin: 0; padding-left: 1.1rem; font-size: 0.85rem; line-height: 1.6; }
+
+/* Eigene Darstellungen */
+.theme-design__list { display: flex; flex-direction: column; gap: 0.35rem; max-height: 16rem; overflow-y: auto; margin-bottom: 1rem; }
+.theme-design__item { text-align: left; }
+.theme-design__item--active, .theme-profile--active .theme-profile__name { border-color: var(--highlight-color); color: var(--highlight-color); }
+.theme-design__new { display: flex; flex-direction: column; gap: 0.5rem; }
+
+/* Bild der Oberflaeche (app/ui_shot.py): keine voruebergehenden Meldungen */
+html.oc-shot #toast-container, html.oc-shot .connection-overlay { display: none !important; }
+
+/* Frage der KI */
+.ai-ask__text { white-space: pre-line; overflow-wrap: anywhere; user-select: text; }
+#ai-ask-buttons { flex-wrap: wrap; }
+
+/* =======================================================================
+ * Gestaltungs-Panels: Trennlinie und Textfeld (static/js/dashboard_panels.js)
+ * ===================================================================== */
+/* ohne "Rahmen und Hintergrund" nur Linie bzw. Text; Farben, Rahmen und Schatten des Panels sind dann ausgeblendet */
+.workspace-panel:is([data-panel-type="divider"], [data-panel-type="textbox"]):not(:has(.dash--framed)) {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+/* im Betrieb nie im Weg: Klicks gehen an das, was darunter liegt */
+.workspace-panel:is([data-panel-type="divider"], [data-panel-type="textbox"]) { pointer-events: none; }
+.edit-mode .workspace-panel:is([data-panel-type="divider"], [data-panel-type="textbox"]) { pointer-events: auto; }
+.edit-mode .workspace-panel:is([data-panel-type="divider"], [data-panel-type="textbox"]):not(:has(.dash--framed)) {
+  outline: 1px dashed var(--secondary-text);
+  outline-offset: -1px;
+}
+.workspace-panel:is([data-panel-type="divider"], [data-panel-type="textbox"]) .panel__content {
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+}
+
+.dash { flex: 1; min-width: 0; min-height: 0; }
+.dash--line { display: flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0 0.2rem; }
+.dash__line { flex: 1 1 0; min-width: 0; height: 0; border-top: var(--dash-width) var(--dash-style) var(--dash-color); }
+.dash__caption { flex: 0 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; line-height: 1.2; }
+.dash--line[data-align="start"] .dash__line--before,
+.dash--line[data-align="end"] .dash__line--after { flex: 0 0 0.75rem; }
+.dash--line:not(:has(.dash__caption:not([hidden]))) { gap: 0; }          /* ohne Beschriftung eine durchgehende Linie */
+.dash--line.dash--vertical { flex-direction: column; padding: 0.2rem 0; }
+.dash--vertical .dash__line { width: 0; height: auto; min-height: 0; border-top: none; border-left: var(--dash-width) var(--dash-style) var(--dash-color); }
+.dash--vertical .dash__caption { writing-mode: vertical-rl; transform: rotate(180deg); }
+.dash--vertical[data-align="start"] .dash__line--before,
+.dash--vertical[data-align="end"] .dash__line--after { flex: 0 0 0.75rem; }
+
+.dash--textbox { display: flex; flex-direction: column; justify-content: center; padding: 0.15rem 0.4rem; overflow: hidden; }
+.dash--textbox[data-valign="top"] { justify-content: flex-start; }
+.dash--textbox[data-valign="bottom"] { justify-content: flex-end; }
+.dash__text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.25; }
+.edit-mode .dash__text:empty::before { content: attr(aria-label); color: var(--secondary-text); font-weight: 400; }
+

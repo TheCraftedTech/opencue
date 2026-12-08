@@ -584,6 +584,7 @@
           <button type="button" class="settings-modal__category" data-settings-category="dictation" id="settings-dictation-category" hidden><span data-i18n="DICT_CATEGORY">Dictation</span></button>
           <div class="settings-modal__group" data-i18n="SETTINGS_GROUP_ASSISTANT">Assistant</div>
           <button type="button" class="settings-modal__category" data-settings-category="ai" id="settings-ai-category" hidden><span data-i18n="AI_CATEGORY">AI assistant</span></button>
+          <button type="button" class="settings-modal__category" data-settings-category="mcp" id="settings-mcp-category" hidden><span data-i18n="MCP_CATEGORY">MCP server</span></button>
           <div class="settings-modal__group" data-i18n="SETTINGS_GROUP_ADVANCED">Advanced</div>
           <button type="button" class="settings-modal__category" data-settings-category="advanced"><span data-i18n="TB_CATEGORY">Toolbar &amp; internet</span></button>
           <button type="button" class="settings-modal__category" data-settings-category="defaults" id="settings-defaults-category" hidden><span data-i18n="DEFAULTS_CATEGORY">Defaults</span></button>
@@ -1156,6 +1157,12 @@
           <section class="settings-modal__pane" data-settings-pane="ai">
             <p class="settings-pane-intro" data-i18n="SETTINGS_INTRO_AI">Chat with a language model that runs on your own computer (Ollama).</p>
             <div id="settings-ai-root" class="ai-settings" data-search-keys="AI_ENABLE AI_URL AI_KEY AI_TEST AI_MODEL_DEFAULT_LABEL AI_SECTION_BEHAVIOUR AI_DEFAULT_MODE AI_AUTO_TITLE AI_TOOLS_MODE AI_SECTION_PERMS AI_PERM_READ AI_PERM_WRITE AI_PERM_CRITICAL AI_SECTION_ALLOWED AI_SECTION_ADVANCED AI_NUM_CTX AI_TEMPERATURE AI_NUM_PREDICT AI_TIMEOUT"></div>
+          </section>
+
+          <!-- MCP-Server: eine KI auf diesem Rechner programmiert die Show mit (static/js/mcp_settings.js, app/mcp/) -->
+          <section class="settings-modal__pane" data-settings-pane="mcp">
+            <p class="settings-pane-intro" data-i18n="SETTINGS_INTRO_MCP">Let an AI program such as Claude work on your show.</p>
+            <div id="settings-mcp-root" class="api-settings mcp-settings" data-track-skip data-search-keys="MCP_ENABLE MCP_HINT MCP_PORT MCP_NETWORK MCP_NETWORK_ENABLE MCP_DEVICES MCP_TEMPLATES MCP_CONNECT MCP_DESKTOP_HINT MCP_CODE_HINT MCP_KEY MCP_KEY_NEW MCP_PERMS MCP_LEVEL_READ MCP_LEVEL_WRITE MCP_LEVEL_HIGH MCP_DETAILS MCP_ACTIVITY MCP_DISCONNECT"></div>
           </section>
 
           <!-- Tastatur: Kuerzel anzeigen, eigene Tastenbelegung (static/js/controls_settings.js, static/js/hotkeys.js) -->
@@ -2087,6 +2094,50 @@
   </div>
 
   <!-- Medium hinzufuegen: Dateiauswahl (die Datei wird in den lokalen Medien-Ordner kopiert) -->
+
+  <!-- Frage der KI (MCP-Funktion ask_user) -->
+  <div class="modal-backdrop" data-modal-backdrop="ai-ask" aria-hidden="true">
+    <div class="modal modal--xs" role="dialog" aria-modal="true" aria-labelledby="ai-ask-title">
+      <div class="modal__header">
+        <span id="ai-ask-title">Question from the AI</span>
+        <button type="button" class="modal__close" data-modal-close="ai-ask" aria-label="Close" data-i18n-aria="CLOSE">&times;</button>
+      </div>
+      <div class="modal__body">
+        <p id="ai-ask-text" class="ai-ask__text"></p>
+        <p class="theme-hint" data-i18n="MCP_GUIDE_FROM">From the AI (MCP server)</p>
+      </div>
+      <div class="modal__footer" id="ai-ask-buttons"></div>
+    </div>
+  </div>
+
+  <!-- Eigene Darstellungen (Einstellungen -> Darstellung -> Eigenes): vorhandene anwenden oder neue anlegen -->
+  <div class="modal-backdrop" data-modal-backdrop="theme-design" aria-hidden="true">
+    <div class="modal modal--s" role="dialog" aria-modal="true" aria-labelledby="theme-design-title">
+      <div class="modal__header">
+        <span id="theme-design-title" data-i18n="THEME_DESIGN_TITLE">Own designs</span>
+        <button type="button" class="modal__close" data-modal-close="theme-design" aria-label="Close" data-i18n-aria="CLOSE">&times;</button>
+      </div>
+      <div class="modal__body">
+        <div id="theme-design-existing">
+          <p class="theme-hint" data-i18n="THEME_DESIGN_PICK">Apply one of your designs:</p>
+          <div id="theme-design-list" class="theme-design__list"></div>
+        </div>
+        <p class="theme-hint" data-i18n="THEME_DESIGN_NEW">New design</p>
+        <div class="theme-design__new">
+          <input id="theme-design-name" type="text" class="settings__text-input" maxlength="60" autocomplete="off" spellcheck="false" aria-labelledby="theme-design-title" />
+          <select id="theme-design-from">
+            <option value="current" data-i18n="THEME_DESIGN_FROM_CURRENT">Start with the current colours</option>
+            <option value="dark" data-i18n="THEME_DESIGN_FROM_DARK">Start with Dark</option>
+            <option value="light" data-i18n="THEME_DESIGN_FROM_LIGHT">Start with Light</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal__footer">
+        <button type="button" data-modal-cancel="theme-design" class="modal__button" data-i18n="CANCEL">Cancel</button>
+        <button type="button" id="theme-design-create" class="modal__button modal__button--primary" data-i18n="THEME_DESIGN_CREATE">Create</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Medium entfernen: eigener Bestaetigungsdialog mit den Folgen -->
   <div class="modal-backdrop" data-modal-backdrop="media-remove" aria-hidden="true">
@@ -3132,6 +3183,7 @@
   <script src="/static/js/dictation.js{% if asset_v %}?v={{ asset_v }}{% endif %}"></script>
   <script src="/static/js/ai_panel.js{% if asset_v %}?v={{ asset_v }}{% endif %}"></script>
   <script src="/static/js/chat_panel.js{% if asset_v %}?v={{ asset_v }}{% endif %}"></script>
+  <script src="/static/js/dashboard_panels.js{% if asset_v %}?v={{ asset_v }}{% endif %}"></script>
   <script src="/static/js/media_player.js{% if asset_v %}?v={{ asset_v }}{% endif %}"></script>
   <script src="/static/js/stream_panel.js{% if asset_v %}?v={{ asset_v }}{% endif %}"></script>
   <script src="/static/js/panel_window.js{% if asset_v %}?v={{ asset_v }}{% endif %}"></script>
@@ -3171,6 +3223,8 @@
   <script src="/static/js/help_viewer.js{% if asset_v %}?v={{ asset_v }}{% endif %}"></script>
   <script src="/static/js/updater.js{% if asset_v %}?v={{ asset_v }}{% endif %}"></script>
   <script src="/static/js/api_settings.js{% if asset_v %}?v={{ asset_v }}{% endif %}"></script>
+  <script src="/static/js/mcp_settings.js{% if asset_v %}?v={{ asset_v }}{% endif %}"></script>
+  <script src="/static/js/ai_signpost.js{% if asset_v %}?v={{ asset_v }}{% endif %}"></script>
   <script src="/static/js/fx_picker.js{% if asset_v %}?v={{ asset_v }}{% endif %}"></script>
   <script src="/static/js/sim3d_boot.js{% if asset_v %}?v={{ asset_v }}{% endif %}"></script>
   <script src="/static/js/fixture_library.js{% if asset_v %}?v={{ asset_v }}{% endif %}"></script>

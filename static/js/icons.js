@@ -72,6 +72,8 @@ const Icons = (() => {
     keys: '<rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 11v.01M11 11v.01M15 11v.01M8 14h8"/>',
     button: '<rect x="3.5" y="7.5" width="17" height="9" rx="4.5"/><circle cx="12" cy="12" r="2"/>',
     fader: '<path d="M6 4v16M12 4v16M18 4v16"/><rect x="4" y="13" width="4" height="3" rx="1"/><rect x="10" y="7" width="4" height="3" rx="1"/><rect x="16" y="10" width="4" height="3" rx="1"/>',
+    divider: '<path d="M3 12h18"/><path d="M7 6.5h10M7 17.5h10" stroke-dasharray="2 3"/>',
+    textbox: '<path d="M5 7V4.5h14V7M12 4.5v15M9 19.5h6"/>',
     toggle: '<rect x="2.5" y="7.5" width="19" height="9" rx="4.5"/><circle cx="16.5" cy="12" r="2.5" fill="currentColor"/>',
     lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',
     unlock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 017.6-1.7"/>',

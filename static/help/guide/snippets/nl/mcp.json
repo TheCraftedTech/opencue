@@ -1,0 +1,144 @@
+[
+ {
+  "id": "mcp-001",
+  "page": "mcp",
+  "path": [
+   "AI bedient OpenCue (MCP-server)"
+  ],
+  "title": "AI bedient OpenCue (MCP-server)",
+  "keywords": [],
+  "text": "Via de **MCP-server** kan een AI op deze computer (bijvoorbeeld **Claude Desktop** of **Claude Code**) je show lezen en programmeren: armaturen patchen, cues en effecten maken, het 3D-podium inrichten, toetsen toewijzen en meer. Je schrijft in gewone zinnen wat je wilt. Wat de AI mag, bepaal jij in OpenCue.\n\nDit is niet de ingebouwde *AI-assistent*: daar werkt een lokaal model, hier maakt een apart AI-programma verbinding met OpenCue."
+ },
+ {
+  "id": "mcp-002",
+  "page": "mcp",
+  "path": [
+   "AI bedient OpenCue (MCP-server)",
+   "1. Verbinden"
+  ],
+  "title": "1. Verbinden",
+  "keywords": [],
+  "text": "1. Open **Instellingen → MCP-server**, zet **MCP-server inschakelen** aan en klik op **Opslaan**.\n2. **Claude Desktop:** klik op **Instellen**. OpenCue maakt een klein bestand waarmee Claude Desktop de verbinding installeert. Dat is maar één keer nodig.\n3. **Claude Code:** kopieer de getoonde regel en voer die één keer uit in een terminal. Hij bevat je sleutel, geef hem niet door.\n\nZonder extra toestemming kan alleen deze computer verbinden. Start na een update van OpenCue zowel OpenCue als het AI-programma één keer opnieuw."
+ },
+ {
+  "id": "mcp-003",
+  "page": "mcp",
+  "path": [
+   "AI bedient OpenCue (MCP-server)",
+   "2. Vanaf een ander apparaat"
+  ],
+  "title": "2. Vanaf een ander apparaat",
+  "keywords": [],
+  "text": "**In hetzelfde netwerk** (een laptop met Claude Code, een tweede pc met Claude Desktop):\n\n1. **Instellingen → MCP-server → Netwerk:** zet **Bereikbaar in het netwerk** aan en druk op **Opslaan**. Ontbreekt de regel in de Windows Firewall, dan maakt de knop eronder die aan.\n2. Voeg onder **Apparaten** er een toe voor elke computer en kies de rechten: **Alleen lezen**, **Lezen en wijzigen** of **Zoals deze pc**. Geen apparaat mag meer dan de rechtenschakelaars toestaan.\n3. **Claude Code:** **Opdracht voor Claude Code kopiëren** en de regel in een terminal op de andere computer uitvoeren. **Claude Desktop:** maak het **Bestand voor Claude Desktop**, kopieer het naar de andere computer en installeer het daar als extensie.\n\n- Elk apparaat heeft een eigen sleutel. **Verwijderen** sluit het meteen buiten. De sleutel van deze pc werkt nooit vanuit het netwerk.\n- De verbinding is **niet versleuteld**. Zet dit alleen aan in een netwerk dat je vertrouwt, niet op de wifi van een onbekende zaal. Adressen van het internet worden geweigerd.\n- Bestandspaden die je de AI geeft, staan altijd op de computer met OpenCue."
+ },
+ {
+  "id": "mcp-004",
+  "page": "mcp",
+  "path": [
+   "AI bedient OpenCue (MCP-server)",
+   "2. Vanaf een ander apparaat"
+  ],
+  "title": "2. Vanaf een ander apparaat (2)",
+  "keywords": [],
+  "text": "**Vanaf je telefoon, ook onderweg:** gebruik **Remote Control** van Claude Code. Start op de computer `claude remote-control` en open de sessie in de Claude-app. OpenCue hoeft daarvoor niet in het netwerk bereikbaar te zijn; de computer moet aanstaan en de sessie lopen. De Claude-app kan niet rechtstreeks met OpenCue verbinden."
+ },
+ {
+  "id": "mcp-005",
+  "page": "mcp",
+  "path": [
+   "AI bedient OpenCue (MCP-server)",
+   "3. Rechten"
+  ],
+  "title": "3. Rechten",
+  "keywords": [],
+  "text": "Elke functie heeft een eigen schakelaar. Ze zijn per **onderdeel** gesorteerd, en binnen elk onderdeel in drie soorten:\n\n| Soort | Betekenis |\n| --- | --- |\n| **Lezen** | De AI ziet iets maar verandert niets. |\n| **Wijzigen** | De AI maakt en wijzigt dingen. |\n| **Kritiek** | Verwijderen, overschrijven, opdrachten uitvoeren en ingrepen die direct gevolgen hebben (DMX-uitgang, netwerkpoort). |\n\n- De knoppen **Alleen lezen**, **Schrijven**, **Alles incl. kritiek** en **Alles uit** vullen alleen de schakelaars in. Daarna kun je elke schakelaar apart wijzigen.\n- Naast elk onderdeel zetten de knoppen **Lezen**, **Wijzigen** en **Kritiek** die hele soort van het onderdeel om.\n- Klap een onderdeel open om elke functie apart te zien.\n- Heb je een **aangepaste** keuze, dan staan functies die met een update bijkomen eerst uit.\n- Vergeet niet op **Opslaan** te klikken."
+ },
+ {
+  "id": "mcp-006",
+  "page": "mcp",
+  "path": [
+   "AI bedient OpenCue (MCP-server)",
+   "4. Wat de AI kan"
+  ],
+  "title": "4. Wat de AI kan",
+  "keywords": [],
+  "text": "| Onderdeel | Voorbeelden |\n| --- | --- |\n| Shows en back-ups | opslaan, openen, back-uppen, terugzetten |\n| Armaturen en groepen | patchen, adressen, groepen, MVR importeren en exporteren, de weergave *Layout* van de selectie opbouwen |\n| Armaturenbibliotheek | eigen armatuurtypes maken |\n| Programmer, variabelen, cues, effecten | looks bouwen, cues opslaan, effecten maken |\n| Effectscripts | nieuwe effecten schrijven en eerst zonder lampen controleren |\n| Muziek en tijdlijn | muziek analyseren en er een lichtshow bij bouwen |\n| Tijdschema, sneltoetsen, MIDI, OSC, DMX-ingang | bijvoorbeeld „start cue 1 om 19 uur” of „toets F6 voert een opdracht uit” |\n| DMX-uitgang en instellingen | Art-Net, sACN, USB, poort, taal, kleuren, standaardwaarden |\n| 3D-podium, indelingen en panelen | podium bouwen, lampen richten, er beelden van bekijken, het scherm indelen |\n| Chat en notities | checklists en berichten voor jou |\n| Bestanden verwijderen en prullenbak | indelingen, podia, media, effectscripts en meer verwijderen (*kritiek*), uit de prullenbak terughalen |\n| Overzicht en veel wijzigingen | de hele show controleren, alle cues met inhoud lezen, veel cues tegelijk hernoemen |\n| Bestanden van het internet | een 3D-model (STL, OBJ), afbeelding, geluid, video of GDTF van een directe link laden (*kritiek*); armaturen op GDTF Share zoeken en laden |\n| Schermen, streams, MIDI | afbeeldingen en video's op schermen van het 3D-podium zetten, camerastreams toevoegen, een MIDI-signaal “leren” |"
+ },
+ {
+  "id": "mcp-007",
+  "page": "mcp",
+  "path": [
+   "AI bedient OpenCue (MCP-server)",
+   "4. Wat de AI kan"
+  ],
+  "title": "4. Wat de AI kan (2)",
+  "keywords": [],
+  "text": "Voor GDTF Share meld je je zelf één keer aan in de armaturenbibliotheek; de AI krijgt het wachtwoord nooit. Van een link laadt ze alleen vanaf het internet, niet uit je netwerk, en voert niets ervan uit.\n\nZe kan ook een **beeld van de interface** maken met elke opgeslagen indeling, zonder je venster om te schakelen.\n\nVan het **3D-podium** maakt ze beelden vanaf elk punt en in elke richting, of een **overzicht**: een raster van 3 × 3 vakken met de acht kanten en het bovenaanzicht. De armaturen dragen hun nummer en een oplichtende rand; zaallicht, nevel en helderheid kiest ze alleen voor het beeld, je podium blijft ongewijzigd. Met **richtlijnen** ziet ze waarop elke armatuur gericht is en krijgt ze de geraakte punten."
+ },
+ {
+  "id": "mcp-008",
+  "page": "mcp",
+  "path": [
+   "AI bedient OpenCue (MCP-server)",
+   "5. Sjablonen"
+  ],
+  "title": "5. Sjablonen",
+  "keywords": [],
+  "text": "Voor veelvoorkomende taken zijn er kant-en-klare sjablonen. In **Claude Desktop** vind je ze onder de plusknop bij *OpenCue*, in **Claude Code** typ je `/mcp__opencue__` en kies je er een.\n\n| Sjabloon | Wat er gebeurt |\n| --- | --- |\n| Show controleren (`check_show`) | zoekt fouten en hiaten, wijzigt niets |\n| Cue-overzicht (`cue_overview`) | alle cues met naam en wat ze doen |\n| Cues zinvol benoemen (`name_cues`) | stelt namen voor en hernoemt na jouw akkoord alles in één keer |\n| Lichtshow op muziek (`music_to_cues`) | analyseert een nummer en maakt cues op de timecode |\n| 3D-podium bouwen (`build_stage`) | op basis van je beschrijving van de zaal |\n| Indeling opruimen (`tidy_layout`) | stelt een overzichtelijkere indeling voor |\n\nSjablonen geven geen extra rechten."
+ },
+ {
+  "id": "mcp-009",
+  "page": "mcp",
+  "path": [
+   "AI bedient OpenCue (MCP-server)",
+   "6. Wat de AI nooit kan"
+  ],
+  "title": "6. Wat de AI nooit kan",
+  "keywords": [],
+  "text": "- Wachtwoorden instellen, de toegang op afstand of de aanmelding van controllers wijzigen, API-sleutels maken.\n- De MCP-server en zijn rechten wijzigen.\n- De bedieningsvergrendeling, de ingebouwde assistent, updates, de gegevensmap, automatisch starten en de firewall wijzigen.\n- De veiligheidsvragen vóór verwijderen of de automatische back-ups uitschakelen.\n- De prullenbak legen of iets definitief verwijderen: wat de AI verwijdert, blijft 7 dagen in de prullenbak.\n\nAls het paneel voor een bediener is vergrendeld, mag de AI alleen afspelen en bedienen."
+ },
+ {
+  "id": "mcp-010",
+  "page": "mcp",
+  "path": [
+   "AI bedient OpenCue (MCP-server)",
+   "7. Wegwijzer, vensters en vragen"
+  ],
+  "title": "7. Wegwijzer, vensters en vragen",
+  "keywords": [],
+  "text": "Als je zelf iets moet doen (een wachtwoord instellen, een kabel insteken) of iets wilt leren, kan de AI in OpenCue een **wegwijzerkaart** tonen: genummerde stappen rechtsonder.\n\n- **Tonen** opent de bijbehorende instellingenpagina, het menu, de handleiding of het paneel en laat de plek oplichten. Er wordt niets voor je aangeklikt.\n- Een klik op de tekst vinkt de stap af.\n- Sleep de kaart aan de titel om haar te verplaatsen; **✕** sluit haar.\n- De AI kan ook een **venster openen** (bijvoorbeeld de MIDI- of toetsentoewijzing) of je in een eigen dialoog een **vraag met knoppen** stellen en met je antwoord verdergaan.\n\nDe kaart verschijnt alleen op deze computer, niet op verbonden tablets."
+ },
+ {
+  "id": "mcp-011",
+  "page": "mcp",
+  "path": [
+   "AI bedient OpenCue (MCP-server)",
+   "8. Veiligheid"
+  ],
+  "title": "8. Veiligheid",
+  "keywords": [],
+  "text": "- Vóór de eerste wijziging maakt OpenCue een **back-up** van de show (*Bestand → Back-up herstellen*).\n- **Wat de AI deed** toont de aanroepen. De laatste 1000 aanroepen blijven daar bewaard, ook na een herstart.\n- **Nu verbreken** schakelt de server direct uit.\n- Tijdens een lopend evenement is **Alleen lezen** of **Alles uit** de veilige keuze."
+ },
+ {
+  "id": "mcp-012",
+  "page": "mcp",
+  "path": [
+   "AI bedient OpenCue (MCP-server)",
+   "9. Als het niet werkt"
+  ],
+  "title": "9. Als het niet werkt",
+  "keywords": [],
+  "text": "- **De AI vindt OpenCue niet:** draait OpenCue? Is de server ingeschakeld en opgeslagen?\n- **Een functie ontbreekt:** staat de schakelaar aan? Start het AI-programma na een wijziging opnieuw.\n- **Claude Code wordt geweigerd:** na **Nieuwe sleutel maken** moet de regel opnieuw worden uitgevoerd."
+ },
+ {
+  "id": "mcp-013",
+  "page": "mcp",
+  "path": [
+   "AI bedient OpenCue (MCP-server)",
+   "10. Voorbeelden"
+  ],
+  "title": "10. Voorbeelden",
+  "keywords": [],
+  "text": "- „Patch 8 led-PARs vanaf adres 1 en bouw vijf kleurstemmingen als cues.”\n- „Schrijf een effect waarbij een witte stip over de lampen loopt en zet het op groep 1.”\n- „Start de cuelijst Inloop elke dag om 19 uur.”\n- „Zet blackout op toets F9.”\n- „Laat me zien waar ik het wachtwoord voor toegang op afstand instel.”\n- “Geef alle cues in akte 1 zinvolle namen.”\n- “Laad dit podiumdeel als STL van deze link en zet het achter op het podium.”"
+ }
+]

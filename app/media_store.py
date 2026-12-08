@@ -8,7 +8,9 @@ Medien (Video/Audio) der Show: Ablage und Pruefung.
   nichts liegt doppelt, ein Name kann nie auf andere Ordner zeigen. Es gibt kein Verknuepfen und kein Einbetten in die Showfile.
 - Die Show kennt nur Metadaten (Id, Name, Typ, Groesse, Dauer). Die Bytes gehen nie in WebSocket-Schnappschuesse oder die Showfile; abgespielt wird ueber
   GET /api/media/<id> (mit Bereichsanfragen, damit Vor-/Zurueckspulen geht). Wer eine Show weitergibt, nimmt die Medien im Export-Paket (ZIP) mit (app/file_manager.py).
-- Entfernen loescht die Kopie wirklich (ausser eine andere gespeicherte Show nennt sie noch).
+- BIBLIOTHEK: Alle Dateien im Medien-Ordner stehen in jeder Show zur Verfuegung (Dateimanager, Auswahl). Weil die Dateien nur ihre Pruefsumme heissen, merkt sich
+  media/library.json Name, Art und Dauer (fehlt ein Eintrag, kommt er aus den gespeicherten Shows). Benutzt eine Show ein Medium, wird es in ihre Liste aufgenommen.
+- Loeschen im Dateimanager nimmt die Datei wirklich weg (Papierkorb); eine Show zu loeschen laesst die Medien stehen.
 - Dateitypen werden am Inhalt erkannt (Magic Bytes), nicht an der Endung.
 """
 from __future__ import annotations
@@ -18,8 +20,9 @@ import json
 import os
 import re
 import tempfile
+import threading
 from pathlib import Path
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 from app import paths as _paths
 
@@ -107,7 +110,9 @@ def ingest(temp_path: Path, filename: str, size: int, digest: str, duration_ms: 
         duration = max(0, int(float(duration_ms))) if duration_ms not in (None, "") else None
     except (TypeError, ValueError):
         duration = None
-    return {"id": digest, "name": clean_name(filename), "mime": mime, "kind": art, "size": size, "duration_ms": duration}
+    meta = {"id": digest, "name": clean_name(filename), "mime": mime, "kind": art, "size": size, "duration_ms": duration}
+    meta["name"] = remember(meta)["name"]                        # dieselbe Datei behaelt den Namen, unter dem sie schon bekannt ist
+    return meta
 
 
 def file_digest(path: Path) -> Tuple[str, int]:
@@ -132,20 +137,16 @@ def exists(meta_or_id: Any) -> bool:
     meta = meta_or_id if isinstance(meta_or_id, dict) else {"id": meta_or_id}
     path = file_path(meta)
     return bool(path and path.is_file())
-def delete_stored(media_id: str) -> bool:
-    """Die Kopie im Medien-Ordner loeschen. Rueckgabe: wurde etwas geloescht?"""
+def stored_file(media_id: str) -> Optional[Path]:
+    """Die Kopie im Medien-Ordner, bevor sie in den Papierkorb geht (app/trash.py); die zwischengespeicherte Wellenform wird dabei verworfen."""
     path = path_for(media_id)
     if path is None or not path.is_file():
-        return False
+        return None
     try:
-        path.unlink()
-        try:
-            path.with_name(path.name + ".peaks").unlink()                     # die zwischengespeicherte Wellenform (app/media_peaks.py) geht mit
-        except OSError:
-            pass
-        return True
+        path.with_name(path.name + ".peaks").unlink()                     # nur ein Zwischenspeicher (app/media_peaks.py), entsteht neu
     except OSError:
-        return False
+        pass
+    return path
 
 
 def ids_in_showfile(path: Any) -> list:
@@ -159,28 +160,113 @@ def ids_in_showfile(path: Any) -> list:
         if isinstance(entry, dict) and ID_RE.match(str(entry.get("id", ""))):
             found.append(str(entry["id"]))
     return found
-def referenced_elsewhere(media_id: str, directories: list, exclude: Optional[str] = None) -> Optional[str]:
-    """Nennt eine andere gespeicherte Showfile, die dieses Medium noch erwaehnt (reine Textsuche nach der ID, ohne zu parsen)."""
-    needle = media_id.encode("ascii", "ignore")
+
+
+# ------------------------------------------------------------------------------------------ Bibliothek (alle Dateien im Medien-Ordner)
+_INDEX_LOCK = threading.RLock()
+
+
+def _index_path() -> Path:
+    return store_dir() / "library.json"
+
+
+def _read_index() -> Dict[str, Dict[str, Any]]:
+    try:
+        data = json.loads(_index_path().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    entries = (clean_entry(e) for e in (data.values() if isinstance(data, dict) else []))
+    return {e["id"]: e for e in entries if e}
+
+
+def _write_index(index: Dict[str, Dict[str, Any]]) -> None:
+    try:
+        store_dir().mkdir(parents=True, exist_ok=True)
+        temp = _index_path().with_suffix(".tmp")
+        temp.write_text(json.dumps(index, indent=1, ensure_ascii=False), encoding="utf-8")
+        os.replace(temp, _index_path())
+    except OSError:
+        pass                                                     # nur Namen: beim naechsten Mal neu aus den Shows
+
+
+def remember(meta: Dict[str, Any], rename: bool = False) -> Dict[str, Any]:
+    """Name und Art eines Mediums in der Bibliothek merken. Ein bekannter Name bleibt, ausser beim Umbenennen. Rueckgabe: der Bibliotheks-Eintrag."""
+    entry = clean_entry(meta)
+    if entry is None:
+        return dict(meta)
+    with _INDEX_LOCK:
+        index = _read_index()
+        old = index.get(entry["id"])
+        if old is not None:
+            entry = {**old, "name": entry["name"] if rename else old["name"], "duration_ms": entry["duration_ms"] or old["duration_ms"]}
+        if entry != old:
+            index[entry["id"]] = entry
+            _write_index(index)
+    return entry
+
+
+def lookup(media_id: str) -> Optional[Dict[str, Any]]:
+    """Ein Medium der Bibliothek, dessen Datei es gibt (schnell: ohne die Shows zu lesen)."""
+    if not exists(media_id):
+        return None
+    return _read_index().get(media_id)
+
+
+def library(show_dirs: Iterable[Any] = ()) -> Dict[str, Dict[str, Any]]:
+    """Alle Medien im Ordner: {id: Metadaten}. Unbekannte Dateien bekommen ihren Namen aus den gespeicherten Shows (neueste zuerst), sonst aus dem Inhalt."""
+    try:
+        files = {p.name: p for p in store_dir().iterdir() if ID_RE.match(p.name) and p.is_file()}
+    except OSError:
+        return {}
+    with _INDEX_LOCK:
+        index = _read_index()
+        unknown = set(files) - set(index)
+        if unknown:
+            shows: List[Path] = []
+            for directory in show_dirs:
+                shows += list(Path(directory).glob("*.json"))
+            for path in sorted(shows, key=lambda p: p.stat().st_mtime, reverse=True):
+                try:
+                    data = json.loads(path.read_text(encoding="utf-8"))
+                    entries = list((data.get("media") or {}).values())
+                except (OSError, ValueError, AttributeError):
+                    continue
+                for raw in entries:
+                    entry = clean_entry(raw)
+                    if entry and entry["id"] in unknown:
+                        index[entry["id"]] = entry
+                        unknown.discard(entry["id"])
+                if not unknown:
+                    break
+            for media_id in unknown:
+                try:
+                    with open(files[media_id], "rb") as handle:
+                        kind = sniff(handle.read(64))
+                except OSError:
+                    continue
+                if kind:
+                    index[media_id] = {"id": media_id, "name": f"{kind[1]}-{media_id[:8]}.{kind[2]}", "mime": kind[0], "kind": kind[1], "size": 0, "duration_ms": None}
+            _write_index(index)
+    return {media_id: {**index[media_id], "size": path.stat().st_size} for media_id, path in files.items() if media_id in index}
+
+
+def shows_using(media_ids: Iterable[str], directories: Iterable[Any], exclude: Optional[str] = None) -> Dict[str, List[str]]:
+    """{id: [Namen der gespeicherten Shows, die das Medium nennen]} - jede Show wird nur einmal gelesen (Textsuche nach der ID)."""
+    wanted = [m for m in media_ids if ID_RE.match(m)]
+    found: Dict[str, List[str]] = {}
     skip = os.path.normcase(str(exclude)) if exclude else None
     for directory in directories:
-        try:
-            files = [p for p in Path(directory).glob("*.json") if p.is_file()]
-        except OSError:
-            continue
-        for path in files:
+        for path in sorted(Path(directory).glob("*.json")):
             if skip and os.path.normcase(str(path)) == skip:
                 continue
             try:
-                tail = b""
-                with open(path, "rb") as handle:
-                    for chunk in iter(lambda: handle.read(4 * 1024 * 1024), b""):
-                        if needle in tail + chunk:
-                            return path.stem
-                        tail = chunk[-(len(needle) - 1):]
+                data = path.read_bytes()
             except OSError:
                 continue
-    return None
+            for media_id in wanted:
+                if media_id.encode("ascii") in data:
+                    found.setdefault(media_id, []).append(path.stem)
+    return found
 
 
 # ------------------------------------------------------------------------------------------ Showfile (nur Metadaten)

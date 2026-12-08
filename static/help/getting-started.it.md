@@ -81,6 +81,7 @@ Tutto il resto sono **pannelli** che disponi liberamente. I più importanti:
 | **Audio** | Analisi musicale dal vivo (spettro, beat, tempo): luci e cue possono reagire alla musica |
 | **Controllo semplice** | Una superficie di controllo semplice da consegnare: scegliere le luci per tessera, **joystick**, luminosità, campo colore, zoom, gobo – vedi *Accesso remoto → Modalità operatore* |
 | **Pulsante**, **Fader**, **Interruttore** | Pulsanti, fader e interruttori on/off propri che eseguono comandi (o li scrivono nella riga di comando) |
+| **Separatore**, **Campo di testo** | Linee e testi propri per trasformare il layout in una dashboard |
 
 Aggiungi pannelli con **Modifica → Aggiungi pannello…**.
 
@@ -148,7 +149,7 @@ Il pannello **Monitor DMX** mostra esattamente cosa viene inviato. Il pulsante *
 
 ## 7. Personalizzare l'interfaccia
 
-- **Modalità modifica** (**Modifica → Modifica pannelli**, `Ctrl+E`): spostare e ridimensionare i pannelli (anche molto piccoli, il contenuto allora scorre), cambiarne proprietà e colori, copiarli e incollarli. Un **clic destro sull'area di lavoro vuota** aggiunge un pannello, pulsante, interruttore o fader nel punto del clic. La spunta **Modifica → Guide** attiva o disattiva le guide di allineamento durante lo spostamento (tieni premuto `Alt`: spente per un attimo).
+- **Modalità modifica** (**Modifica → Modifica pannelli**, `Ctrl+E`): spostare e ridimensionare i pannelli (anche molto piccoli, il contenuto allora scorre), cambiarne proprietà e colori, copiarli e incollarli. Un **clic destro sull'area di lavoro vuota** aggiunge un pannello, pulsante, interruttore o fader nel punto del clic. La spunta **Modifica → Guide** attiva o disattiva le guide di allineamento durante lo spostamento (tieni premuto `Alt`: spente per un attimo). Lì trovi anche il **Separatore** (colore, spessore, stile, con didascalia, orizzontale o verticale) e il **Campo di testo** (titoli, note) per la tua dashboard. Entrambi stanno sull'area di lavoro senza cornice e durante l'uso lasciano passare i clic.
 - I **layout** sono file. Creane diversi (per esempio uno piccolo per programmare e uno grande per la riproduzione) e passa dall'uno all'altro con `Ctrl+1` … `Ctrl+9` o **Visualizza → Layout**. Salva con `Ctrl+S` o nel gestore file. Crea un nuovo layout vuoto con **Modifica → Nuovo layout…**.
 - **Temi** (profili di colore): *Impostazioni → Aspetto* – scuro, chiaro o il tuo.
 - **Scala dell'interfaccia** (`Ctrl +` / `Ctrl -`): ingrandisce tutto per gli schermi touch; viene memorizzata per dispositivo.
@@ -218,5 +219,9 @@ I tuoi dati sono semplici file nella cartella dei dati (`%LOCALAPPDATA%\OpenCue`
 Per il backup copia la cartella – oppure usa l'**esportazione** del gestore file (uno show come ZIP con gli apparecchi e gli effetti di cui ha bisogno), che permette anche di spostare uno show su un altro computer.
 
 Nel **gestore file** gli elenchi *Modelli 3D*, *Media*, *Effetti* e *Apparecchi* hanno un selettore **Elenco | Gruppi** (OpenCue ricorda la tua scelta). *Gruppi* mostra prima i gruppi: effetti per tipo (Dimmer, Colore, Posizione, Gobo, Zoom, Fuoco), media per genere (Audio, Immagine, Video), apparecchi per marca e modelli 3D per **show** in cui sono usati (un modello usato in due show è in entrambi i gruppi; l'elenco lo mostra una volta). Un clic apre un gruppo, *Tutti i gruppi* riporta indietro. **Elimina non usati** (elenco *Modelli 3D*) rimuove ogni modello 3D che non è su alcun palco – né quello caricato né uno salvato – così i vecchi import non si accumulano.
+
+**Media:** l'elenco *Media* mostra **tutti** i tuoi file, anche in uno show nuovo. Quando ne scegli uno per un pannello o uno schermo, da quel momento appartiene allo show. Eliminando un file lì, finisce nel cestino; se altri show lo usano, la domanda li nomina. Eliminando uno show i suoi media restano.
+
+**Cestino:** ciò che elimini (show, disposizioni, palchi, modelli 3D, media, script degli effetti, tipi di proiettore, profili colore, chat e note) resta **7 giorni** nel cestino. Nel gestore file, sotto **Cestino**, lo ripristini (nulla viene sovrascritto, un nome occupato riceve "(2)") o lo elimini definitivamente. OpenCue rimuove le voci scadute all'avvio.
 
 La disinstallazione di OpenCue chiede se eliminare anche questi dati; la risposta predefinita è **No**.

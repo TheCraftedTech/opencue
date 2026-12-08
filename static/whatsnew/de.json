@@ -1,6 +1,43 @@
 {
  "releases": [
   {
+   "version": "2.5.0",
+   "date": "2026-12-08",
+   "title": "KI programmiert mit, Papierkorb, Follow repariert",
+   "items": [
+    {
+     "icon": "chat",
+     "title": "KI steuert OpenCue",
+     "text": "Claude und andere MCP-Programme können Scheinwerfer patchen, Cues bauen, die 3D-Bühne einrichten und mehr – standardmäßig aus, mit einem Schalter je Funktion (Einstellungen → MCP-Server)."
+    },
+    {
+     "icon": "follow",
+     "title": "Follow läuft durch – bitte Timing prüfen",
+     "text": "Follow-Cues bleiben nicht mehr stehen, und ihr Delay zählt nur noch einmal. Steht auch Cue 1 auf Follow, beginnt die Liste von vorn."
+    },
+    {
+     "icon": "folder",
+     "title": "Alle Medien sichtbar",
+     "text": "Der Dateimanager zeigt alle Dateien dieses Computers. Löschen gilt dort für jede Show; eine Show zu löschen behält ihre Medien."
+    },
+    {
+     "icon": "trash",
+     "title": "Papierkorb",
+     "text": "Gelöschtes bleibt 7 Tage und lässt sich im Dateimanager zurückholen."
+    },
+    {
+     "icon": "target",
+     "title": "Ziellinien in 3D",
+     "text": "Sieh auch im Dunkeln, worauf jeder Scheinwerfer zeigt: Raum & Licht oder in den Eigenschaften eines Scheinwerfers."
+    },
+    {
+     "icon": "divider",
+     "title": "Dashboard und eigene Designs",
+     "text": "Neue Panels Trennlinie und Textfeld, und beliebig viele eigene Farbdesigns."
+    }
+   ]
+  },
+  {
    "version": "2.4.0",
    "date": "2026-11-30",
    "title": "Master und 3D repariert, Schnittstelle für eigene Hardware",

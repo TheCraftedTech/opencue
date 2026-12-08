@@ -116,6 +116,19 @@ def _dmx(state, dmx_engine) -> List[Dict[str, Any]]:
     return rows
 
 
+def _mcp_row() -> Dict[str, Any]:
+    """Der MCP-Server (eigener Anschluss): nur dieser Rechner oder auch das Netzwerk."""
+    from app.mcp.service import mcp_service
+    cfg = mcp_service.ensure_loaded()
+    if not cfg["enabled"]:
+        return _row("mcp", f":{cfg['port']}", "off", "none", "mcp", network=cfg["network"], devices=len(cfg["devices"]))
+    lan = mcp_service.lan_urls()
+    running = mcp_service.listener is not None
+    state = "ok" if running and (lan or not cfg["network"]) else "warn"
+    return _row("mcp", ", ".join(lan) if lan else f"127.0.0.1:{cfg['port']}/mcp", state, "lan" if cfg["network"] else "local", "mcp",
+                network=cfg["network"], devices=len(cfg["devices"]), error=mcp_service.error)
+
+
 def _network(state, remote, mdns, clients: int) -> List[Dict[str, Any]]:
     from app.api_v1 import store as api_store
     info = remote.remote_info(False)
@@ -136,6 +149,7 @@ def _network(state, remote, mdns, clients: int) -> List[Dict[str, Any]]:
         rows.append(_row("rest_api", "/api/v1", "warn", "local", "api", network=True, needs_remote=True))             # fuers Netzwerk gedacht, aber der Fernzugriff ist aus
     else:
         rows.append(_row("rest_api", f"/api/v1  (:{info['port']})", "ok", "lan" if api_net else "local", "api", network=api_net))
+    rows.append(_mcp_row())
     rows.append(_row("clients", str(clients), "info", "none", "", count=clients))
     return rows
 

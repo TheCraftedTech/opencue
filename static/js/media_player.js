@@ -327,7 +327,7 @@
       const res = await call("DELETE", `/api/media/${encodeURIComponent(id)}`);
       if (res.ok) {
         const d = res.data;
-        _showToast(d.file_deleted ? t("MEDIA_REMOVED_DELETED") : d.kept === "other_show" ? t("MEDIA_REMOVED_OTHER", { show: d.show || "" }) : t("MEDIA_REMOVED"), "ok", 4500, true);
+        _showToast(d.file_deleted ? t("MEDIA_REMOVED_DELETED") : t("MEDIA_REMOVED"), "ok", 4500, true);
       }
       return res;
     },
