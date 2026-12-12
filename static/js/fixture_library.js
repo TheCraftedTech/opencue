@@ -253,7 +253,7 @@
     // Tippen auf Bild oder Text oeffnet die Details (die Knoepfe rechts unten behalten ihre eigene Aktion)
     [node.querySelector(".fxlib-card__thumb"), node.querySelector(".fxlib-card__info")].forEach((part) => {
       part.classList.add("fxlib-card__open");
-      part.setAttribute("role", "button");
+      part.setAttribute("role", "button"); if (part.classList.contains("fxlib-card__thumb")) part.setAttribute("aria-label", f.name);
       part.tabIndex = 0;
       part.addEventListener("click", () => openDetails(f.id));
       part.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDetails(f.id); } });
@@ -282,7 +282,7 @@
     if (canOpen) {
       [node.querySelector(".fxlib-card__thumb"), node.querySelector(".fxlib-card__info")].forEach((part) => {
         part.classList.add("fxlib-card__open");
-        part.setAttribute("role", "button");
+        part.setAttribute("role", "button"); if (part.classList.contains("fxlib-card__thumb")) part.setAttribute("aria-label", f.name);
         part.tabIndex = 0;
         part.addEventListener("click", () => openDetails(f.id, "show"));
         part.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDetails(f.id, "show"); } });

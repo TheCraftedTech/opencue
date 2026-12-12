@@ -2006,8 +2006,11 @@ def current_value_for(template: str) -> Optional[float]:
         cl = state.cuelists.get(state.active_cuelist_id) if state.active_cuelist_id else None
         return float(state.cuelist_master(cl.id)) if cl else None
     if head in _CUELIST_KEYWORDS and body and body[-1] == "fader":
-        found = _match_cuelist(tokens[1:1 + len(body) - 1])
-        return float(state.cuelist_master(found[0].id)) if found else None
+        try:
+            found = _find_cuelist(tokens[1:len(body)])                      # per Name oder Nummer ("Cuelist 1 Fader {value}")
+        except Exception:
+            return None
+        return float(state.cuelist_master(found[0].id))
     return _attribute_value_for(tokens)
 
 
@@ -2047,6 +2050,31 @@ def _attribute_value_for(tokens: List[str]) -> Optional[float]:
     if fixture is None:
         return None
     return float(_current_pct(fixture, attr))                      # Programmer-Wert, sonst der zuletzt ausgegebene
+
+
+async def _cmd_dj(rest: List[str], broadcast: Broadcast) -> Dict[str, Any]:
+    """'DJ Program' | 'DJ Play' | 'DJ "<eigener Modus>"' | 'DJ Next': den Modus des DJ-Pults waehlen ('DJ Mode <name>' geht auch)."""
+    from app import controller_modes  # deferred
+    from app.controller_engine import controller
+    words = [str(x) for x in rest]
+    if len(words) > 1 and words[0].lower() == "mode":
+        words = words[1:]
+    if not words:
+        raise _Incomplete("DJ: Program | Play | \"<mode>\" | Next")
+    wanted = " ".join(words)
+    if wanted.lower() == "next":
+        ids = [m["id"] for m in controller_modes.listing()]
+        current = state.controller_mode()
+        target: Optional[str] = ids[(ids.index(current) + 1) % len(ids)] if current in ids else "program"
+    else:
+        target = controller_modes.resolve(wanted)
+    if target is None:
+        raise _CommandError(f"DJ: there is no mode '{wanted}' ({', '.join(m['id'] for m in controller_modes.listing())})")
+    state.select_controller_mode(target)
+    config = state.controller_config()
+    controller.configure(config)
+    await broadcast("controller_changed", {"controller": config})
+    return {"success": True, "message": f"OK: DJ console mode {target}"}
 
 
 async def _cmd_osc(rest: List[str]) -> Dict[str, Any]:
@@ -2300,6 +2328,8 @@ async def _dispatch(tokens: List[str], broadcast: Broadcast) -> Dict[str, Any]:
         return await _cmd_audio(keyword, rest, broadcast)
     if keyword == "midi":
         return await _cmd_midi(rest, broadcast)
+    if keyword == "dj":
+        return await _cmd_dj(rest, broadcast)
     if keyword == "osc":
         return await _cmd_osc(rest)
     if state.selected_fixture_ids and any(
@@ -2407,6 +2437,7 @@ _TOP_LEVEL_KEYWORDS: List[Tuple[str, Optional[str]]] = [
     ("Audio", "Start | Stop | Demo | Status"),
     ("Midi", "Note <n> [vel] | On <n> | Off <n> | CC <n> <v> | PC <n> | Panic   [Ch <1-16>] [Len <s>]"),
     ("Osc", "/address [value ...]  (sends an OSC message to the target set under Controls -> OSC)"),
+    ("DJ", 'Program | Play | "<mode>" | Next  (mode of the DJ console)'),
 ]
 _LIST_SUBCOMMANDS: List[Tuple[str, Optional[str]]] = [
     ("Go", "[Cue <number>]"), ("Back", None), ("Goto", "Cue <number>"), ("Pause", None), ("Resume", None), ("Stop", None),
@@ -2716,6 +2747,13 @@ def _suggest_cuelist_context(rest: List[str]) -> List[Suggestion]:
     return []
 
 
+def _suggest_dj(rest: List[str]) -> List[Suggestion]:
+    from app import controller_modes  # deferred
+    if rest and not (len(rest) == 1 and str(rest[0]).lower() == "mode"):
+        return []
+    return [_name_item("Program" if m["id"] == "program" else "Play" if m["id"] == "play" else m["id"], "DJ") for m in controller_modes.listing()] + [_kw("Next")]
+
+
 def _suggest_midi(rest: List[str]) -> List[Suggestion]:
     """'Midi ...': zuerst Note / On / Off / CC / PC / Panic, danach der Hinweis auf die Zahl, die als Naechstes kommt, und die Schluesselwoerter Ch / Len."""
     if not rest:
@@ -2807,6 +2845,8 @@ def _suggest_for_context(ctx_tokens: List[str]) -> List[Suggestion]:
         return [_kw("Start"), _kw("Stop"), _kw("Demo"), _kw("Status")] if not rest else []
     if keyword == "midi":
         return _suggest_midi(rest)
+    if keyword == "dj":
+        return _suggest_dj(rest)
     if keyword == "clear":
         return [_kw("Clear", "full reset")] if not rest else []
     return []

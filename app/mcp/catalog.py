@@ -15,12 +15,12 @@ from typing import Any, Dict, List, Optional
 from app.ai import tools as ai_tools
 from app.ai.guide import tools as _guide_tools  # noqa: F401  (meldet find_help an)
 from app.ai.tools.base import ToolContext, schema
-from app.mcp import fixture_tools, guide_tools, input_tools, layout_tools, map_tools, media_tools, more_tools, net_tools, script_tools, settings_tools, show_tools, signpost, stage_tools, trash_tools
+from app.mcp import controller_tools, fixture_tools, guide_tools, input_tools, layout_tools, map_tools, media_tools, more_tools, net_tools, script_tools, settings_tools, show_tools, signpost, stage_tools, trash_tools
 
-AREAS = ("show", "patch", "library", "programmer", "variables", "cues", "effects", "scripts", "control", "timeline", "schedule", "keys", "midi", "osc", "dmxin", "output",
+AREAS = ("show", "patch", "library", "programmer", "variables", "cues", "effects", "scripts", "control", "timeline", "schedule", "keys", "midi", "dj", "osc", "dmxin", "output",
          "stage", "layout", "settings", "notes", "trash", "help")
 LEVEL_RANK = {"read": 0, "write": 1, "critical": 2}
-MODULES = (stage_tools, layout_tools, fixture_tools, media_tools, guide_tools, input_tools, settings_tools, script_tools, more_tools, signpost, trash_tools, show_tools, net_tools, map_tools)
+MODULES = (stage_tools, layout_tools, fixture_tools, media_tools, guide_tools, input_tools, settings_tools, script_tools, more_tools, signpost, trash_tools, show_tools, net_tools, map_tools, controller_tools)
 
 
 @dataclass

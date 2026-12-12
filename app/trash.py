@@ -47,6 +47,7 @@ _lock = threading.RLock()
 
 # Ordner im Datenordner -> Art (fuer Loeschen ueber den OpenCue-Explorer und fuer die Anzeige)
 _FOLDER_KINDS = {"showfiles": "shows", "layouts": "layouts", "stages": "stages", "models": "models", "effects": "effects", "themes": "themes",
+                 "controller": "controller",
                  "fixtures": "fixtures", "notebook": "notebook", "chats": "assistant", "backups": "backups"}
 
 
@@ -306,7 +307,7 @@ def _json_value(path: Path, key: str) -> str:
         return ""
 
 
-_NAME_KEY = {"shows": "showfile_name", "layouts": "name", "stages": "name", "themes": "name"}
+_NAME_KEY = {"shows": "showfile_name", "layouts": "name", "stages": "name", "themes": "name", "controller": "name"}
 
 
 def _names_in(directory: Path, key: str) -> set:

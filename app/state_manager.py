@@ -77,6 +77,57 @@ MIN_PASSWORD_LENGTH = 4
 MAX_PASSWORD_LENGTH = 64
 LOCK_AUTO_CHOICES = (0, 1, 2, 5, 10, 15, 30, 60)          # Sichermodus: automatisch sperren nach so vielen Minuten ohne Eingabe (0 = nie)
 MAX_RECENT_SHOWS = 10  # Liste "Zuletzt benutzt" im Datei-Menue
+
+_SHOW_NAME_FORBIDDEN = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
+_SHOW_NAME_RESERVED = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)), *(f"LPT{i}" for i in range(1, 10))}
+
+
+def clean_show_name(name: Any, fallback: str = "Show") -> str:
+    """Dateiname einer Show aus dem eingegebenen Namen: verbotene Zeichen (auch \\ und /, damit nichts ausserhalb des Show-Ordners landet) werden zu "_",
+    hoechstens 60 Zeichen, reservierte Windows-Namen (CON, NUL ...) bekommen ein "_" angehaengt; leer = fallback. Gleiche Regeln wie bei Layouts."""
+    text = _SHOW_NAME_FORBIDDEN.sub("_", str(name or "").strip()).strip(". ")[:60].strip(". ")
+    if not text:
+        return fallback
+    if text.split(".")[0].upper() in _SHOW_NAME_RESERVED:
+        text += "_"
+    return text
+
+
+class ShowFileError(Exception):
+    """Eine Show-Datei liess sich nicht laden. code: "missing" (Datei fehlt), "invalid_json" (kein JSON / beschaedigt), "bad_structure" (falscher Aufbau)."""
+
+    def __init__(self, code: str, detail: str = "") -> None:
+        super().__init__(detail or code)
+        self.code = code
+        self.detail = detail
+
+
+# Aufbau einer Show-Datei: Feld -> erwarteter Typ (fehlende Felder sind in Ordnung, nur vorhandene muessen passen; None zaehlt als fehlend)
+_SHOWFILE_FIELDS: Dict[str, type] = {
+    "fixtures": dict, "groups": dict, "cues": list, "presets": dict, "preset_groups": list, "fx_groups": list, "fx_effects": dict, "cuelists": dict, "media": dict,
+    "runtime_state": dict,                                                                                     # Zeitplan und Timeline-Spuren bereinigen ihre Eingabe selbst (normalize)
+}
+
+
+def check_showfile_shape(data: Any) -> None:
+    """Prueft den Aufbau einer eingelesenen Show-Datei, BEVOR etwas am laufenden Stand geaendert wird (ShowFileError "bad_structure")."""
+    if not isinstance(data, dict):
+        raise ShowFileError("bad_structure", "The file is not a show (a JSON object was expected)")
+    for key, kind in _SHOWFILE_FIELDS.items():
+        value = data.get(key)
+        if value is not None and not isinstance(value, kind):
+            raise ShowFileError("bad_structure", f"Field '{key}' has the wrong type")
+    for key in ("fixtures", "presets", "cuelists"):
+        if any(not isinstance(item, dict) for item in (data.get(key) or {}).values()):
+            raise ShowFileError("bad_structure", f"An entry of '{key}' has the wrong type")
+    if any(not isinstance(item, dict) for item in (data.get("cues") or [])):
+        raise ShowFileError("bad_structure", "An entry of 'cues' has the wrong type")
+    for cuelist in (data.get("cuelists") or {}).values():
+        cues = cuelist.get("cues")
+        if cues is not None and (not isinstance(cues, list) or any(not isinstance(c, dict) for c in cues)):
+            raise ShowFileError("bad_structure", "The cues of a cue list have the wrong type")
+
+
 DEFAULT_ARTNET_IP = "auto"  # Ziel ("Target IP"): "auto" = Geraete im Netzwerk selbst finden (app/artnet_discovery.py); sonst eine feste Adresse, z. B. 2.255.255.255 (Broadcast)
 DEFAULT_ARTNET_BIND_IP = ""  # leer = Betriebssystem waehlt das Interface
 
@@ -451,6 +502,7 @@ class StateManager:
         self.osc_config: Dict[str, Any] = {"enabled": False, "port": 9000, "allow": [], "raw": False, "send": {"host": "", "port": 9001}, "bindings": []}      # OSC (App-Config, show-unabhaengig; app/osc.py)
         self.ltc_config: Dict[str, Any] = {"enabled": False, "device": "", "channel": "left", "out": {"enabled": False, "device": "", "channel": "both", "fps": 25.0, "level": 0.5}}      # LTC-Eingang (Timecode als Audiosignal; app/ltc.py), App-Config, show-unabhaengig
         self.midi: Dict[str, Any] = {"enabled": True, "output": "", "ignore": [], "clock": False, "mtc": False, "bindings": []}      # MIDI-Belegung + Ausgang (App-Config, show-unabhaengig; app/midi_engine.py)
+        self.controller: Dict[str, Any] = {}                  # DJ-Pult (App-Config): {"enabled", "echo", "mode"}; die Belegungen sind Dateien (app/controller_modes.py)
         # Programmer-Zuweisungen: fixture_id -> {kategorie: {fx_id, index, count}}.
         # Transient wie programmer_values, wird im runtime_state gespeichert.
         self.fx_assignments: Dict[str, Dict[str, Dict[str, Any]]] = {}
@@ -619,6 +671,7 @@ class StateManager:
             self.reload_theme_profiles()      # Farbprofile = Dateien im Ordner themes/ (auch ohne vorhandene Konfiguration)
         except OSError:
             pass
+        self.migrate_controller()             # Belegung des DJ-Pults aus der ersten Fassung -> Datei des Modus "Programmieren"
 
         # Startparameter (app/cli.py): --show DATEI laedt diese Show, --new-show beginnt leer (der Merker "zuletzt benutzt" bleibt dabei unveraendert)
         start_show = os.environ.get("OPENCUE_START_SHOW", "").strip()
@@ -637,7 +690,8 @@ class StateManager:
         if self.last_showfile_path and not skip_last:
             try:
                 self.load_showfile(self.last_showfile_path)
-            except Exception:
+            except Exception as exc:
+                logger.warning("[START] The last show %s could not be opened (%s: %s) - starting with an empty show", self.last_showfile_path, type(exc).__name__, exc)
                 self.last_showfile_path = None
                 self.save_app_config()  # clear stale path so we don't retry on next start
 
@@ -697,6 +751,7 @@ class StateManager:
                 "schedule": [dict(entry) for entry in self.schedule],
                 "timeline_tracks": copy.deepcopy(self.timeline_tracks),
                 "midi": dict(self.midi),
+                "controller": self.controller_config(),
                 "ltc": dict(self.ltc_config),
                 "keep_awake": self.keep_awake,
                 "undo_playback": self.undo_playback,
@@ -784,12 +839,12 @@ class StateManager:
                 fixture_type=fixture_type_id,
                 universe=universe,
                 start_channel=ch,
-                channel_count=channel_count,
+                channel_count=count,                 # mindestens 1: bei 0 Kanaelen rueckte die Adresse nie weiter, die Menge war unbegrenzt
                 mode=mode,
             )
             self.fixtures[fx.id] = fx
             created.append(fx)
-            ch += channel_count
+            ch += count
         if created:
             self.mark_dirty()
         return created
@@ -827,7 +882,9 @@ class StateManager:
     def delete_fixtures_bulk(self, fixture_ids: List[str]) -> int:
         removed = 0
         gone = []
-        for fx_id in fixture_ids:
+        for fx_id in (fixture_ids if isinstance(fixture_ids, (list, tuple)) else []):
+            if not isinstance(fx_id, str):
+                continue
             self._forget_fixture(fx_id)
             if self.fixtures.pop(fx_id, None) is not None:
                 removed += 1
@@ -2145,7 +2202,8 @@ class StateManager:
         """Setzt die serverseitige Fixture-Selektion - unbekannte IDs werden
         stillschweigend verworfen. Rueckgabe ist die tatsaechlich
         uebernommene, gefilterte Liste."""
-        self.selected_fixture_ids = [i for i in ids if i in self.fixtures]
+        ids = ids if isinstance(ids, (list, tuple)) else []
+        self.selected_fixture_ids = [i for i in ids if isinstance(i, str) and i in self.fixtures]
         self._remember_selection()
         return self.selected_fixture_ids
 
@@ -3058,6 +3116,7 @@ class StateManager:
         self.dmx_in_config = _dmx_in.normalize(data.get("dmx_in"))
         from app import midi_engine as _midi
         self.midi = _midi.normalize_config(data.get("midi"))
+        self.controller = dict(data["controller"]) if isinstance(data.get("controller"), dict) else {}
         raw_ltc = data.get("ltc") if isinstance(data.get("ltc"), dict) else {}
         from app import ltc_routes as _ltc_routes
         self.ltc_config = _ltc_routes.clean(raw_ltc)
@@ -3133,6 +3192,50 @@ class StateManager:
         self.save_app_config()
         return dict(self.midi)
 
+    def controller_mode(self) -> str:
+        """Kennung des aktiven Modus des DJ-Pults ("program", wenn der gemerkte nicht mehr da ist)."""
+        from app import controller_modes as _modes
+        mode = str(self.controller.get("mode") or "program")
+        return mode if _modes.exists(mode) else "program"
+
+    def controller_config(self) -> Dict[str, Any]:
+        """Alles zum DJ-Pult: an/aus, Lampen, aktiver Modus mit seiner Belegung und die Liste aller Modi."""
+        from app import controller_modes as _modes
+        mode = self.controller_mode()
+        return {"enabled": self.controller.get("enabled", True) is not False, "echo": self.controller.get("echo", True) is not False,
+                "mode": mode, "bindings": _modes.bindings(mode), "modes": _modes.listing()}
+
+    def set_controller(self, raw: Any) -> Dict[str, Any]:
+        """an/aus und Lampen uebernehmen; "bindings" in den Modus "mode" (sonst den aktiven) schreiben. Der aktive Modus aendert sich dabei nicht."""
+        from app import controller_modes as _modes
+        raw = raw if isinstance(raw, dict) else {}
+        for key in ("enabled", "echo"):
+            if key in raw:
+                self.controller[key] = raw[key] is not False
+        if isinstance(raw.get("bindings"), dict):
+            target = str(raw.get("mode") or self.controller_mode())
+            if _modes.exists(target):
+                _modes.save(target, raw["bindings"])
+        self.save_app_config()
+        return self.controller_config()
+
+    def select_controller_mode(self, mode_id: str) -> bool:
+        from app import controller_modes as _modes
+        if not _modes.exists(mode_id):
+            return False
+        self.controller["mode"] = mode_id
+        self.save_app_config()
+        return True
+
+    def migrate_controller(self) -> None:
+        """Belegung der ersten Fassung (stand in der App-Config) in die Datei des Modus "Programmieren" uebernehmen."""
+        from app import controller_modes as _modes
+        try:
+            if _modes.migrate(self.controller):
+                self.save_app_config()
+        except OSError:
+            logger.warning("[DJ] the old mapping could not be written as a file", exc_info=True)
+
     def toggle_fx_favorite(self, name: str) -> bool:
         """Effekt-Skript als Liebling markieren/entmarkieren. Gibt zurueck, ob er jetzt ein Liebling ist."""
         if name in self.fx_favorites:
@@ -3204,6 +3307,7 @@ class StateManager:
             "osc": self.osc_config,
             "dmx_in": self.dmx_in_config,
             "midi": dict(self.midi),
+            "controller": self.controller,
             "ltc": dict(self.ltc_config),
             "keep_awake": self.keep_awake,
             "undo_playback": self.undo_playback,
@@ -3305,8 +3409,9 @@ class StateManager:
     def prepare_showfile_save(self, name: Optional[str] = None, save_dir: Optional[Path] = None) -> Tuple[Path, Dict[str, Any], int]:
         """Erster Schritt des Speicherns (schnell, im Ereignis-Thread): Ziel pruefen, Buehne sichern, den Inhalt der Show einsammeln. Das Umwandeln in Text und das Schreiben (langsam)
         kann danach in einem anderen Thread laufen (app/server.py _save_workspace_async). Rueckgabe: (Pfad, Inhalt, Zaehler der Aenderungen)."""
+        previous_name = self.showfile_name
         if name:
-            self.showfile_name = name
+            self.showfile_name = clean_show_name(name)
 
         if save_dir is not None:
             directory = save_dir
@@ -3317,6 +3422,7 @@ class StateManager:
             directory = _paths.SHOWFILES_DIR
         path = directory / f"{self.showfile_name}.json"
         if show_safety.is_locked(path):                  # gesperrte Show: nie ueberschreiben (vor allem nichts schreiben, auch nicht die Buehne)
+            self.showfile_name = previous_name           # der abgelehnte Name bleibt nicht als Name der Show stehen
             raise show_safety.ShowLocked(path)
         sim_stages.store.persist()                      # die Buehne gehoert zur Show: ungespeicherte Aenderungen kommen mit in ihre Datei
         data = self._showfile_dict()
@@ -3341,10 +3447,35 @@ class StateManager:
         self.recent_shows = [p for p in self.recent_shows if os.path.normcase(os.path.abspath(p)) != key]
 
     def load_showfile(self, path: str | Path) -> None:
-        self.show_epoch += 1
+        """Show-Datei laden. Eine unlesbare oder in ihrem Aufbau falsche Datei (kein JSON, Liste statt Objekt ...) wird VOR jeder Aenderung abgelehnt (ShowFileError); scheitert das
+        Uebernehmen trotzdem mittendrin, kommt der bisherige Stand zurueck - die offene Show bleibt dann so, wie sie war."""
         path = Path(path)
-        data = json.loads(path.read_text(encoding="utf-8"))
-        legacy_show.unpack(data)                                      # Altformat (Dateien in der Showfile): einmalig in die lokalen Ordner legen
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except FileNotFoundError as exc:
+            raise ShowFileError("missing", str(path)) from exc
+        except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+            raise ShowFileError("invalid_json", str(exc)) from exc
+        check_showfile_shape(data)
+        try:
+            snapshot: Optional[Dict[str, Any]] = self._showfile_dict()
+        except Exception:                                                        # beim Programmstart (Modul noch nicht fertig geladen) gibt es noch keinen alten Stand zum Zurueckholen
+            snapshot = None
+        before = (self.showfile_path, self.last_showfile_path, self.is_dirty)
+        try:
+            self._apply_showfile(data, path)
+        except Exception as exc:
+            logger.error("Show-Datei %s liess sich nicht uebernehmen%s: %s", path, ", bisheriger Stand wird wiederhergestellt" if snapshot is not None else "", exc)
+            if snapshot is not None:
+                try:
+                    self._apply_showfile(snapshot, None)
+                finally:
+                    self.showfile_path, self.last_showfile_path, self.is_dirty = before
+            raise ShowFileError("bad_structure", f"{type(exc).__name__}: {exc}"[:200]) from exc
+
+    def _apply_showfile(self, data: Dict[str, Any], path: Optional[Path]) -> None:
+        self.show_epoch += 1
+        legacy_show.unpack(data)                                    # Altformat (Dateien in der Showfile): einmalig in die lokalen Ordner legen
 
         self.showfile_name = data.get("showfile_name", "Untitled")
         self.schedule = _schedule.normalize(data.get("schedule"))
@@ -3509,9 +3640,10 @@ class StateManager:
         # Showfiles enthalten keine Panel-Strukturdaten mehr - die Panel-
         # Anordnung bleibt beim Laden eines Showfiles unveraendert erhalten.
 
-        self.showfile_path = str(path)
-        self.last_showfile_path = str(path)
-        self.note_recent_show(path)
+        if path is not None:                                         # None = Rueckfall auf den alten Stand: Pfad und Liste "Zuletzt benutzt" setzt der Aufrufer
+            self.showfile_path = str(path)
+            self.last_showfile_path = str(path)
+            self.note_recent_show(path)
         self.is_dirty = False
 
         # Migrierte Showfiles werden NICHT automatisch zurueckgeschrieben - die

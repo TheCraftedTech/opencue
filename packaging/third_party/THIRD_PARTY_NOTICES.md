@@ -1,6 +1,6 @@
 # Third-party notices
 
-OpenCue v2.5.0 is free software under the **GNU General Public License v3.0 or later** (see `LICENSE`). Copyright (C) 2026 Samuel Zenker. It ships with and uses the following components; their licence texts are in the `licenses` folder.
+OpenCue v2.6.0 is free software under the **GNU General Public License v3.0 or later** (see `LICENSE`). Copyright (C) 2026 Samuel Zenker. It ships with and uses the following components; their licence texts are in the `licenses` folder.
 
 | Component | Version | Licence | Used for | Homepage |
 |---|---|---|---|---|
@@ -42,6 +42,7 @@ OpenCue v2.5.0 is free software under the **GNU General Public License v3.0 or l
 | numpy | 2.5.4 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | Audio analysis (spectrum, beat detection) | https://numpy.org |
 | PyAudioWPatch | 0.2.12.9 | Apache Software License | Audio capture (PortAudio, WASAPI) | https://github.com/s0d3s/PyAudioWPatch/ |
 | python-rtmidi | 1.5.8 | MIT License | MIDI input and output (RtMidi) | https://github.com/SpotlightKid/python-rtmidi |
+| hidapi | 0.16.0 | BSD License, GNU General Public License v3 (GPLv3) | HID input and lamps of the DJ controller | https://github.com/trezor/cython-hidapi |
 | vosk | 0.3.45 | Apache Software License | Offline speech recognition (wake word) | https://github.com/alphacep/vosk-api |
 | requests | 2.34.2 | Apache Software License | vosk | https://github.com/psf/requests |
 | urllib3 | 2.8.0 | MIT | requests |  |

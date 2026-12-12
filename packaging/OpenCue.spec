@@ -46,6 +46,7 @@ hiddenimports = [
     "app.fx_categories",
     "app.audio_vars",
     "app.dmx_resolve",
+    "hid",                      # hidapi (DJ-Pult): ein einzelnes Modul
 ]
 for package in ("uvicorn", "websockets", "zeroconf"):     # laden Protokolle/Untermodule ueber Namen (zeroconf: kompilierte Teile)
     hiddenimports += collect_submodules(package)

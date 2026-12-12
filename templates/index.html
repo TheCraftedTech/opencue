@@ -199,6 +199,7 @@
           <li class="menu__item" data-action="open-shortcuts-modal" data-i18n="CONTROLS_SHORTCUTS">Keyboard shortcuts...</li>
           <li class="menu__item" data-action="open-hotkeys-modal" data-i18n="HOTKEYS_MENU">Custom keyboard shortcuts...</li>
           <li class="menu__item" data-action="open-midi-modal" data-i18n="MIDI_MENU">MIDI mapping...</li>
+          <li class="menu__item" data-action="open-controller-modal" data-i18n="CTL_MENU">DJ controller...</li>
           <li class="menu__item" data-action="open-osc-modal" data-i18n="CONTROLS_OSC">OSC...</li>
           <li class="menu__item" data-action="open-dmx-in-modal" data-i18n="DMXIN_MENU">DMX input...</li>
           <li class="menu__item" data-action="open-schedule-modal" data-i18n="CONTROLS_SCHEDULE">Schedule...</li>
@@ -380,10 +381,10 @@
       </div>
       <div class="modal__body">
         <div class="modal__field">
-          <input id="gui-scale-modal-slider" type="range" min="0.5" max="2.0" step="0.01" value="1.0" />
+          <input id="gui-scale-modal-slider" type="range" min="0.5" max="2.0" step="0.01" value="1.0" aria-label="GUI Scale" data-i18n-aria="GUI_SCALE" />
         </div>
         <div class="modal__field modal__field--row">
-          <input id="gui-scale-modal-number" type="number" min="50" max="200" step="1" value="100" />
+          <input id="gui-scale-modal-number" type="number" min="50" max="200" step="1" value="100" aria-label="GUI Scale" data-i18n-aria="GUI_SCALE" />
           <span class="modal__unit">%</span>
         </div>
       </div>
@@ -435,7 +436,7 @@
             <div class="settings-field">
               <label for="panel-properties-scale" data-i18n="PANEL_SCALE">Panel Zoom</label>
               <div class="modal__field">
-                <input type="range" id="panel-properties-scale-slider" min="0.5" max="2.0" step="0.01" />
+                <input type="range" id="panel-properties-scale-slider" aria-label="Panel Zoom" data-i18n-aria="PANEL_SCALE" min="0.5" max="2.0" step="0.01" />
                 <input type="number" id="panel-properties-scale" min="0.5" max="2.0" step="0.01" />
               </div>
             </div>
@@ -1438,7 +1439,7 @@
       </div>
       <div class="modal__body simjson">
         <p class="simjson__intro" data-i18n="SIMJSON_INTRO">The working copy of the stage as text: room settings, objects and fixture positions (metres, degrees, Z up). Fixtures are listed by their number. Check shows what would be taken over; Apply works like a change in the 3D panel.</p>
-        <textarea id="simjson-text" class="simjson__text" spellcheck="false" wrap="off" autocomplete="off" autocapitalize="off"></textarea>
+        <textarea id="simjson-text" aria-label="3D stage as JSON" data-i18n-aria="SIMJSON_TITLE" class="simjson__text" spellcheck="false" wrap="off" autocomplete="off" autocapitalize="off"></textarea>
         <p id="simjson-status" class="simjson__status"></p>
         <details class="simjson__legend-wrap"><summary data-i18n="SIMJSON_LEGEND">Fixture numbers</summary><div id="simjson-legend" class="simjson__legend"></div></details>
       </div>
@@ -1661,7 +1662,7 @@
           <label for="osc-send-host" data-i18n="OSC_SEND_TO">Send to</label>
           <div class="osc__send">
             <input type="text" id="osc-send-host" data-i18n-placeholder="OSC_SEND_HOST_PH" placeholder="192.168.1.20" autocomplete="off" spellcheck="false" />
-            <input type="number" id="osc-send-port" min="1" max="65535" step="1" />
+            <input type="number" id="osc-send-port" min="1" max="65535" step="1" aria-label="Port" data-i18n-aria="OSC_SEND_PORT" />
             <button type="button" class="modal__button" id="osc-send-test" data-i18n="OSC_SEND_TEST">Send test message</button>
           </div>
           <span></span><p class="osc__hint" data-i18n="OSC_SEND_HINT">The console command Osc /address 0.5 sends a message to this target.</p>
@@ -3009,6 +3010,48 @@
     </div>
   </div>
 
+  <!-- DJ-Pult (HID): Bild des Pults und je Teil der Befehl, den es ausloest (static/js/controller.js, app/controller_engine.py) -->
+  <div class="modal-backdrop" data-modal-backdrop="controller" aria-hidden="true">
+    <div class="modal modal--controller modal--xl" role="dialog" aria-modal="true" aria-labelledby="ctl-title">
+      <div class="modal__header">
+        <span id="ctl-title" data-i18n="CTL_TITLE">DJ controller</span>
+        <button type="button" class="modal__close" data-modal-close="controller" aria-label="Close" data-i18n-aria="CLOSE">&times;</button>
+      </div>
+      <div class="modal__body ctl">
+        <div class="ctl-bar">
+          <div class="ctl-switch"><span id="ctl-enabled-slot"></span><span data-i18n="CTL_ON">Controller on</span></div>
+          <span id="ctl-state" class="ctl-state" aria-live="polite"></span>
+          <div class="ctl-switch"><span id="ctl-echo-slot"></span><span data-i18n="CTL_ECHO">Lamps on press</span></div>
+          <div class="ctl-switch"><span id="ctl-pick-slot"></span><span data-i18n="CTL_PICK">Select on the device</span></div>
+        </div>
+        <div class="ctl-modebar">
+          <span class="ctl-modebar__label" data-i18n="CTL_MODE">Mode</span>
+          <div id="ctl-modes" class="ctl-modes" role="group" data-i18n-aria="CTL_MODE" aria-label="Mode"></div>
+          <button type="button" id="ctl-mode-new" class="modal__button" data-i18n="CTL_MODE_NEW">New ...</button>
+          <button type="button" id="ctl-mode-rename" class="modal__button" data-i18n="CTL_MODE_RENAME">Rename ...</button>
+          <button type="button" id="ctl-mode-delete" class="modal__button" data-i18n="CTL_MODE_DELETE">Delete ...</button>
+          <div class="ctl-switch ctl-modebar__right"><span id="ctl-labels-slot"></span><span data-i18n="CTL_LABELS">Functions on the picture</span></div>
+        </div>
+        <div class="ctl-main">
+          <div class="ctl-stage">
+            <div id="ctl-picture" class="ctl-picture"></div>
+            <div id="ctl-last" class="ctl-last" aria-live="polite"></div>
+          </div>
+          <aside id="ctl-side" class="ctl-side"></aside>
+        </div>
+      </div>
+      <div class="modal__footer ctl-footer">
+        <button type="button" id="ctl-defaults" class="modal__button" data-i18n="CTL_DEFAULTS">Default mapping ...</button>
+        <button type="button" id="ctl-clear" class="modal__button" data-i18n="CTL_CLEAR">Clear mapping ...</button>
+        <button type="button" id="ctl-lamps" class="modal__button" data-i18n="CTL_LAMPTEST">Test lamps</button>
+        <span class="ctl-footer__right">
+          <button type="button" id="ctl-export" class="modal__button" data-i18n="MIDI_EXPORT">Export ...</button>
+          <button type="button" id="ctl-import" class="modal__button" data-i18n="MIDI_IMPORT">Import ...</button>
+        </span>
+      </div>
+    </div>
+  </div>
+
   <!-- MIDI-Belegung: Taste / Regler / Programmwechsel eines MIDI-Geraets -> Befehl der Befehlszeile (static/js/midi.js, app/midi_engine.py) -->
   <div class="modal-backdrop" data-modal-backdrop="midi" aria-hidden="true">
     <div class="modal modal--midi modal--l" role="dialog" aria-modal="true" aria-labelledby="midi-title">
@@ -3173,6 +3216,8 @@
   <script src="/static/js/transfer.js{% if asset_v %}?v={{ asset_v }}{% endif %}"></script>
   <script src="/static/js/hotkeys.js{% if asset_v %}?v={{ asset_v }}{% endif %}"></script>
   <script src="/static/js/midi.js{% if asset_v %}?v={{ asset_v }}{% endif %}"></script>
+  <script src="/static/js/controller.js{% if asset_v %}?v={{ asset_v }}{% endif %}"></script>
+  <script src="/static/js/controller_panel.js{% if asset_v %}?v={{ asset_v }}{% endif %}"></script>
   <script src="/static/js/controls_settings.js{% if asset_v %}?v={{ asset_v }}{% endif %}"></script>
   <script src="/static/js/ltc_settings.js{% if asset_v %}?v={{ asset_v }}{% endif %}"></script>
   <script src="/static/js/settings_tracker.js{% if asset_v %}?v={{ asset_v }}{% endif %}"></script>

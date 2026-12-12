@@ -152,6 +152,10 @@ Bedient het *Audio*-paneel (zie de handleiding *Audio*) – ook bruikbaar in het
 
 Verstuurt MIDI naar de gekozen uitgang (zie de handleiding *MIDI*): `Midi Note 60 [velocity] [Ch 2] [Len 0.5]` speelt een noot en zet hem weer uit, `Midi On 60` / `Midi Off 60` afzonderlijk, `Midi CC 7 100` stelt een controller in, `Midi PC 3` een programmawijziging, `Midi Panic` zet alle noten uit.
 
+### DJ-controller: `DJ`
+
+Kiest de modus van de DJ-controller (zie de handleiding *DJ-controller*): `DJ Program`, `DJ Play`, `DJ "Mijn modus"`, `DJ Next` (de volgende modus).
+
 ---
 
 ## 4. Kleur en positie: Color / RGB / Pan / Tilt

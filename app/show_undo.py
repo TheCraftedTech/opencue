@@ -96,10 +96,12 @@ def changed_domains(a: Dict[str, Any], b: Dict[str, Any]) -> List[str]:
 # ---------------------------------------------------------------------------------------------------- Programmer (Live-Zustand einzelner Scheinwerfer)
 def _live_ids(state: StateManager, message_type: str, payload: Dict[str, Any]) -> Optional[List[str]]:
     """Welche Scheinwerfer eine Programmer-Nachricht betrifft (None = alle: Befehle koennen jeden ansprechen)."""
+    def names(value: Any) -> List[str]:                                          # Muell (kein Liste, Objekte darin) gibt eine leere Liste, keinen Fehler
+        return [i for i in value if isinstance(i, str)] if isinstance(value, (list, tuple)) else []
     if message_type in ("set_fixture_values", "set_fixture_raw_channel"):
-        return [str(i) for i in payload.get("ids", [])]
+        return names(payload.get("ids", []))
     if message_type in ("preset_apply", "preset_release", "fx_assign"):
-        return [str(i) for i in payload.get("fixture_ids", [])]
+        return names(payload.get("fixture_ids", []))
     return None
 
 

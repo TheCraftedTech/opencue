@@ -167,6 +167,8 @@ function injectStyle() {
       border-radius: var(--base-radius, 3px); color: var(--text-main); font: inherit; }
     .sim3d__color { flex: 0 0 3rem; width: 3rem; height: 2.5rem; padding: 0; border: 1px solid var(--border-color); background: transparent; border-radius: var(--base-radius, 3px); cursor: pointer; }
     @container (max-width: 40rem) { .sim3d__mode-label { display: none; } .sim3d__mode { padding: 0 0.6rem; } }
+    /* Schmales Panel: die Werkzeugknoepfe ruecken unter die Modus-Knoepfe und brechen bei Bedarf um (sonst ueberlappen sie sich) */
+    @container (max-width: 24rem) { .sim3d__tools { top: calc(max(0.5rem, env(safe-area-inset-top)) + 2.25rem + 0.4rem); left: max(0.5rem, env(safe-area-inset-left)); right: auto; flex-wrap: wrap; max-width: calc(100% - 1rem); } .sim3d--build .sim3d__tools { right: auto; } }
     .sim3d__btn { display: inline-flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem;
       background: color-mix(in srgb, var(--surface-1) 85%, transparent); border: 1px solid var(--border-color); border-radius: var(--base-radius, 3px); color: var(--text-main); cursor: pointer; }
     .sim3d__btn:hover { border-color: var(--accent-color); }

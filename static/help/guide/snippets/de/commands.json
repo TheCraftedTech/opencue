@@ -138,6 +138,24 @@
   "text": "Sendet MIDI an den gewählten Ausgang (siehe die Anleitung *MIDI*): `Midi Note 60 [Stärke] [Ch 2] [Len 0.5]` spielt eine Note und schaltet sie wieder aus, `Midi On 60` / `Midi Off 60` einzeln, `Midi CC 7 100` setzt einen Controller, `Midi PC 3` einen Programmwechsel, `Midi Panic` schaltet alle Noten aus."
  },
  {
+  "id": "commands-041",
+  "page": "commands",
+  "path": [
+   "Befehlszeile – Befehlsreferenz",
+   "3. Werte setzen: At / Full",
+   "DJ-Pult: DJ"
+  ],
+  "title": "DJ-Pult: DJ",
+  "keywords": [
+   "dj",
+   "hercules",
+   "pult",
+   "controller",
+   "mode"
+  ],
+  "text": "Wählt den Modus des DJ-Pults (siehe die Anleitung *DJ-Pult*): `DJ Program`, `DJ Play`, `DJ \"Mein Modus\"`, `DJ Next` (der nächste Modus)."
+ },
+ {
   "id": "commands-013",
   "page": "commands",
   "path": [

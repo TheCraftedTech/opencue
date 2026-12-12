@@ -61,6 +61,7 @@ Chaque fonction a son propre interrupteur. Ils sont classés par **domaine**, et
 | Scripts d'effets | écrire de nouveaux effets et les vérifier d'abord sans projecteurs |
 | Musique et timeline | analyser la musique et créer un spectacle lumineux |
 | Planning, raccourcis clavier, MIDI, OSC, entrée DMX | par exemple « lancer la cue 1 à 19 h » ou « la touche F6 exécute une commande » |
+| Contrôleur DJ | par exemple « mets mes listes de cues sur les keypads de gauche » ; l'IA voit l'affectation et une image de l'appareil |
 | Sortie DMX et réglages | Art-Net, sACN, USB, port, langue, couleurs, valeurs par défaut |
 | Scène 3D, dispositions et panneaux | construire la scène, orienter les projecteurs, en voir des images, arranger l'écran |
 | Chat et notes | listes de contrôle et messages pour vous |

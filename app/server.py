@@ -56,6 +56,8 @@ from app.cue_engine import FADE_FPS, cue_engine
 from app.lan_listener import lan
 from app.mdns import mdns
 from app.rawkeys import rawkeys
+from app import controller_modes
+from app.controller_engine import controller
 from app.midi_engine import midi
 from app.fx_engine import UI_UPDATE_INTERVAL, fx_engine
 from app import fx_categories
@@ -124,7 +126,7 @@ from app import sim_shot
 from app import trash
 from app import ui_shot
 from app.show_undo import show_undo
-from app.state_manager import Panel, panels_from_dicts, state, undo_history
+from app.state_manager import Panel, ShowFileError, panels_from_dicts, state, undo_history
 from app.timecode import timecode
 from app.window_signals import file_dialog
 from app.window_signals import exit_requested, fullscreen_toggle_requested, ui_ready
@@ -1011,6 +1013,45 @@ async def _midi_feedback_loop() -> None:
             logger.debug("MIDI-Rueckmeldung", exc_info=True)
 
 
+def _controller_signals() -> Dict[str, Any]:
+    """Zustaende der Konsole fuer die Lampen des DJ-Pults (app/controller_engine.py): wie bei MIDI, dazu je fuer die erste und zweite Cue-Liste aktiv / pausiert / ausgewaehlt."""
+    lists = list(state.cuelists.values())[:2]
+    signals: Dict[str, Any] = dict(_midi_signals())
+    signals["mode"] = state.controller_mode() if state.controller.get("mode") else "program"          # fuer die Lampen der Modus-Tasten
+    for number, cuelist in enumerate(lists, start=1):
+        playing = cue_engine._playback_payload(cuelist.id) or {}
+        signals[f"list{number}_active"] = bool(state.active_cue_ids.get(cuelist.id))
+        signals[f"list{number}_paused"] = playing.get("state") == "paused"
+        signals[f"list{number}_selected"] = cuelist.id == state.active_cuelist_id
+    return signals
+
+
+async def _controller_loop() -> None:
+    """Alle 50 ms die Zustaende an das DJ-Pult geben (die Lampen werden nur bei Aenderungen gesendet)."""
+    while True:
+        await asyncio.sleep(0.05)
+        try:
+            if controller.connected or controller.watching:
+                controller.set_signals(_controller_signals())
+            if controller.watching:
+                controller.refresh_levels()                         # Panel / Dialog zeigen die Regler nach dem echten Wert
+        except Exception:                                           # noqa: BLE001 - die Lampen duerfen nie stoeren
+            logger.debug("Controller-Lampen", exc_info=True)
+
+
+async def apply_controller(cfg: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """Nach jeder Aenderung am DJ-Pult (Modus, Belegung, Datei): dem Geraet geben und allen Fenstern melden."""
+    cfg = cfg if cfg is not None else state.controller_config()
+    controller.configure(cfg)
+    await event_bus.broadcast({"type": "controller_changed", "payload": {"controller": cfg}})
+    return cfg
+
+
+async def _controller_emit(kind: str, payload: Dict[str, Any]) -> None:
+    """Bewegungen, ausgefuehrte Befehle und der Verbindungsstatus gehen an alle Fenster (eingestellt wird von jedem Geraet aus)."""
+    await event_bus.broadcast({"type": "controller_" + kind, "payload": payload})
+
+
 async def _midi_emit(kind: str, payload: Dict[str, Any]) -> None:
     """Monitor, Einlernen und Status gehen an alle Fenster und Fernzugriffs-Geraete (die MIDI-Geraete haengen zwar am Hauptrechner, eingestellt wird aber von ueberall)."""
     await event_bus.broadcast({"type": "midi_" + kind, "payload": payload})
@@ -1496,6 +1537,10 @@ async def lifespan(_: FastAPI):
     midi_feedback_task = asyncio.create_task(_midi_feedback_loop())
     midi.value_of = current_value_for                                                 # Zielwerte fuer das Pickup der MIDI-Regler
     midi.configure(state.midi)
+    controller.attach(asyncio.get_running_loop())                                     # DJ-Pult ueber HID (geoeffnet nur, wenn eingeschaltet)
+    controller.on_fire, controller.on_emit, controller.value_of = _midi_fire, _controller_emit, current_value_for
+    controller.configure(state.controller_config())
+    controller_task = asyncio.create_task(_controller_loop())
     watchdog_task     = asyncio.create_task(_enttec_watchdog())
     artnet_task       = asyncio.create_task(_artnet_pump())            # Art-Net-Ziel "Automatisch": Geraete suchen
 
@@ -1582,6 +1627,8 @@ async def lifespan(_: FastAPI):
     backups.manager.end_session()                        # sauber beendet: beim naechsten Start kein Angebot "Wiederherstellen"
     rawkeys.shutdown()
     midi.shutdown()
+    controller_task.cancel()
+    controller.shutdown()                                # schaltet die Lampen aus
     try:
         await asyncio.wait_for(mdns.shutdown(), 3)            # Netzwerk-Name abmelden (die anderen Geraete vergessen ihn sofort)
     except Exception:                                          # noqa: BLE001 - das Beenden darf daran nie haengen
@@ -1603,7 +1650,23 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="OpenCue", lifespan=lifespan)
-app.include_router(dmx_in_mod.router)             # DMX-Eingang (/api/dmx-in)
+
+
+@app.exception_handler(json.JSONDecodeError)
+async def _bad_json_body(request: Request, exc: json.JSONDecodeError) -> JSONResponse:
+    """Leerer oder kaputter JSON-Koerper (Fremdprogramm, Skript): 400 mit klarem Code statt 500 'Internal Server Error'."""
+    return JSONResponse({"ok": False, "error": "invalid_json", "message": "The request body is not valid JSON"}, status_code=400)
+
+
+@app.exception_handler(AttributeError)
+async def _body_not_an_object(request: Request, exc: AttributeError) -> JSONResponse:
+    """Koerper ist gueltiges JSON, aber kein Objekt (null, Liste, Zahl): die Route wollte `.get(...)` darauf aufrufen -> 400. Jeder andere AttributeError ist ein echter Fehler und bleibt 500."""
+    if re.fullmatch(r"'(NoneType|list|int|str|float|bool)' object has no attribute 'get'", str(exc)):
+        return JSONResponse({"ok": False, "error": "invalid_json", "message": "The request body must be a JSON object"}, status_code=400)
+    raise exc
+
+
+app.include_router(dmx_in_mod.router)           # DMX-Eingang (/api/dmx-in)
 app.include_router(trash.router)                  # Papierkorb (/api/trash)
 app.include_router(fs_browser.router)             # OpenCue-Explorer: Dateien im Datenordner, Ordner waehlen (/api/fs/*)
 app.include_router(sim_stages.router)
@@ -2991,11 +3054,15 @@ _host_baseline: Optional[List[Dict[str, Any]]] = None
 _layout_written: Optional[str] = None     # Dateiname, den _write_active_layout zuletzt geschrieben hat
 
 
-def _strip_panels(panels: List[Any]) -> List[Dict[str, Any]]:
+def _strip_panels(panels: List[Any], positions: bool = False) -> List[Dict[str, Any]]:
+    """Die Panels fuer den Vergleich "ungespeicherte Aenderungen". Reine Bedienung zaehlt nicht: die Stellung eines Fader-Panels (fader_value) wird beim Speichern mitgespeichert,
+    markiert das Layout aber nicht als geaendert. positions=True nimmt sie mit in den Vergleich (Rueckgaengig der KI, app/mcp/layout_tools.py)."""
     result = []
     for panel in panels:
         item = asdict(panel)
         item.pop("ui_state", None)
+        if not positions and item.get("type") == "fader":
+            (item.get("module_config") or {}).pop("fader_value", None)
         result.append(item)
     return result
 
@@ -3302,8 +3369,7 @@ def request_close_prompt() -> bool:
 
 def _safe_layout_filename(name: str) -> str:
     """Konvertiert einen Layout-Anzeigenamen in einen sicheren Dateinamen (ohne Extension)."""
-    safe = re.sub(r'[\\/:*?"<>|]', '_', name.strip())[:60]
-    return safe or "layout"
+    return file_manager.safe_stem(name, "layout")
 
 
 @app.get("/api/layouts")
@@ -3382,14 +3448,19 @@ async def load_layout(request: Request) -> JSONResponse:
     filename = str(body.get("filename", "")).strip()
     if not filename:
         return JSONResponse({"error": "filename required"}, status_code=400)
+    if filename != Path(filename).name:                                   # nur Dateien des Layout-Ordners, nie "../irgendwas"
+        return JSONResponse({"error": "filename required"}, status_code=400)
     path = _paths.LAYOUTS_DIR / filename
     if not path.exists():
         return JSONResponse({"error": "not found"}, status_code=404)
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-    except Exception:
+        raw_panels = data.get("panels", [])
+        if not isinstance(raw_panels, list) or any(not isinstance(item, dict) for item in raw_panels):
+            raise ValueError("panels")
+        panels_list = panels_from_dicts(raw_panels)
+    except Exception:                                                     # kein JSON, falscher Aufbau, unbrauchbare Panel-Angaben: aktuelles Layout bleibt
         return JSONResponse({"error": "invalid file"}, status_code=400)
-    panels_list = panels_from_dicts(data.get("panels", []))
     cid = request.state.cid
     if cid:  # externer Client: nur das eigene Layout wechseln
         sess = remote.session_for(cid)
@@ -3629,7 +3700,10 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
     try:
         while True:
             raw_message = await websocket.receive_text()
-            await _handle_client_message(websocket, raw_message)
+            try:
+                await _handle_client_message(websocket, raw_message)
+            except Exception:                                                     # eine kaputte Nachricht darf die Verbindung nicht beenden (die Oberflaeche wuerde sonst neu verbinden)
+                logger.exception("Nachricht konnte nicht verarbeitet werden: %.200s", raw_message)
     except WebSocketDisconnect:
         pass
     finally:
@@ -3637,6 +3711,7 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
         event_bus.disconnect(websocket)
         sim_aim.relay.drop(websocket)
         sim_shot.drop(websocket)
+        controller.release(websocket)                                 # noch gedrueckte Tasten des DJ-Panels loslassen
         if getattr(websocket.state, "cam_group", ""):
             websocket.state.cam_group = ""
             try:
@@ -3810,11 +3885,18 @@ async def _handle_client_message(websocket: WebSocket, raw_message: str) -> None
     except json.JSONDecodeError:
         logger.warning("Ungueltiges JSON empfangen: %s", raw_message)
         return
+    if not isinstance(message, dict):
+        logger.warning("Nachricht ohne Objekt empfangen: %.200s", raw_message)
+        return
 
     message_type = message.get("type")
     payload = message.get("payload", {})
     if not isinstance(payload, dict):
         payload = {}
+    for key in (("fixture_ids", "ids") if message_type in ("set_fixture_values", "set_fixture_raw_channel") else ("fixture_ids",)):
+        if key in payload:                                                    # Scheinwerfer-IDs sind Texte: alles andere (Zahl, Objekt in der Liste) faellt weg statt Fehler zu werfen
+            value = payload[key]
+            payload[key] = [i for i in value if isinstance(i, str)] if isinstance(value, (list, tuple)) else []
 
     if ui_shot.is_shot(websocket) and message_type not in ui_shot.READ_MESSAGES:
         return          # Zuschauer-Seite: aendert nie etwas
@@ -4499,6 +4581,8 @@ async def _process_client_message(websocket: WebSocket, message_type: str, paylo
                 await _restore_showfile_state()
             except Exception as exc:
                 logger.error("load_show fehlgeschlagen: %s", exc)
+                code = exc.code if isinstance(exc, ShowFileError) else ("missing" if isinstance(exc, FileNotFoundError) else "error")
+                await event_bus.broadcast({"type": "show_load_failed", "payload": {"name": Path(str(path)).stem, "code": code}})          # sonst steht "geoeffnet" im Hinweis und nichts passiert
         return
 
     # ---- Fixture-Management ----
@@ -5191,6 +5275,55 @@ async def _process_client_message(websocket: WebSocket, message_type: str, paylo
         await event_bus.broadcast({"type": "midi_status", "payload": midi.refresh_ports()})           # Symbol der Werkzeugleiste / Einstellungen aller Fenster
         return
 
+    if message_type == "set_controller":
+        # Dialog "DJ-Pult": an/aus, Lampen und - mit "bindings" - die Belegung des Modus "mode"
+        await apply_controller(state.set_controller(payload.get("controller")))
+        return
+    if message_type == "controller_mode":                      # Modus waehlen, anlegen, umbenennen, loeschen, zuruecksetzen, aus einer Datei uebernehmen
+        result = controller_modes.action(str(payload.get("action", "")), payload)
+        if result.get("ok"):
+            await apply_controller()
+        await event_bus.send_to(websocket, {"type": "controller_mode_result", "payload": result})
+        return
+
+    if message_type == "controller_select":                    # Panel "DJ-Pult": nur den Modus wechseln
+        if state.select_controller_mode(str(payload.get("id", ""))):
+            await apply_controller()
+        return
+    if message_type == "controller_touch":                     # Panel "DJ-Pult": am Bildschirm druecken, ziehen, drehen
+        key = str(payload.get("key", ""))
+        try:
+            value = None if payload.get("value") is None else float(payload.get("value"))
+            delta = int(payload.get("delta") or 0)
+        except (TypeError, ValueError, OverflowError):
+            return
+        kiosk_key = "console" if event_bus.is_local(websocket) else websocket.state.cid
+        if kiosk_key in state.kiosk_keys and value != 0:          # Bedienmodus: nur bedienen (Loslassen geht immer)
+            binding = (state.controller_config().get("bindings") or {}).get(key) or {}
+            if not all(remote.kiosk_command_allowed(binding.get(name, "")) for name in ("command", "command_off")):
+                await event_bus.send_to(websocket, {"type": "controller_blocked", "payload": {"command": binding.get("command", "")}})
+                return
+        controller.set_signals(_controller_signals())
+        controller.touch(key, value, delta, owner=websocket)
+        return
+    if message_type in ("controller_status", "controller_watch", "controller_test", "controller_lamps"):
+        if message_type == "controller_watch":
+            controller.set_watching(bool(payload.get("on")), bool(payload.get("mute")) if "mute" in payload else None)
+            controller.set_signals(_controller_signals())
+            controller.refresh_levels()
+        elif message_type == "controller_lamps":
+            controller.lamp_test()
+        elif message_type == "controller_test":
+            try:
+                value = None if payload.get("value") is None else float(payload.get("value"))
+                delta = int(payload.get("delta") or 0)
+            except (TypeError, ValueError):
+                return
+            controller.set_signals(_controller_signals())
+            controller.inject(str(payload.get("key", "")), value, delta)
+            return
+        await event_bus.send_to(websocket, {"type": "controller_status", "payload": controller.status()})
+        return
     if message_type in ("midi_status", "midi_watch", "midi_learn"):
         # Monitor / Einlernen: von jedem Geraet aus (die MIDI-Geraete haengen am Hauptrechner, ihre Nachrichten kommen an alle Fenster)
         if message_type == "midi_watch":

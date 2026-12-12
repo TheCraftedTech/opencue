@@ -21,7 +21,7 @@ _ids = itertools.count(1)
 
 
 # Fenster, die sich oeffnen lassen: Name -> Menueeintrag (data-action). Nur Eintraege, die nichts tun ausser ein Fenster zu zeigen.
-DIALOGS = {"midi": "open-midi-modal", "keyboard": "open-hotkeys-modal", "shortcuts": "open-shortcuts-modal", "osc": "open-osc-modal", "dmx-input": "open-dmx-in-modal",
+DIALOGS = {"midi": "open-midi-modal", "dj-controller": "open-controller-modal", "keyboard": "open-hotkeys-modal", "shortcuts": "open-shortcuts-modal", "osc": "open-osc-modal", "dmx-input": "open-dmx-in-modal",
            "schedule": "open-schedule-modal", "add-panel": "open-add-panel-modal", "fixture-library": "fixture-library", "fixture-import": "open-fixture-import",
            "mvr-import": "open-mvr-import", "mvr-export": "open-mvr-export", "stage-json": "open-sim-json", "gui-scale": "open-gui-scale-modal", "backups": "restore-backup",
            "open-show": "open-show", "save-show-as": "save-show-as", "print": "open-report-modal", "whats-new": "open-whats-new", "about": "open-about-modal"}

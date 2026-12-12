@@ -61,6 +61,7 @@ Cada función tiene su propio interruptor. Están ordenados por **área** y, den
 | Scripts de efectos | escribir efectos nuevos y comprobarlos antes sin focos |
 | Música y línea de tiempo | analizar música y crear un espectáculo de luz |
 | Programación horaria, atajos de teclado, MIDI, OSC, entrada DMX | por ejemplo «lanza la cue 1 a las 19 h» o «la tecla F6 ejecuta un comando» |
+| Controlador DJ | por ejemplo «pon mis listas de cues en los keypads izquierdos»; la IA ve la asignación y una imagen de la mesa |
 | Salida DMX y ajustes | Art-Net, sACN, USB, puerto, idioma, colores, valores por defecto |
 | Escenario 3D, diseños y paneles | montar el escenario, orientar focos, ver imágenes de él, organizar la pantalla |
 | Chat y notas | listas de comprobación y mensajes para ti |

@@ -736,7 +736,7 @@
     const mc = { source: "", camera_label: "", muted: true, fit: "contain", reconnect: true, paused: false, quality: "medium", ...(moduleConfig || {}) };
     const frag = document.createDocumentFragment();
     const field = (labelKey, control, id) => {
-      const row = el("div", "modal__field");
+      const row = el("div", "modal__field modal__field--aligned");
       const label = el("label");
       if (id) label.htmlFor = id;
       label.dataset.i18n = labelKey;
@@ -807,16 +807,16 @@
     fillSource();
     field("STREAM_PROP_SOURCE", source, "sp-prop-source");
 
-    const buttons = el("div", "mp-prop__upload");
+    const buttons = el("div", "mp-prop__upload mp-prop__indent");
     const addBtn = iconButton("sp-prop-new", "plus", "STREAM_PROP_NEW");
     const editBtn = iconButton("sp-prop-edit", "edit", "STREAM_PROP_EDIT");
     const delBtn = iconButton("sp-prop-remove", "trash", "STREAM_PROP_REMOVE");
     const scanBtn = iconButton("sp-prop-scan", "refresh", "STREAM_PROP_SCAN");
     buttons.append(addBtn, editBtn, delBtn, scanBtn);
     frag.appendChild(buttons);
-    const kindHint = el("div", "mp-prop__hint");
+    const kindHint = el("div", "mp-prop__hint mp-prop__indent");
     kindHint.id = "sp-prop-kind";
-    const camHint = el("div", "mp-prop__hint");
+    const camHint = el("div", "mp-prop__hint mp-prop__indent");
     camHint.id = "sp-prop-cam-hint";
     frag.append(kindHint, camHint);
 
@@ -833,7 +833,7 @@
     [["low", "STREAM_Q_LOW"], ["medium", "STREAM_Q_MEDIUM"], ["high", "STREAM_Q_HIGH"], ["max", "STREAM_Q_MAX"]].forEach(([v, k]) => { const o = el("option", "", api.i18n(k)); o.value = v; qualitySelect.appendChild(o); });
     qualitySelect.value = QUALITIES.includes(mc.quality) ? mc.quality : "medium";
     const qualityRow = field("STREAM_PROP_QUALITY", qualitySelect, "sp-prop-quality");
-    const qualityHint = el("div", "mp-prop__hint", api.i18n("STREAM_Q_HINT"));
+    const qualityHint = el("div", "mp-prop__hint mp-prop__indent", api.i18n("STREAM_Q_HINT"));
     qualityHint.id = "sp-prop-quality-hint";
     frag.appendChild(qualityHint);
 

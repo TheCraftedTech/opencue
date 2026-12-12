@@ -152,6 +152,10 @@ Controls the *Audio* panel (see the *Audio* guide) - also usable in a cue's **CM
 
 Sends MIDI to the chosen output (see the *MIDI* guide): `Midi Note 60 [velocity] [Ch 2] [Len 0.5]` plays a note and switches it off again, `Midi On 60` / `Midi Off 60` individually, `Midi CC 7 100` sets a controller, `Midi PC 3` a program change, `Midi Panic` switches all notes off.
 
+### DJ controller: `DJ`
+
+Selects the mode of the DJ controller (see the *DJ controller* guide): `DJ Program`, `DJ Play`, `DJ "My mode"`, `DJ Next` (the next mode).
+
 ---
 
 ## 4. Colour and position: Color / RGB / Pan / Tilt

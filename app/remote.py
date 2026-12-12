@@ -201,6 +201,7 @@ KIOSK_ALLOWED_MESSAGES = {
     "get_state_snapshot", "request_full_state", "ping", "pong", "kiosk_enter",
     "set_fixture_values", "set_fixture_raw_channel", "set_selection", "set_blackout", "set_active_cuelist", "set_cuelist_master", "jump_to_cue",
     "preset_apply", "preset_release", "run_command", "simple_look", "autocomplete", "command_value_updated", "schedule_run", "audio_subscribe", "sim_aim_status", "sim_aim_reply",
+    "controller_touch", "controller_select", "controller_status", "controller_watch",     # Panel "DJ-Pult" (Befehle werden dort wie Tasten geprueft)
 }
 KIOSK_ALLOWED_PREFIXES = ("cue_", "timecode_", "sim_cam")          # cue_go / cue_back / cue_stop ..., Timecode bedienen, Kamera der 3D-Simulation
 KIOSK_ALLOWED_PATHS = ("/api/kiosk/", "/api/lock/", "/auth/", "/api/ui-ready", "/api/v1/", "/api/simple/")

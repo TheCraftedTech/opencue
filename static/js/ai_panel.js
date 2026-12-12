@@ -627,14 +627,14 @@
     const title = el("div", "aip__title");
     const dd = el("div", "aip__dd");
     const ddButton = el("button", "aip__dd-btn");
-    ddButton.type = "button"; ddButton.title = t("AIP_MODEL_TIP", "Model of this chat (you can change it at any time)");
+    ddButton.type = "button"; ddButton.title = t("AIP_MODEL_TIP", "Model of this chat (you can change it at any time)"); ddButton.dataset.i18nTip = "AIP_MODEL_TIP";
     const ddLabel = el("span", "aip__dd-label");
     ddButton.append(ddLabel, Icons.svg("chevron-down"));
     const ddMenu = el("div", "aip__dd-menu");
     ddMenu.hidden = true;
     dd.append(ddButton, ddMenu);
     const newButton = el("button", "aip__icon aip__new");
-    newButton.type = "button"; newButton.appendChild(Icons.svg("plus")); newButton.title = t("AIP_NEW_CHAT", "New chat");
+    newButton.type = "button"; newButton.appendChild(Icons.svg("plus")); newButton.title = t("AIP_NEW_CHAT", "New chat"); newButton.dataset.i18nTip = "AIP_NEW_CHAT";
     header.append(toggleList, title, dd, newButton);
 
     // ---- Liste, Verlauf, Eingabe: [Modus-Knopf] [Textfeld] [Senden / Stopp]
@@ -681,6 +681,7 @@
     const updateJump = () => { jump.hidden = stick(); jump.classList.toggle("aip__jump--busy", !jump.hidden && running()); };
     jump.title = t("AIP_JUMP_BOTTOM", "Jump to the latest message");
     jump.setAttribute("aria-label", jump.title);
+    jump.dataset.i18nAria = "AIP_JUMP_BOTTOM";
     jump.addEventListener("click", () => { messages.scrollTo({ top: messages.scrollHeight, behavior: "smooth" }); });
     messages.addEventListener("scroll", updateJump, { passive: true });
     const currentModel = () => { const c = chat(); const e = entry(); return (c && c.model) || (e && e.model) || view.pendingModel || S.model || ""; };

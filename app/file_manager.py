@@ -3,7 +3,7 @@
 """
 file_manager.py
 Schnittstelle des Dateimanagers (Dialog "Dateimanager" in der Oberflaeche): ein gemeinsamer Blick auf alle Dateiarten des Datenordners
-(Shows, Layouts, 3D-Buehnen, 3D-Modelle, Effekte, Farbprofile, Scheinwerfer-Dateien), dazu Download, Upload, Import/Export als ZIP und das Export-Paket einer Show.
+(Shows, Layouts, 3D-Buehnen, 3D-Modelle, Effekte, Farbprofile, Scheinwerfer-Dateien, Modi des DJ-Pults), dazu Download, Upload, Import/Export als ZIP und das Export-Paket einer Show.
 3D-Modelle (app/sim_models.py): Upload nimmt STL und OBJ an und legt beide als binaere STL ab; Umbenennen/Duplizieren/Loeschen ueber /api/sim-models/*.
 
 Aufgaben-Teilung: Oeffnen, Umbenennen, Duplizieren und Loeschen bleiben bei den bestehenden Schnittstellen der Dateiarten (/api/layouts*, /api/sim-stage*,
@@ -15,11 +15,11 @@ Aufgaben-Teilung: Oeffnen, Umbenennen, Duplizieren und Loeschen bleiben bei den 
                                          Inhalt = uebersprungen, gleicher Name + anderer Inhalt = Kopie unter freiem Namen "Name (2)"
   POST /api/files/import                 ZIP: Sicherung oder Export-Paket einer Show (siehe unten); gleiche Regel; die Show zeigt auf ihre Kopien
   GET  /api/files/export-show/info       was das Export-Paket der geladenen Show enthalten koennte (je Eintrag einzeln waehlbar)
-  GET  /api/files/export-show            das Export-Paket als ZIP (?fixture=<id>&effect=<name>&media=<id>&layout=<datei>&stream=<id>&model=<datei>&notebook=<id>&stage=1, je Eintrag wiederholbar)
+  GET  /api/files/export-show            das Export-Paket als ZIP (?fixture=<id>&effect=<name>&media=<id>&layout=<datei>&stream=<id>&model=<datei>&notebook=<id>&controller=<modus>&stage=1, je Eintrag wiederholbar)
   POST /api/files/effects/rename|duplicate|favorite
   POST /api/files/effects/restore-defaults   fehlende mitgelieferte Effekte wieder anlegen (nie ueberschreiben)
 Export-Paket (ZIP): manifest.json, show.json (nur die Show selbst: Scheinwerfer, Cues, Presets, Effekt-Definitionen ...), fixtures/*.gdtf (benutzte Typen), effects/*.fx (benutzte
-Skripte), stages/<Name>.json (die aktive Buehne), models/<Name>.stl (die 3D-Modelle dieser Buehne), media/<sha256> (die Medien der Show), layouts/*.json, streams.json (Quellen OHNE Passwoerter), notebook/<id>.json (gewaehlte Chats und Notizen). In der Show selbst steht nichts
+Skripte), stages/<Name>.json (die aktive Buehne), models/<Name>.stl (die 3D-Modelle dieser Buehne), media/<sha256> (die Medien der Show), layouts/*.json, streams.json (Quellen OHNE Passwoerter), notebook/<id>.json (gewaehlte Chats und Notizen), controller/*.json (gewaehlte Belegungen des DJ-Pults). In der Show selbst steht nichts
 davon; jeder Punkt ist im Export-Dialog abwaehlbar. Beim Import wird alles geprueft wie beim Einzel-Upload; vorhandene lokale Dateien bleiben (sie gewinnen).
 Alle Download-Adressen sind gewoehnliche GET-Adressen: lokale Verbindungen brauchen keine Anmeldung, entfernte Geraete haben ihre Sitzung im Cookie.
 """
@@ -42,7 +42,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, Response
 
-from app import fixture_library, media_store, notebook, remote, sim_models, sim_stages, stream_sources
+from app import controller_modes, fixture_library, media_store, notebook, remote, sim_models, sim_stages, stream_sources
 from app import languages
 from app import paths as _paths
 from app import show_safety
@@ -52,9 +52,9 @@ from app.window_signals import file_dialog
 
 router = APIRouter()
 
-KINDS = ("shows", "layouts", "stages", "models", "effects", "themes", "fixtures")          # Dateiarten mit eigenem Ordner und Endung (Sicherung, ZIP-Pakete)
+KINDS = ("shows", "layouts", "stages", "models", "effects", "themes", "fixtures", "controller")          # Dateiarten mit eigenem Ordner und Endung (Sicherung, ZIP-Pakete)
 LIST_KINDS = KINDS + ("media",)                                      # im Dateimanager sichtbar: dazu die Medien (Bilder, Videos, Audio; Dateien im Medien-Ordner heissen wie ihre Pruefsumme)
-EXTENSIONS = {"shows": ".json", "layouts": ".json", "stages": ".json", "models": ".stl", "effects": ".fx", "themes": ".json", "fixtures": ".gdtf"}
+EXTENSIONS = {"shows": ".json", "layouts": ".json", "stages": ".json", "models": ".stl", "effects": ".fx", "themes": ".json", "fixtures": ".gdtf", "controller": ".json"}
 MEDIA_UPLOAD_EXTENSIONS = (".mp4", ".m4v", ".mov", ".webm", ".ogg", ".ogv", ".oga", ".opus", ".wav", ".mp3", ".flac", ".aac", ".m4a", ".png", ".jpg", ".jpeg", ".gif", ".webp")
 UPLOAD_EXTENSIONS = {"models": sim_models.IMPORT_EXTENSIONS, "media": MEDIA_UPLOAD_EXTENSIONS}          # Arten, die beim Einlesen mehr als ihre eigene Endung annehmen (OBJ wird zu STL)
 MAX_UPLOAD_BYTES = 400 * 1024 * 1024         # eine Datei bzw. ein ZIP
@@ -101,6 +101,8 @@ def kind_dir(kind: str) -> Path:
         return _paths.themes_dir()
     if kind == "fixtures":
         return _paths.FIXTURES_DIR
+    if kind == "controller":
+        return _paths.controller_dir()
     raise FileError("unknown_kind", "Unbekannte Dateiart", 404)
 
 
@@ -332,6 +334,17 @@ def rows(kind: str) -> List[Dict[str, Any]]:
             stat = path.stat() if path is not None and path.is_file() else None
             out.append({"id": filename, "name": name, "size": stat.st_size if stat else 0, "modified": int(stat.st_mtime) if stat else 0, "detail": theme["base"],
                         "theme": theme, "active": current == theme})
+    elif kind == "controller":
+        current = state.controller_mode()
+        for mode in controller_modes.listing():
+            path = controller_modes.path_of(mode["id"])
+            stat = path.stat() if path is not None else None
+            row = {"id": path.name if path is not None else "builtin:" + mode["id"], "mode": mode["id"], "name": mode["name"], "size": stat.st_size if stat else 0,
+                   "modified": int(stat.st_mtime) if stat else 0, "detail": str(len(controller_modes.bindings(mode["id"]) or {})), "builtin": mode["builtin"],
+                   "changed": mode["changed"], "active": mode["id"] == current}
+            if mode["builtin"]:
+                row["name_key"] = "CTL_MODE_" + mode["id"].upper()
+            out.append(row)
     else:
         usage: Dict[str, int] = {}
         for fx in state.fixtures.values():
@@ -360,10 +373,10 @@ async def export_info() -> JSONResponse:
 @router.get("/api/files/export-show")
 async def export_show(request: Request) -> Response:
     """Das Paket der geladenen Show. Was hinein soll, steht in wiederholten Abfrage-Parametern: fixture=<Typ-Id>, effect=<Skriptname>, media=<Id>, layout=<Dateiname>,
-    stream=<Id>, model=<Datei>, stage=1. Nicht Genanntes kommt nicht ins Paket."""
+    stream=<Id>, model=<Datei>, notebook=<Id>, controller=<Modus>, stage=1. Nicht Genanntes kommt nicht ins Paket."""
     q = request.query_params
     options = {"fixtures": q.getlist("fixture"), "effects": q.getlist("effect"), "media": q.getlist("media"), "layouts": q.getlist("layout"), "streams": q.getlist("stream"),
-               "models": q.getlist("model"), "notebook": q.getlist("notebook"),
+               "models": q.getlist("model"), "notebook": q.getlist("notebook"), "controller": q.getlist("controller"),
                "stage": q.get("stage", "0") in ("1", "true")}
     data, name = await asyncio.to_thread(build_show_package, options)
     return _download(data, f"{name}.ocshow", "application/zip")          # ein ZIP mit eigener Endung: Doppelklick oeffnet es in OpenCue (app/file_assoc.py)
@@ -398,7 +411,7 @@ async def download(request: Request) -> Response:
         if not files:
             raise FileError("not_found", "Nichts zum Herunterladen", 404)
         if len(files) == 1 and ids:
-            media_type = {"shows": "application/json", "layouts": "application/json", "stages": "application/json", "themes": "application/json", "effects": "text/plain; charset=utf-8"}.get(kind, "application/octet-stream")
+            media_type = {"shows": "application/json", "layouts": "application/json", "stages": "application/json", "themes": "application/json", "controller": "application/json", "effects": "text/plain; charset=utf-8"}.get(kind, "application/octet-stream")
             return _download(await asyncio.to_thread(files[0].read_bytes), files[0].name, media_type)
         data = await asyncio.to_thread(_zip_files, [(kind, p) for p in files])
         return _download(data, f"opencue-{kind}.zip", "application/zip")
@@ -577,6 +590,18 @@ def import_one(kind: str, filename: str, data: bytes) -> Dict[str, Any]:
         except ValueError:
             raise FileError("too_many", "Zu viele Farbprofile", 400) from None
         return {"ok": True, "id": result["file"], "name": result["name"], "status": result["status"], "original": result["original"], "replaced": False}
+    if kind == "controller":
+        try:
+            content = json.loads(data.decode("utf-8-sig"))
+        except (UnicodeDecodeError, ValueError):
+            raise FileError("invalid_file", "Not a valid JSON file", 400) from None
+        try:
+            result = controller_modes.import_data(content, "" if filename.lower().startswith("builtin-") else stem)
+        except controller_modes.ModeError as exc:
+            raise FileError("too_many" if exc.code == "too_many" else "invalid_file", exc.message, 400) from None
+        path = controller_modes.path_of(result["id"])
+        return {"ok": True, "id": path.name if path is not None else "builtin:" + result["id"], "name": result["id"], "status": result["status"],
+                "original": result["original"], "replaced": False}
     if kind == "models":
         try:
             return sim_models.import_bytes(filename, data)
@@ -716,6 +741,8 @@ async def _announce(kind: str) -> None:
         await S.event_bus.broadcast(S._fx_script_list_message())
     elif kind == "fixtures":
         await S._broadcast_library_changed()
+    elif kind == "controller":
+        await S.apply_controller()
     elif kind == "themes":
         state.reload_theme_profiles()
         await S.event_bus.broadcast({"type": "theme_profiles_changed", "payload": {"profiles": state.theme_profiles_payload()}})
@@ -903,8 +930,8 @@ def _fixture_label(fixture_id: str) -> str:
 
 
 def show_package_info() -> Dict[str, Any]:
-    """Was in das Paket der geladenen Show kommen koennte: die benutzten Scheinwerfertypen und Effekt-Skripte, die Medien der Show, alle Layouts und Stream-Quellen
-    (je Eintrag einzeln waehlbar); present = die Datei gibt es auf diesem Computer."""
+    """Was in das Paket der geladenen Show kommen koennte: die benutzten Scheinwerfertypen und Effekt-Skripte, die Medien der Show, alle Layouts, Stream-Quellen und
+    Belegungen des DJ-Pults (je Eintrag einzeln waehlbar); present = die Datei gibt es auf diesem Computer."""
     fixtures = []
     for fixture_id in _used_fixture_types():
         path = _paths.FIXTURES_DIR / f"{fixture_id}.gdtf"
@@ -930,7 +957,9 @@ def show_package_info() -> Dict[str, Any]:
         models.append({"id": model, "name": Path(model).stem, "size": path.stat().st_size if path.is_file() else 0, "triangles": info.get("triangles", 0), "present": path.is_file(),
                        "count": sum(1 for o in sim_stages.store.objects if o.get("type") == "model" and o.get("model") == model)})
     return {"show": state.showfile_name, "fixtures": fixtures, "effects": effects, "stage": stage, "models": models, "media": media, "layouts": layouts, "streams": streams,
-            "notebook": notebook.package_info(), "dirty": bool(state.is_dirty)}
+            "notebook": notebook.package_info(), "controller": [{"id": m["id"], "name": m["name"], "builtin": m["builtin"], "changed": m["changed"],
+                                                                 "count": len(controller_modes.bindings(m["id"]) or {})} for m in controller_modes.listing()],
+            "dirty": bool(state.is_dirty)}
 
 
 def _used_models() -> List[str]:
@@ -941,11 +970,11 @@ def _used_models() -> List[str]:
 
 
 def build_show_package(options: Dict[str, Any]) -> Tuple[bytes, str]:
-    """Das Paket der aktuell geladenen Show (so wie sie jetzt im Speicher steht, auch ungespeichert) als ZIP. options: fixtures/effects/media/layouts/streams = Listen der
-    gewaehlten Eintraege (Typ-Ids, Skriptnamen, Medien-Ids, Layout-Dateinamen, Stream-Ids), stage = True/False. Es kommt nur hinein, was gewaehlt UND vorhanden ist
+    """Das Paket der aktuell geladenen Show (so wie sie jetzt im Speicher steht, auch ungespeichert) als ZIP. options: fixtures/effects/media/layouts/streams/controller = Listen der
+    gewaehlten Eintraege (Typ-Ids, Skriptnamen, Medien-Ids, Layout-Dateinamen, Stream-Ids, Modi des DJ-Pults), stage = True/False. Es kommt nur hinein, was gewaehlt UND vorhanden ist
     (Scheinwerfertypen und Skripte nur, wenn die Show sie benutzt)."""
     data = state._showfile_dict()
-    want = {k: set(options.get(k) or []) for k in ("fixtures", "effects", "media", "layouts", "streams", "models", "notebook")}
+    want = {k: set(options.get(k) or []) for k in ("fixtures", "effects", "media", "layouts", "streams", "models", "notebook", "controller")}
     stage_entry: Optional[Tuple[str, bytes]] = None
     if isinstance(data.get("sim_stage"), dict):
         stage_ref = data["sim_stage"]
@@ -999,6 +1028,10 @@ def build_show_package(options: Dict[str, Any]) -> Tuple[bytes, str]:
         for path in threads:                                         # Chats und Notizen: nur die gewaehlten
             archive.write(path, f"notebook/{path.name}")
         contents["notebook"] = len(threads)
+        modes = [entry for entry in (controller_modes.export_file(m["id"]) for m in controller_modes.listing() if m["id"] in want["controller"]) if entry]
+        for filename, raw in modes:                                  # Belegungen des DJ-Pults (gehoeren zum Programm, nicht zur Show): nur die gewaehlten
+            archive.writestr(f"controller/{filename}", raw)
+        contents["controller"] = len(modes)
         archive.writestr("manifest.json", json.dumps({"format": "opencue-show-package", "version": 2, "show": state.showfile_name, "created": time.strftime("%Y-%m-%dT%H:%M:%S"),
                                                      "contents": contents}, indent=2, ensure_ascii=False))
     return buffer.getvalue(), safe_stem(state.showfile_name, "show")

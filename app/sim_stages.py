@@ -389,9 +389,10 @@ class Store:
     def new(self, name: str = "", create_file: bool = True) -> None:
         """Neue, leere Buehne. Mit create_file entsteht die Datei sofort (die Buehne steht gleich in der Liste, der Name laesst sich spaeter aendern). Raum-Einstellungen und
         Scheinwerfer-Positionen gehoeren zur Show und bleiben."""
+        new_name = clean_name(name) or suggest_name()
+        new_filename = write_file(new_name, [], overwrite=False) if create_file else None      # schlaegt das fehl (Name vergeben/ungueltig), bleibt die Arbeitskopie unveraendert
         self.ready = True
-        self.name = clean_name(name) or suggest_name()
-        self.filename = write_file(self.name, [], overwrite=False) if create_file else None
+        self.name, self.filename = new_name, new_filename
         self.objects = []
         self.saved_objects = []
         self.revision += 1

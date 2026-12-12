@@ -1461,7 +1461,7 @@ html.is-remote .menu__item--remote-only { display: flex; }
 .fxlib__more { display: flex; justify-content: center; padding: var(--sp-3) 0; }
 .fxlib__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(21rem, 100%), 1fr)); gap: var(--sp-3); align-content: start; }
 .fxlib-card {
-  display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); grid-template-areas: "thumb info" "thumb actions";
+  display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); grid-template-areas: "thumb info" "actions actions";
   gap: var(--sp-1) var(--sp-3); padding: var(--sp-3); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-md);
 }
 .fxlib-card__thumb {
@@ -1608,6 +1608,8 @@ html.is-remote .menu__item--remote-only { display: flex; }
 .mp__spacer { flex: 1; }
 .mp__tc-label, .mp__tc { font-family: var(--font-mono, ui-monospace, Consolas, monospace); font-variant-numeric: tabular-nums; }
 .mp__status { opacity: 0.85; }
+.mp__bar .mp__tc-label, .mp__bar .mp__status { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }   /* schmales Panel: Text kuerzen, Knoepfe bleiben */
+.mp__bar .mp__btn { flex: none; }
 .mp__tc { position: absolute; left: var(--sp-2); top: var(--sp-2); z-index: 2; padding: 2px var(--sp-2); background: rgba(0, 0, 0, 0.55); border-radius: var(--radius-sm); color: #fff; font-size: var(--fs-sm); pointer-events: none; }
 .mp__btn {
   position: relative; width: 2.75rem; height: 2.75rem; flex: none; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.45); border: 0; border-radius: var(--radius-sm);
@@ -1642,6 +1644,10 @@ html.is-remote .menu__item--remote-only { display: flex; }
 .mp-prop__where { margin-top: var(--sp-2); color: var(--text-3); font-size: var(--fs-xs); overflow-wrap: anywhere; }
 .mp-prop__upload { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; margin: var(--sp-2) 0 var(--sp-3); }
 .mp-prop__list { display: block; margin: var(--sp-3) 0; }
+/* Video-/Stream-Einstellungen: Knoepfe und Erklaerungen stehen unter den Eingaben, nicht unter den Beschriftungen */
+.modal__field--aligned > .mp-prop__upload { flex: 1 1 auto; min-width: 0; margin: 0; }
+.modal__field--aligned > .mp-prop__range { flex: 1 1 auto; min-width: 0; }
+.mp-prop__indent { padding-left: 12.75rem; }
 .mp-prop__progress { color: var(--text-2); font-size: var(--fs-sm); }
 .mp-prop__heading { color: var(--text-3); font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: var(--sp-2); }
 .mp-prop__items { display: flex; flex-direction: column; gap: var(--sp-1); max-height: 14rem; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); }
@@ -1869,7 +1875,7 @@ html.is-remote .menu__item--remote-only { display: flex; }
 .sp-dialog__result--ok { color: var(--ok); }
 .sp-dialog__result--bad, .sp-dialog__warn { color: var(--error); }
 .sp-prop__camera { display: flex; flex-direction: column; gap: var(--sp-2); margin-bottom: var(--sp-2); }
-.sp-prop__camera[hidden], .sp-dialog [hidden], .modal__field[hidden], .mp-prop__hint[hidden] { display: none !important; }
+.sp-prop__camera[hidden], .sp-dialog [hidden], .modal__field[hidden], .mp-prop__hint[hidden], .mp-prop__upload[hidden] { display: none !important; }
 
 /* ============================================================================ Vollbild (eigenes, siehe static/js/fullscreen.js) */
 /* Liegt ueber Menueleiste und allen Panels (deren z-index bleibt unter 100000), aber unter Menues (100002), Dialogen (ab 100003/100100,
@@ -2124,6 +2130,8 @@ html.oc-fs-active body { overflow: hidden; }
 .workspace-panel[data-panel-type="assistant"] .panel__content > :first-child { min-width: 18rem; min-height: 12rem; }
 .workspace-panel[data-panel-type="sim3d"] .panel__content > :first-child { min-width: 14rem; min-height: 10rem; }
 .workspace-panel[data-panel-type="settings"] .panel__content > :first-child { min-width: 20rem; min-height: 12rem; }
+/* Diese Panels setzen in style.css overflow:hidden - ohne die folgende Zeile wuerde bei kleinem Panel alles ueber der Mindestgroesse abgeschnitten statt rollbar zu sein */
+.workspace-panel:is([data-panel-type="programmer"], [data-panel-type="fixtures"], [data-panel-type="presets"], [data-panel-type="cuelist"], [data-panel-type="fx_studio"], [data-panel-type="chat"], [data-panel-type="assistant"]) .panel__content { overflow: auto; }
 
 /* ============================================================ Eigene Tastaturbelegung (static/js/hotkeys.js)
  * Liste: Aktiv | Taste (Kombination, bei einer bestimmten Tastatur darunter ihr Name; daneben der Tastatur-Knopf) | Befehl | Ausfuehren | Im Verlauf | Loeschen.
@@ -2232,7 +2240,7 @@ html.oc-fs-active body { overflow: hidden; }
 .mi__assign { display: flex; flex-direction: column; gap: var(--sp-1); margin-top: var(--sp-2); }
 .mi__assign .modal__button { align-self: flex-start; display: inline-flex; align-items: center; gap: var(--sp-2); }
 .mi__assign .modal__button .ico { width: 1.05em; height: 1.05em; }
-.mi__assign-hint { margin: 0; color: var(--text-3); font-size: 0.78rem; line-height: 1.4; }
+.mi__assign-hint { margin: 0; color: var(--text-3); font-size: 0.78rem; line-height: 1.4; text-align: left; align-self: stretch; }
 .mi__row .mi__sig.modal__button:not(.touch-btn) { min-width: 0; height: auto; min-height: var(--control-md); padding-top: var(--sp-2); padding-bottom: var(--sp-2); flex-direction: column; justify-content: center; align-items: center; gap: 3px; }
 .mi__sigtext { line-height: 1.3; font-family: var(--font-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .mi__sig--empty .mi__sigtext { color: var(--text-3); font-family: inherit; font-weight: 400; }
@@ -2562,7 +2570,7 @@ html.oc-fs-active body { overflow: hidden; }
 /* ---- Speichern / Beenden: Ladeanzeige ---- */
 @keyframes oc-save-spin { to { transform: rotate(360deg); } }
 body.oc-saving #toolbar-showfile-name::after { content: ""; display: inline-block; width: 0.8em; height: 0.8em; margin-left: 0.45em; vertical-align: -0.1em; border: 2px solid var(--border-strong); border-top-color: var(--accent); border-radius: 50%; animation: oc-save-spin 0.8s linear infinite; }
-.oc-closing { position: fixed; inset: 0; z-index: 100000; display: flex; align-items: center; justify-content: center; gap: 0.9rem; background: color-mix(in srgb, var(--surface-0, #000) 72%, transparent); color: var(--text-1); font-size: 1.05rem; font-weight: 600; backdrop-filter: blur(2px); }
+.oc-closing { position: fixed; inset: 0; z-index: 100700; display: flex; align-items: center; justify-content: center; gap: 0.9rem; background: color-mix(in srgb, var(--surface-0, #000) 72%, transparent); color: var(--text-1); font-size: 1.05rem; font-weight: 600; backdrop-filter: blur(2px); }
 .oc-closing[hidden] { display: none; }
 .oc-closing__spin { width: 1.6rem; height: 1.6rem; border: 3px solid var(--border-strong); border-top-color: var(--accent); border-radius: 50%; animation: oc-save-spin 0.9s linear infinite; }
 @media (prefers-reduced-motion: reduce) { body.oc-saving #toolbar-showfile-name::after, .oc-closing__spin { animation-duration: 3s; } }
@@ -2741,7 +2749,7 @@ html.tb-off-undogo #toolbar-undo-go { display: none !important; }
 
 
 /* ============================================================ Tooltip (static/js/tooltips.js): kurz, schnell, ueber allem */
-.oc-tip { position: fixed; z-index: 100000; max-width: 22rem; padding: 0.3rem 0.6rem; font-size: var(--fs-xs); line-height: 1.3; color: var(--text-1); background: var(--surface-3, var(--surface-2)); border: 1px solid var(--border-strong, var(--border)); border-radius: var(--radius-sm); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4); pointer-events: none; white-space: normal; opacity: 0; transition: opacity 0.12s var(--ease); }
+.oc-tip { position: fixed; z-index: 100600; max-width: 22rem; padding: 0.3rem 0.6rem; font-size: var(--fs-xs); line-height: 1.3; color: var(--text-1); background: var(--surface-3, var(--surface-2)); border: 1px solid var(--border-strong, var(--border)); border-radius: var(--radius-sm); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4); pointer-events: none; white-space: normal; opacity: 0; transition: opacity 0.12s var(--ease); }
 .oc-tip--on { opacity: 1; }
 
 
@@ -2771,10 +2779,10 @@ html.tb-off-undogo #toolbar-undo-go { display: none !important; }
 
 /* ============================================================ Panel "Timeline" (static/js/timeline_panel.js): Zeitleisten-Editor, Praefix tl__ */
 [data-panel-type="timeline"] .panel__content { padding: 0; overflow: hidden; }
-.tl { display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; overflow: hidden; background: var(--surface-1); outline: none; }
+.tl { display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; overflow: auto; background: var(--surface-1); outline: none; }
 .tl__bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); flex: 0 0 auto; padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--border); }
 .tl__bar--audio { padding-top: var(--sp-1); padding-bottom: var(--sp-1); }
-.tl__group { display: inline-flex; gap: var(--sp-1); }
+.tl__group { display: inline-flex; flex-wrap: wrap; gap: var(--sp-1); max-width: 100%; }
 .tl__btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); min-width: 2.25rem; height: 2.25rem; padding: 0 var(--sp-2); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--text-2); font: inherit; font-size: var(--fs-sm); cursor: pointer; touch-action: manipulation; }
 .tl__btn svg { width: 1.1rem; height: 1.1rem; }
 @media (hover: hover) { .tl__btn:hover { background: var(--surface-3, var(--surface-2)); color: var(--text-1); border-color: var(--border-strong); } }
@@ -3164,7 +3172,7 @@ html.tb-off-undogo #toolbar-undo-go { display: none !important; }
 .sh-info { display: inline-flex; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem; min-height: 0; margin-left: var(--sp-2); padding: 0; vertical-align: middle; flex: none;
   background: none; border: 1px solid transparent; border-radius: 50%; color: var(--text-3); cursor: pointer; }
 .sh-info svg { width: 1rem; height: 1rem; }
-.modal--settings label:has(> .sh-info) { display: flex; align-items: center; gap: var(--sp-2); }          /* Text bricht um, das (i) bleibt rechts daneben */
+.modal--settings label:has(> .sh-info) { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: var(--sp-2); text-align: left; }          /* Text bricht um, das (i) bleibt rechts daneben */
 .modal--settings label > .sh-info { margin-left: 0; }
 .sh-info:hover, .sh-info--open { color: var(--accent); border-color: var(--border); }
 .modal--settings.settings--hints-on .sh-info { display: none; }
@@ -3237,3 +3245,126 @@ body.solo { overflow: hidden; }
 .sim3d__external { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.8rem; padding: 1rem; text-align: center; color: var(--secondary-text); }
 .sim3d__external-title { color: var(--text-main); font-size: 1rem; font-weight: 600; }
 .sim3d__external-row { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; }
+
+/* Einstellungen: "Keine Einstellung passt." steht mit dem gleichen Abstand wie die Seiten (nicht buendig am Rand) */
+.modal--settings .settings-search-empty { margin: 0; padding: var(--sp-6) var(--sp-7, 2rem) 0; }
+
+/* Tastenkuerzel: gleicher Seitenrand wie die uebrigen grossen Dialoge (vorher nur 0.25rem, Text klebte am Rand) */
+.modal--shortcuts .shortcuts-modal { padding: var(--sp-4) var(--sp-5); }
+
+/* Einstellungen (.ai-row): Schalter und Statustext stehen auf gleicher Hoehe wie die Beschriftung links (Beschriftung hat 0.35rem Abstand oben) */
+.modal--settings .ai-row:not(.settings-master) .ai-row__control > .toggle-switch { margin-top: 0.45rem; }
+.modal--settings .ai-row__control > .ltc-status { margin: 0; padding-top: 0.66rem; line-height: 1.2; }
+.modal--settings .ai-row__control > .ltc-status + .ltc-level { margin-top: 0; }
+/* Einstellungen (.ai-row): Beschriftung steht in einem Streifen so hoch wie ein Feld (2.25rem) und ist darin mittig - dann sitzen Beschriftung, Feld, Schalter und Statustext auf einer Linie */
+.modal--settings .ai-row:not(.settings-master) > .ai-row__label { min-height: 2.25rem; padding-top: 0; justify-content: center; }
+.modal--settings .ai-row__control > input[type="range"], .modal--settings .ai-row__control > .voice-slider { margin-top: 0.25rem; }
+.modal--settings .ai-row:not(.settings-master) > .ai-row__label:has(> .sh-info) { justify-content: flex-start; align-items: center; text-align: left; }
+
+/* Patch-Panel: in schmalen Panels brechen die Knoepfe der Leiste um, statt dass "Scheinwerfer hinzufuegen" abgeschnitten wird */
+[data-panel-type="fixtures"] .fx-toolbar { flex-wrap: wrap; }
+[data-panel-type="fixtures"] .fx-toolbar .fx-btn { white-space: nowrap; }
+
+/* DJ-Pult (static/js/controller.js): links das Pult als Bild, rechts die Belegung des gewaehlten Teils. Das Bild hat feste Geraetefarben (in beiden Designs gleich). */
+.modal--controller .ctl { display: flex; flex-direction: column; gap: var(--sp-3); overflow: hidden; }
+.ctl-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-5); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--border); border-radius: var(--base-radius, 3px); background: var(--surface-1); }
+.ctl-switch { display: flex; align-items: center; gap: var(--sp-2); color: var(--text-1); font-size: var(--fs-sm); }
+.ctl-state { color: var(--text-3); font-size: var(--fs-sm); }
+.ctl-state--ok { color: var(--accent); font-weight: 600; }
+.ctl-state--bad { color: var(--error); }
+.ctl-modebar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.ctl-modebar__label { color: var(--text-3); font-size: var(--fs-sm); }
+.ctl-modebar__right { margin-left: auto; }
+.ctl-modes { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--border); border-radius: var(--base-radius, 3px); overflow: hidden; }
+.ctl-mode { border: 0; border-right: 1px solid var(--border); background: var(--surface-2); color: var(--text-1); font: inherit; font-size: var(--fs-sm); min-height: var(--control-md); padding: 0 var(--sp-4); cursor: pointer; }
+.ctl-mode:last-child { border-right: 0; }
+.ctl-mode:hover { background: var(--surface-1); }
+.ctl-mode[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink, #111); font-weight: 700; }
+.ctl-stage { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
+.ctl-stage .ctl-picture { flex: 1 1 auto; }
+.ctl-last { flex: none; display: flex; align-items: center; gap: var(--sp-3); min-height: var(--control-md); padding: 0 var(--sp-3); border: 1px solid var(--border); border-radius: var(--base-radius, 3px); background: var(--surface-1); color: var(--text-1); overflow: hidden; white-space: nowrap; }
+.ctl-last__none, .ctl-last__label { color: var(--text-3); font-size: var(--fs-sm); }
+.ctl-last__none { overflow: hidden; text-overflow: ellipsis; }
+.ctl-last__part { font-weight: 700; }
+.ctl-last__value { color: var(--accent); font-variant-numeric: tabular-nums; font-weight: 700; min-width: 4.5em; }
+.ctl-last__cmd { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ctl-last__cmd--none { color: var(--text-3); }
+.ctl-label { pointer-events: none; }
+.ctl-label rect { fill: #14151a; opacity: 0.88; }
+.ctl-label--own rect { fill: #1d3a63; opacity: 0.94; }                     /* selbst vergebene Beschriftung */
+.ctl-label text { fill: #ffffff; font-weight: 600; }
+.ctl-part--hover .ctl-frame, .ctl-part--hover .ctl-frame-round { stroke: #e11d48; stroke-width: 6; }
+.ctl-search.modal__input { flex: none; }
+.ctl-filter { display: flex; }
+.ctl-filter .ctl-mode { flex: 1 1 auto; padding: 0 var(--sp-2); }
+.ctl-group { margin-top: var(--sp-2); color: var(--text-3); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+.ctl-shot { position: fixed; inset: 0; z-index: 200000; display: flex; flex-direction: column; gap: 6px; padding: 10px; background: #0e1015; }
+.ctl-shot__title { color: #ffffff; font-size: 20px; font-weight: 700; }
+.ctl-shot .ctl-picture { flex: 1 1 auto; min-height: 0; }
+.ctl-main { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: var(--sp-3); }
+.ctl-picture { min-width: 0; min-height: 0; border: 1px solid var(--border); border-radius: var(--base-radius, 3px); background: #0e1015; padding: var(--sp-2); }
+.ctl-svg { width: 100%; height: 100%; display: block; font-family: "Segoe UI", system-ui, sans-serif; user-select: none; }
+.ctl-ink { fill: #161616; pointer-events: none; }
+.ctl-faint { fill: #6d6c68; pointer-events: none; }
+.ctl-part { cursor: pointer; outline: none; }
+.ctl-part--a { --ctl-accent: #0095d9; }
+.ctl-part--b { --ctl-accent: #f0730a; }
+.ctl-part--m { --ctl-accent: #7c4dff; }
+.ctl-frame { fill: #85868a; stroke: #4c4d50; stroke-width: 1.5; }
+.ctl-key { fill: #dddcd8; }
+.ctl-hand { stroke: #161616; stroke-width: 7; stroke-linecap: round; }
+.ctl-marker { fill: var(--ctl-accent); stroke: #ffffff; stroke-width: 2; display: none; }
+.ctl-part--assigned .ctl-marker { display: inline; }
+.ctl-part--lit .ctl-key { fill: #7cc4ff; }
+.ctl-part--lit .ctl-frame { stroke: #1f8bff; stroke-width: 6; }
+.ctl-part--down .ctl-key { fill: var(--ctl-accent); }
+.ctl-part--touched .ctl-frame, .ctl-part--touched .ctl-frame-round { stroke: var(--ctl-accent); stroke-width: 6; }
+.ctl-part:hover .ctl-frame, .ctl-part:hover .ctl-frame-round, .ctl-part:focus-visible .ctl-frame, .ctl-part:focus-visible .ctl-frame-round { stroke: var(--ctl-accent); stroke-width: 4; }
+.ctl-part--selected .ctl-frame, .ctl-part--selected .ctl-frame-round { stroke: #e11d48; stroke-width: 7; }
+.ctl-side { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3); border: 1px solid var(--border); border-radius: var(--base-radius, 3px); background: var(--surface-1); }
+.ctl-side > * { flex: none; }
+.ctl-side__title { font-weight: 700; color: var(--text-1); }
+.ctl-hint { margin: 0; color: var(--text-3); font-size: var(--fs-sm); line-height: 1.35; }
+.ctl-field { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+.ctl-field__label { color: var(--text-3); font-size: var(--fs-sm); }
+.ctl-field--switch { flex-direction: row; align-items: center; justify-content: space-between; }
+.ctl-input.modal__input, .ctl-select.modal__input { width: 100%; min-width: 0; min-height: var(--control-md); height: auto; box-sizing: border-box; }
+.ctl-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); }
+.ctl-back { align-self: flex-start; }
+.ctl-try { display: flex; align-items: center; gap: var(--sp-2); padding-top: var(--sp-2); border-top: 1px solid var(--border); }
+.ctl-try__label { color: var(--text-3); font-size: var(--fs-sm); }
+.ctl-try .ctl-range { flex: 1; min-width: 0; }
+.ctl-try .modal__button { flex: 0 0 auto; }
+.ctl-try > .modal__button:only-child { flex: 1; }
+.ctl-list { display: flex; flex-direction: column; gap: 2px; }
+.ctl-row { display: flex; flex-direction: column; align-items: flex-start; gap: 0.1rem; padding: var(--sp-1) var(--sp-2); border: 1px solid var(--border); border-radius: var(--base-radius, 3px); background: var(--surface-2); color: var(--text-1); font: inherit; text-align: left; cursor: pointer; }
+.ctl-row:hover { border-color: var(--accent); }
+.ctl-row--off { opacity: 0.5; }
+.ctl-row__part { color: var(--text-3); font-size: 0.75rem; }
+.ctl-row__cmd { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); }
+.ctl-footer { flex-wrap: wrap; }
+.ctl-footer__right { margin-left: auto; display: flex; gap: var(--sp-2); }
+@media (max-width: 60rem) {
+  .modal--controller .ctl { overflow-y: auto; }
+  .ctl-main { grid-template-columns: 1fr; grid-template-rows: auto auto; flex: none; }
+  .ctl-main .ctl-svg { height: auto; }
+  .ctl-side { overflow: visible; }
+}
+
+/* ===== Panel "DJ-Pult" (static/js/controller_panel.js): anschauen und bedienen ===== */
+.workspace-panel[data-panel-type="dj_controller"] .panel__content, .panelwin__panel[data-panel-type="dj_controller"] > .panel__content { padding: 0; overflow: hidden; }
+.ctlp { display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; min-width: 0; }
+.ctlp__bar { flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); padding: var(--sp-2); }
+.ctlp__state { color: var(--text-2, #9aa0ac); font-size: var(--fs-sm); margin-left: auto; }
+.ctlp__state--ok { color: #3ecf6e; }
+.ctlp__picture { flex: 1 1 auto; min-height: 0; background: #0e1015; touch-action: none; user-select: none; -webkit-user-select: none; }
+.ctlp__info { flex: 0 0 auto; display: flex; align-items: baseline; gap: var(--sp-3); padding: var(--sp-2) var(--sp-3); min-height: 2.2em; white-space: nowrap; overflow: hidden; font-size: var(--fs-md, 0.95rem); border-top: 1px solid var(--border); }
+.ctlp__info > * { overflow: hidden; text-overflow: ellipsis; }
+.ctlp__hint, .ctlp__part, .ctlp__cmd { color: var(--text-2, #9aa0ac); }
+.ctlp__cmd { font-size: var(--fs-sm); flex: 1 1 0; min-width: 0; }
+.ctlp__does { flex: 0 0 auto; }
+.ctlp__value { color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
+.ctlp .ctl-part { touch-action: none; }
+.ctlp .ctl-part--assigned.ctl-part--knob { cursor: ns-resize; }
+.ctlp .ctl-part:not(.ctl-part--assigned) { opacity: 0.35; cursor: default; }
+.ctlp .ctl-marker { display: none; }

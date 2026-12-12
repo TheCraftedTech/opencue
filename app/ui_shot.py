@@ -129,7 +129,7 @@ def _stop(process: subprocess.Popen) -> None:
     process.kill()
 
 
-def _capture(browser: Path, token: str, width: int, height: int, scale: float, panels: int, settle: float, panel_id: str) -> Tuple[str, bytes]:
+def _capture(browser: Path, token: str, width: int, height: int, scale: float, panels: int, settle: float, panel_id: str, needs: str = "", prepare: str = "") -> Tuple[str, bytes]:
     profile = Path(tempfile.mkdtemp(prefix="opencue-shot-"))
     agent = f"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36 {MARK}{token}"
     command = [str(browser), "--headless=new", f"--user-data-dir={profile}", "--remote-debugging-port=0", "--no-first-run", "--no-default-browser-check", "--disable-sync",
@@ -145,11 +145,17 @@ def _capture(browser: Path, token: str, width: int, height: int, scale: float, p
         devtools.call("Page.enable")
         devtools.call("Page.navigate", url=f"http://127.0.0.1:{port()}/")
         ready = f"!!window.__shotReady && document.fonts.status === 'loaded' && document.querySelectorAll('#app-root .workspace-panel').length >= {panels}"
+        if needs:
+            ready += f" && !!({needs})"
         while devtools.value(ready) is not True:
             if time.monotonic() > deadline - 8:
                 raise ShotError("The page did not finish loading in time.")
             time.sleep(0.2)
         time.sleep(settle)                                    # Panels holen ihre Daten und zeichnen
+        if prepare:                                            # z. B. einen Dialog als Vollbild zeichnen
+            if devtools.value(prepare) is not True:
+                raise ShotError("The page could not draw that picture.")
+            time.sleep(0.5)
         options: Dict[str, Any] = {"format": "png"}
         if panel_id:
             box = devtools.value("(() => { const n = document.querySelector('#app-root [data-panel-id=' + JSON.stringify(%s) + ']'); if (!n) return null; const r = n.getBoundingClientRect(); "
@@ -179,7 +185,13 @@ def _capture(browser: Path, token: str, width: int, height: int, scale: float, p
             time.sleep(0.3)
 
 
-async def take(panels: List[Dict[str, Any]], layout_name: str, width: int, height: int, scale: float = 1.0, settle: float = 2.5, panel_id: str = "") -> Tuple[str, bytes]:
+async def take_dialog(needs: str, function: str, data: Dict[str, Any], width: int, height: int) -> Tuple[str, bytes]:
+    """Bild von etwas, das die Oberflaeche selbst zeichnet: `function`(data) wird in der Zuschauer-Seite aufgerufen (muss true liefern), sobald `needs` da ist."""
+    return await take([], "", width, height, settle=0.6, needs=needs, prepare=f"{function}({json.dumps(data)}) === true")
+
+
+async def take(panels: List[Dict[str, Any]], layout_name: str, width: int, height: int, scale: float = 1.0, settle: float = 2.5, panel_id: str = "",
+               needs: str = "", prepare: str = "") -> Tuple[str, bytes]:
     """(Bildart, Bytes) der Oberflaeche mit diesen Panels."""
     import asyncio
     browser = find_browser()
@@ -188,7 +200,7 @@ async def take(panels: List[Dict[str, Any]], layout_name: str, width: int, heigh
     token = secrets.token_urlsafe(18)
     _tickets[token] = {"panels": panels, "layout": layout_name}
     try:
-        return await asyncio.to_thread(_capture, browser, token, width, height, scale, len(panels), settle, panel_id)
+        return await asyncio.to_thread(_capture, browser, token, width, height, scale, len(panels), settle, panel_id, needs, prepare)
     except ShotError:
         raise
     except Exception as exc:                       # noqa: BLE001

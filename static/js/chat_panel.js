@@ -844,7 +844,7 @@
       if (!view.threadId && S.threads.length) view.threadId = S.threads[0].id;
       await view.openThread(view.threadId);
     })();
-    document.addEventListener("i18n-applied", () => { if (root.isConnected) { syncToggle(); view.renderHeader(); view.renderList(); } });
+    document.addEventListener("i18n-applied", () => { if (root.isConnected) { syncToggle(); view.renderHeader(); view.renderList(); if (!view.threadId) view.renderMain(); } });
     return root;
   }
 

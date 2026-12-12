@@ -16,3 +16,4 @@ vosk==0.3.45
 faster-whisper==1.2.1
 cryptography>=43
 python-rtmidi==1.5.8
+hidapi==0.16.0

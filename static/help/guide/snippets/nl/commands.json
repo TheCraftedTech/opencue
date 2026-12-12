@@ -138,6 +138,24 @@
   "text": "Verstuurt MIDI naar de gekozen uitgang (zie de handleiding *MIDI*): `Midi Note 60 [velocity] [Ch 2] [Len 0.5]` speelt een noot en zet hem weer uit, `Midi On 60` / `Midi Off 60` afzonderlijk, `Midi CC 7 100` stelt een controller in, `Midi PC 3` een programmawijziging, `Midi Panic` zet alle noten uit."
  },
  {
+  "id": "commands-041",
+  "page": "commands",
+  "path": [
+   "Opdrachtregel – Opdrachtenreferentie",
+   "3. Waarden instellen: At / Full",
+   "DJ-controller: DJ"
+  ],
+  "title": "DJ-controller: DJ",
+  "keywords": [
+   "dj",
+   "hercules",
+   "pult",
+   "controller",
+   "mode"
+  ],
+  "text": "Kiest de modus van de DJ-controller (zie de handleiding *DJ-controller*): `DJ Program`, `DJ Play`, `DJ \"Mijn modus\"`, `DJ Next` (de volgende modus)."
+ },
+ {
   "id": "commands-013",
   "page": "commands",
   "path": [

@@ -138,6 +138,24 @@
   "text": "Invia MIDI all'uscita scelta (vedi la guida *MIDI*): `Midi Note 60 [velocity] [Ch 2] [Len 0.5]` suona una nota e la spegne di nuovo, `Midi On 60` / `Midi Off 60` singolarmente, `Midi CC 7 100` imposta un controller, `Midi PC 3` un cambio di programma, `Midi Panic` spegne tutte le note."
  },
  {
+  "id": "commands-041",
+  "page": "commands",
+  "path": [
+   "Riga di comando – Riferimento dei comandi",
+   "3. Impostare valori: At / Full",
+   "Controller DJ: DJ"
+  ],
+  "title": "Controller DJ: DJ",
+  "keywords": [
+   "dj",
+   "hercules",
+   "pult",
+   "controller",
+   "mode"
+  ],
+  "text": "Sceglie la modalità della console DJ (vedi la guida *Controller DJ*): `DJ Program`, `DJ Play`, `DJ \"La mia\"`, `DJ Next` (la modalità successiva)."
+ },
+ {
   "id": "commands-013",
   "page": "commands",
   "path": [

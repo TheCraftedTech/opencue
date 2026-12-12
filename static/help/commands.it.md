@@ -152,6 +152,10 @@ Controlla il pannello *Audio* (vedi la guida *Audio*) – utilizzabile anche nel
 
 Invia MIDI all'uscita scelta (vedi la guida *MIDI*): `Midi Note 60 [velocity] [Ch 2] [Len 0.5]` suona una nota e la spegne di nuovo, `Midi On 60` / `Midi Off 60` singolarmente, `Midi CC 7 100` imposta un controller, `Midi PC 3` un cambio di programma, `Midi Panic` spegne tutte le note.
 
+### Controller DJ: `DJ`
+
+Sceglie la modalità della console DJ (vedi la guida *Controller DJ*): `DJ Program`, `DJ Play`, `DJ "La mia"`, `DJ Next` (la modalità successiva).
+
 ---
 
 ## 4. Colore e posizione: Color / RGB / Pan / Tilt

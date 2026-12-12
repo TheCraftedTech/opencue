@@ -34,6 +34,7 @@ PANEL_META = {
     "divider": ("other", "divider"), "textbox": ("other", "textbox"),
     "sim3d": ("other", "cube"), "simple": ("input", "joystick"),
     "timecode": ("media", "clock"), "timeline": ("media", "timeline"), "media_player": ("media", "film"), "stream": ("media", "camera"), "audio": ("media", "audio"), "assistant": ("other", "chat"), "chat": ("other", "notes"),
+    "dj_controller": ("input", "joystick"),
 }
 
 
@@ -541,6 +542,15 @@ class ChatPanel(BasePanel):
         return {}
 
 
+class DjControllerPanel(BasePanel):
+    """Das DJ-Pult als Bild (static/js/controller_panel.js): zeigt je Teil, was er tut, und bedient es mit Maus oder Finger - die Belegung aendert nur der Dialog
+    "DJ-Pult". Modus und Belegung gehoeren dem Programm, nicht dem Panel."""
+    panel_type = "dj_controller"
+    panel_name = "PANEL_DJ_CONTROLLER"
+    default_width = 70.0
+    default_height = 75.0
+
+
 class MediaPlayerPanel(BasePanel):
     """Video-/Audio-Player. Das Medium gehoert zur Show (siehe app/media_store.py), das Panel verweist nur darauf.
     sync "timecode": laeuft synchron zum globalen Timecode (ab tc_start_ms); sync "free": normaler Player mit eigenen Bedienelementen."""
@@ -665,6 +675,7 @@ PanelRegistry.register(AudioPanel)
 PanelRegistry.register(AssistantPanel)
 PanelRegistry.register(ChatPanel)
 PanelRegistry.register(MediaPlayerPanel)
+PanelRegistry.register(DjControllerPanel)
 PanelRegistry.register(StreamPanel)
 PanelRegistry.register(Sim3DPanel)
 PanelRegistry.register(SimplePanel)

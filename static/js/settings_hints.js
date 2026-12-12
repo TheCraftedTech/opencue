@@ -36,8 +36,29 @@
     return row.querySelector(":scope > label, :scope > .ai-row__label, :scope > .settings-field__label, label");
   }
 
+  /** Felder und Schalter, die keine eigene Beschriftung tragen (die Beschriftung steht daneben in der Zeile), bekommen sie als aria-label - fuer Screenreader und Sprachsteuerung. */
+  function nameControls() {
+    root.querySelectorAll(ROWS).forEach((row) => {
+      const lab = label(row);
+      if (!lab || row.querySelector(ROWS)) return;                              // nur die innerste Zeile
+      const clone = lab.cloneNode(true);
+      clone.querySelectorAll(".sh-info, input, select, textarea, button").forEach((n) => n.remove());
+      const text = clone.textContent.replace(/\s+/g, " ").trim();
+      if (!text) return;
+      row.querySelectorAll("input:not([type=hidden]), select, textarea").forEach((c) => {
+        if (lab.contains(c) && lab.tagName === "LABEL") return;                // die Beschriftung umschliesst das Feld selbst: schon benannt
+        const own = c.getAttribute("aria-label");
+        if (own && c.dataset.shName !== "1") return;                          // eigener Name bleibt
+        if (!own && c.id && root.querySelector('label[for="' + c.id + '"]')) return;
+        c.setAttribute("aria-label", text);
+        c.dataset.shName = "1";
+      });
+    });
+  }
+
   function decorate() {
     if (!root) return;
+    nameControls();
     root.querySelectorAll(".sh-hint").forEach((hint) => {                    // die Beschriftung wird bei jeder Uebersetzung neu geschrieben (textContent) und nimmt das (i) mit: wieder anhaengen
       const btn = hint._btn;
       if (btn && !btn.isConnected && btn._row && btn._row.isConnected) { const lab = label(btn._row); if (lab) lab.appendChild(btn); }
@@ -46,7 +67,7 @@
       if (hint.dataset.sh || hint.matches(KEEP) || hint.closest(".io-row, .io-list")) return;
       const row = rowOf(hint);
       const lab = row && label(row);
-      if (!lab) return;                                                      // ohne Beschriftung gibt es keinen Platz fuer das (i): der Text bleibt sichtbar
+      if (!lab || !lab.textContent.trim()) return;                           // ohne Beschriftung (auch leer) gibt es keinen Platz fuer das (i): der Text bleibt sichtbar
       hint.dataset.sh = "1";
       hint.classList.add("sh-hint");
       let btn = row.querySelector(":scope .sh-info");

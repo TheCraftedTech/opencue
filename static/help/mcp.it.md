@@ -61,6 +61,7 @@ Ogni funzione ha il proprio interruttore. Sono ordinati per **area** e, in ogni 
 | Script degli effetti | scrivere nuovi effetti e controllarli prima senza lampade |
 | Musica e timeline | analizzare la musica e creare un light show |
 | Pianificazione, scorciatoie da tastiera, MIDI, OSC, ingresso DMX | per esempio «avvia la cue 1 alle 19» o «il tasto F6 esegue un comando» |
+| Controller DJ | per esempio «metti le mie liste di cue sui keypad di sinistra»; l'IA vede l'assegnazione e un'immagine della console |
 | Uscita DMX e impostazioni | Art-Net, sACN, USB, porta, lingua, colori, valori predefiniti |
 | Palco 3D, disposizioni e pannelli | costruire il palco, puntare le lampade, vederne immagini, organizzare lo schermo |
 | Chat e note | liste di controllo e messaggi per te |

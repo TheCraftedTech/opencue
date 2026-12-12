@@ -139,6 +139,7 @@
     b.dataset.i18nTip = labelKey;
     b.title = t(labelKey);
     b.setAttribute("aria-label", t(labelKey));
+    b.dataset.i18nAria = labelKey;
     b.addEventListener("click", onClick);
     return b;
   }
@@ -183,6 +184,7 @@
     input.autocomplete = "off";
     input.spellcheck = false;
     input.setAttribute("aria-label", t("TC_GOTO"));
+    input.dataset.i18nAria = "TC_GOTO";
     gotoLabel.htmlFor = "";
     const go = el("button", "tcp__small tcp__small--primary", t("TC_GO"));
     go.type = "submit";
@@ -202,7 +204,7 @@
     const speedLabel = el("label", "tcp__label");
     speedLabel.dataset.i18n = "TC_SPEED";
     speedLabel.textContent = t("TC_SPEED");
-    const select = el("select", "tcp__select");
+    const select = el("select", "tcp__select"); select.setAttribute("aria-label", t("TC_SPEED")); select.dataset.i18nAria = "TC_SPEED";
     RATES.forEach((r) => { const o = el("option", "", `${r}×`); o.value = String(r); select.appendChild(o); });
     select.addEventListener("change", () => OC.setRate(parseFloat(select.value)));
     speed.append(speedLabel, select);
@@ -242,7 +244,9 @@
       dot.className = "tcp__dot" + (running ? " tcp__dot--run" : (atZero ? "" : " tcp__dot--pause"));
       statusText.textContent = running ? t(state.direction < 0 ? "TC_STATE_REVERSE" : (state.source === "midi" ? "TC_STATE_MIDI" : (state.source === "ltc" ? "TC_STATE_LTC" : "TC_STATE_RUNNING"))) : t(atZero ? "TC_STATE_STOPPED" : "TC_STATE_PAUSED");
       if (document.activeElement !== select) select.value = String(RATES.includes(state.rate) ? state.rate : 1);
-      if (!RATES.includes(state.rate)) {
+      if (RATES.includes(state.rate)) {
+        select.querySelector("option[data-custom]")?.remove();                 // z. B. nach "Timecode Rate 3" und zurueck auf 1
+      } else {
         let custom = select.querySelector("option[data-custom]");
         if (!custom) { custom = el("option"); custom.dataset.custom = "1"; select.appendChild(custom); }
         custom.value = String(state.rate);

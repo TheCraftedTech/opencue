@@ -1091,7 +1091,7 @@ class MidiEngine:
                     rt["timer"] = self._loop.call_later(b["hold_ms"] / 1000.0, self._long_fire, b, context)
             return
         if mode == "fader":
-            top = 16383.0 if kind == "pitch" else 127.0
+            top = float(event.get("top") or (16383.0 if kind == "pitch" else 127.0))       # "top": Geraete mit anderer Aufloesung (app/controller_engine.py)
             if kind == "note_off":
                 return
             fraction = max(0.0, min(1.0, event["raw"] / top))
@@ -1104,7 +1104,8 @@ class MidiEngine:
             value = b["min"] + fraction * (b["max"] - b["min"])
             if b.get("pickup") and not self._pickup_ok(b, rt, value):
                 return
-            context["value"] = _fmt(value)
+            quantum = event.get("quantum")                                  # Schrittweite des Werts (DJ-Pult: halbe Prozent statt krummer Zahlen)
+            context["value"] = _fmt(round(value / quantum) * quantum if quantum else value)
             text = render(b["command"], {k: v for k, v in context.items()})
             if text == rt["last_cmd"]:
                 return

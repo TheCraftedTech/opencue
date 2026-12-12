@@ -21,6 +21,8 @@
 
   const t = (key) => (window.__panelAPI && window.__panelAPI.i18n ? window.__panelAPI.i18n(key) : key);
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+  /** Text-Element, das einem Sprachwechsel folgt (translator.apply() beschriftet [data-i18n] neu). */
+  const tx = (tag, cls, key) => { const n = el(tag, cls, t(key)); n.dataset.i18n = key; return n; };
   const send = (type, payload) => { if (window.__panelAPI && window.__panelAPI.sendToServer) window.__panelAPI.sendToServer(type, payload); };
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const toByte = (pct) => Math.round(clamp(pct, 0, 100) * 2.55);
@@ -47,6 +49,8 @@
   const hexToRgb = (hex) => ({ r: parseInt(hex.slice(1, 3), 16), g: parseInt(hex.slice(3, 5), 16), b: parseInt(hex.slice(5, 7), 16) });
   const css = (c) => `rgb(${c.r}, ${c.g}, ${c.b})`;
   const views = new Set();
+  let fx = { effects: {}, assignments: {} };                                  // Effekt-Stand vom Server: daraus ergibt sich, welcher Look gerade laeuft
+  document.addEventListener("fx-data-updated", (e) => { fx = e.detail || fx; views.forEach((v) => v.syncLooks && v.syncLooks()); });
 
   function selected() { return ((typeof client !== "undefined" && client.state && client.state.selected_fixture_ids) || []).slice(); }
   function fixturesMap() { return (typeof client !== "undefined" && client.state && client.state.fixtures) || {}; }
@@ -57,9 +61,9 @@
   }
 
   /** Fader mit sichtbarem Griff und Skala (senkrecht oder waagerecht). Rueckgabe { root, set(pct), onInput(fn(pct, ende)) }. */
-  function makeFader(vertical, label) {
+  function makeFader(vertical, labelKey) {
     const root = el("div", "smp__fader " + (vertical ? "smp__fader--v" : "smp__fader--h"));
-    root.setAttribute("role", "slider"); root.setAttribute("aria-label", label); root.setAttribute("aria-valuemin", "0"); root.setAttribute("aria-valuemax", "100");
+    root.setAttribute("role", "slider"); root.setAttribute("aria-label", t(labelKey)); root.dataset.i18nAria = labelKey; root.setAttribute("aria-valuemin", "0"); root.setAttribute("aria-valuemax", "100");
     root.tabIndex = 0;
     const scale = el("div", "smp__fader-scale");
     (vertical ? [100, 75, 50, 25, 0] : [0, 25, 50, 75, 100]).forEach((n) => scale.appendChild(el("span", "", String(n))));
@@ -102,25 +106,25 @@
     const sel = el("section", "smp__area smp__sel");
     sel.dataset.tab = "sel";
     const selHead = el("div", "smp__sel-head");
-    const btnAll = el("button", "smp__chip", t("SP_ALL")); btnAll.type = "button";
-    const btnNone = el("button", "smp__chip", t("SP_NONE")); btnNone.type = "button";
+    const btnAll = tx("button", "smp__chip", "SP_ALL"); btnAll.type = "button";
+    const btnNone = tx("button", "smp__chip", "SP_NONE"); btnNone.type = "button";
     selHead.append(btnAll, btnNone);
-    const selHint = el("div", "smp__sel-hint", t("SP_SELECT_HINT"));              // freundlicher Hinweis (kein Fehler): solange nichts gewaehlt ist
+    const selHint = tx("div", "smp__sel-hint", "SP_SELECT_HINT");              // freundlicher Hinweis (kein Fehler): solange nichts gewaehlt ist
     const selList = el("div", "smp__sel-list");
     sel.append(selHead, selHint, selList);
 
     // ================================================================= Bedienfelder (rechts)
     const box = (area, tab, titleKey, kindKey) => {
       const b = el("section", "smp__area smp__box smp__box--" + area); b.dataset.tab = tab; b.dataset.area = area;
-      if (titleKey) { const head = el("div", "smp__head"); head.append(el("span", "smp__label", t(titleKey)), el("span", "smp__kind", t(kindKey))); b.appendChild(head); }
+      if (titleKey) { const head = el("div", "smp__head"); head.append(tx("span", "smp__label", titleKey), tx("span", "smp__kind", kindKey)); b.appendChild(head); }
       return b;
     };
 
     const dimBox = box("dim", "dim", "SP_DIMMER", "SP_K_FADER");
-    const dimFader = makeFader(true, t("SP_DIMMER"));
+    const dimFader = makeFader(true, "SP_DIMMER");
     const dimBtns = el("div", "smp__row");
-    const btnOff = el("button", "smp__btn", t("SP_OFF")); btnOff.type = "button";
-    const btnFull = el("button", "smp__btn smp__btn--accent", t("SP_FULL")); btnFull.type = "button";
+    const btnOff = tx("button", "smp__btn", "SP_OFF"); btnOff.type = "button";
+    const btnFull = tx("button", "smp__btn smp__btn--accent", "SP_FULL"); btnFull.type = "button";
     dimBtns.append(btnOff, btnFull);
     dimBox.append(dimFader.root, dimBtns);
 
@@ -130,7 +134,7 @@
     field.appendChild(fieldDot);
     const sw = el("div", "smp__swatches");
     SWATCHES.forEach(([hex, key]) => {
-      const b = el("button", "smp__swatch"); b.type = "button"; b.style.background = hex; b.title = t(key); b.setAttribute("aria-label", t(key)); b.dataset.hex = hex;
+      const b = el("button", "smp__swatch"); b.type = "button"; b.style.background = hex; b.title = t(key); b.setAttribute("aria-label", t(key)); b.dataset.i18nTip = key; b.dataset.i18nAria = key; b.dataset.hex = hex;
       sw.appendChild(b);
     });
     colBox.append(field, sw);
@@ -138,18 +142,18 @@
     const posBox = box("pos", "pos", "SP_MOVE", "SP_K_JOY");
     const padWrap = el("div", "smp__pad-wrap");
     const pad = el("div", "smp__pad");
-    pad.setAttribute("role", "application"); pad.setAttribute("aria-label", t("SP_MOVE"));
+    pad.setAttribute("role", "application"); pad.setAttribute("aria-label", t("SP_MOVE")); pad.dataset.i18nAria = "SP_MOVE";
     [["up", "▲"], ["down", "▼"], ["left", "◀"], ["right", "▶"]].forEach(([dir, glyph]) => pad.appendChild(el("span", "smp__pad-mark smp__pad-mark--" + dir, glyph)));
     pad.append(el("span", "smp__pad-cross smp__pad-cross--h"), el("span", "smp__pad-cross smp__pad-cross--v"));
     const knob = el("div", "smp__knob");
     pad.appendChild(knob);
     padWrap.appendChild(pad);
     const btnCenter = el("button", "smp__btn smp__btn--center"); btnCenter.type = "button";
-    btnCenter.append(el("span", "smp__center-icon", "⊕"), el("span", "", t("SP_CENTER")));
+    btnCenter.append(el("span", "smp__center-icon", "⊕"), tx("span", "", "SP_CENTER"));
     posBox.append(padWrap, btnCenter);
 
     const zoomBox = box("zoom", "beam", "SP_ZOOM", "SP_K_FADER");
-    const zoomFader = makeFader(false, t("SP_ZOOM"));
+    const zoomFader = makeFader(false, "SP_ZOOM");
     zoomFader.set(50);
     zoomBox.appendChild(zoomFader.root);
 
@@ -169,23 +173,23 @@
     LOOKS.forEach((look) => {
       const b = el("button", "smp__look"); b.type = "button"; b.dataset.look = look.id;
       const dot = el("span", "smp__look-dot"); if (look.css) dot.style.background = look.css;
-      b.append(dot, el("span", "smp__look-name", t(look.key)));
+      b.append(dot, tx("span", "smp__look-name", look.key));
       lookGrid.appendChild(b);
     });
     const btnLooksOff = el("button", "smp__look smp__look--off"); btnLooksOff.type = "button";
-    btnLooksOff.append(el("span", "smp__look-dot"), el("span", "smp__look-name", t("SP_L_OFF")));
+    btnLooksOff.append(el("span", "smp__look-dot"), tx("span", "smp__look-name", "SP_L_OFF"));
     lookGrid.appendChild(btnLooksOff);
     lookBox.appendChild(lookGrid);
 
     const ctl = el("div", "smp__ctl");
     ctl.append(blackBox, dimBox, colBox, posBox, zoomBox, goboBox, lookBox);
-    const empty = el("div", "smp__empty", t("SP_EMPTY"));
+    const empty = tx("div", "smp__empty", "SP_EMPTY_COMPACT");
     ctl.appendChild(empty);
 
     // Kompaktmodus: Reiterleiste
     const tabs = el("div", "smp__tabs");
-    TABS.forEach(([id, key]) => { const b = el("button", "smp__tab", t(key)); b.type = "button"; b.dataset.tab = id; tabs.appendChild(b); });
-    const tabBlack = el("button", "smp__tab smp__tab--black", t("SP_BLACKOUT")); tabBlack.type = "button";
+    TABS.forEach(([id, key]) => { const b = tx("button", "smp__tab", key); b.type = "button"; b.dataset.tab = id; tabs.appendChild(b); });
+    const tabBlack = tx("button", "smp__tab smp__tab--black", "SP_BLACKOUT"); tabBlack.type = "button";
     tabs.appendChild(tabBlack);
     const main = el("div", "smp__main");
     main.append(sel, ctl);
@@ -203,10 +207,10 @@
       tileById.clear();
       const fixtures = fixturesMap();
       const sorted = Object.values(fixtures).sort((a, b) => (a.fid || 0) - (b.fid || 0));
-      if (!sorted.length) { selList.appendChild(el("div", "smp__hint", t("SP_NO_FIXTURES"))); return; }
+      if (!sorted.length) { selList.appendChild(tx("div", "smp__hint", "SP_NO_FIXTURES")); return; }
       const section = (title, ids) => {
         const wrap = el("div", "smp__group");
-        const head = el("button", "smp__group-head", title); head.type = "button"; head.title = t("SP_SELECT_GROUP");
+        const head = el("button", "smp__group-head", title); head.type = "button"; head.title = t("SP_SELECT_GROUP"); head.dataset.i18nTip = "SP_SELECT_GROUP";
         head.addEventListener("click", () => {
           const now = new Set(selected());
           const allIn = ids.every((id) => now.has(id));
@@ -436,13 +440,22 @@
       const w = root.clientWidth;
       const compact = w > 0 && w < COMPACT_BELOW;
       root.classList.toggle("smp--compact", compact);
-      empty.textContent = t("SP_EMPTY_COMPACT");                              // nur im Kompaktmodus sichtbar (andere Reiter als "Lichter"): nennt den Reiter
     };
     if (typeof ResizeObserver !== "undefined") { const ro = new ResizeObserver(sizeCheck); ro.observe(root); }
     setTab("sel");
 
     // ================================================================= Nachfuehren
-    function refresh() { paintSelection(); loadCaps(); paintLooks(); }
+    /** Leuchtende Looks = was auf der Auswahl wirklich laeuft (auch nach "Effect Off", Clear, Cue oder Neuladen). */
+    function syncLooks() {
+      const ids = selected();
+      view.looksOn = new Set(LOOKS.filter((l) => ids.some((id) => {
+        const a = ((fx.assignments || {})[id] || {})[l.cat];
+        return !!a && ((fx.effects || {})[a.fx_id] || {}).kind === l.id;
+      })).map((l) => l.id));
+      paintLooks();
+    }
+    view.syncLooks = syncLooks;
+    function refresh() { paintSelection(); loadCaps(); syncLooks(); }
     view.refresh = refresh;
     view.rebuild = () => { buildSelection(); refresh(); paintTiles(); };
     view.live = () => {                                                      // Live-Werte aus dem DMX-Puffer (nach einer kurzen Pause seit der letzten eigenen Bedienung)
@@ -460,6 +473,7 @@
     paintCaps();
     paintBlackout();
     loadCaps();
+    syncLooks();
     sizeCheck();
     return root;
   }

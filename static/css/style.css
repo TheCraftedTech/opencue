@@ -713,7 +713,7 @@ body {
 /* ---- Einstellungsdialog: gemeinsame Ordnung (static/js/settings_tracker.js) ----------------------------------------------------------------------------------
    Alle Kategorien sehen gleich aus: oben der Kopf (Titel, Beschreibung, "Zuruecksetzen"), darunter Zeilen mit der Beschriftung links und dem Bedienelement linksbuendig
    in der zweiten Spalte. Eine geaenderte Zeile ist in der Akzentfarbe markiert und hat rechts einen Zurueck-Pfeil; die Kategorie links zeigt die Zahl ihrer Aenderungen. */
-.modal--settings { --srow-label: 13rem; --srow-gap: 1.25rem; --srow-pad: 0.7rem; --srow-right: 2.9rem; }
+.modal--settings { --srow-label: 16rem; --srow-gap: 1.25rem; --srow-pad: 0.7rem; --srow-right: 2.9rem; }
 .modal--settings .settings-modal__category { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
 .settings-modal__count { flex: 0 0 auto; min-width: 1.4rem; height: 1.4rem; padding: 0 0.4rem; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
   border-radius: 999px; background: var(--accent-color); color: var(--accent-ink, #000); font-size: 0.72rem; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -2096,6 +2096,8 @@ body {
 .fx-th--univ   { width: 3.25rem; }
 .fx-th--addr   { width: 3.25rem; }
 .fx-th--ch     { width: 2.5rem; }
+/* Feste Spaltenbreiten: ohne Mindestbreite bliebe fuer "Name" in einem schmalen Panel nichts uebrig - dann lieber seitlich scrollen */
+[data-panel-type="fixtures"] .fx-table { min-width: 27rem; }
 .fx-row { cursor: pointer; }
 @media (hover: hover) {
   .fx-row:hover .fx-td { background: color-mix(in srgb, var(--accent-color) 9%, transparent); }
@@ -3051,7 +3053,7 @@ body {
    rechts - eindeutig erkennbar, welcher Regler zu welchem Fader gehoert. */
 .fxprog-propgrid {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: 12rem 1fr;      /* wie .modal__field--aligned */
   align-items: center;
   gap: 0.5rem 0.75rem;
   margin-bottom: 0.5rem;
@@ -3361,7 +3363,7 @@ body {
 
 /* Anordnung nach Typ / Gruppe (Umschalter) und Typ-Abschnitte */
 .preset-sort { display: flex; gap: 0.2rem; margin-left: auto; }
-.preset-filter { margin-left: 0; }
+.preset-filter { margin-left: 0; flex-wrap: wrap; min-width: 0; }          /* schmales Panel: die Filter brechen um statt abgeschnitten zu werden */
 .preset-sort__btn {
   background: transparent;
   border: 1px solid var(--border-color);

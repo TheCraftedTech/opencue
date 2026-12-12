@@ -152,6 +152,10 @@ Controla el panel *Audio* (véase la guía *Audio*); también utilizable en el c
 
 Envía MIDI a la salida elegida (véase la guía *MIDI*): `Midi Note 60 [velocity] [Ch 2] [Len 0.5]` toca una nota y la apaga de nuevo, `Midi On 60` / `Midi Off 60` por separado, `Midi CC 7 100` ajusta un controlador, `Midi PC 3` un cambio de programa, `Midi Panic` apaga todas las notas.
 
+### Controlador DJ: `DJ`
+
+Elige el modo de la mesa DJ (véase la guía *Controlador DJ*): `DJ Program`, `DJ Play`, `DJ "Mi modo"`, `DJ Next` (el modo siguiente).
+
 ---
 
 ## 4. Color y posición: Color / RGB / Pan / Tilt

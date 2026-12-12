@@ -140,6 +140,10 @@ def program_smoke(exe: str, port: int) -> None:
         text = open(log, encoding="utf-8", errors="replace").read()
         bad = [ln for ln in text.splitlines() if "Traceback" in ln or " ERROR " in ln or "OC-2" in ln]
         check("Protokoll ohne Fehler", not bad, bad[:3])
+        if bad:                                     # der Datenordner wird gleich geloescht: die Stelle mit Umfeld ausgeben, sonst ist ein seltener Fehler nicht nachvollziehbar
+            lines = text.splitlines()
+            first = lines.index(bad[0])
+            print("\n".join(lines[max(0, first - 10):first + 40]), flush=True)
     left = subprocess.run(["tasklist", "/FI", f"IMAGENAME eq {os.path.basename(exe)}", "/FO", "CSV", "/NH"], capture_output=True).stdout.decode("utf-8", "replace")   # Bytes: die Konsole nutzt eine OEM-Codepage
     check("Nach dem Beenden bleibt kein Prozess uebrig", os.path.basename(exe).lower() not in left.lower(), left.strip()[:120])
     shutil.rmtree(data, ignore_errors=True)

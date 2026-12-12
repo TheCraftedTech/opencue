@@ -152,6 +152,10 @@ Steuert das Panel *Audio* (siehe die Anleitung *Audio*) – auch im **CMD**-Feld
 
 Sendet MIDI an den gewählten Ausgang (siehe die Anleitung *MIDI*): `Midi Note 60 [Stärke] [Ch 2] [Len 0.5]` spielt eine Note und schaltet sie wieder aus, `Midi On 60` / `Midi Off 60` einzeln, `Midi CC 7 100` setzt einen Controller, `Midi PC 3` einen Programmwechsel, `Midi Panic` schaltet alle Noten aus.
 
+### DJ-Pult: `DJ`
+
+Wählt den Modus des DJ-Pults (siehe die Anleitung *DJ-Pult*): `DJ Program`, `DJ Play`, `DJ "Mein Modus"`, `DJ Next` (der nächste Modus).
+
 ---
 
 ## 4. Farbe und Position: Color / RGB / Pan / Tilt

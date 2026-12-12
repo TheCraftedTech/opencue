@@ -61,6 +61,7 @@ Every function has its own switch. The switches are sorted by **category**, and 
 | Effect scripts | write new effects and check them first without lamps |
 | Music and timeline | analyse music and build a light show for it |
 | Schedule, keyboard shortcuts, MIDI, OSC, DMX input | for example "start cue 1 at 7 pm" or "key F6 runs a command" |
+| DJ controller | for example "put my cue lists on the left keypads"; the AI sees the mapping and a picture of the console |
 | DMX output and settings | Art-Net, sACN, USB, port, language, colours, default values |
 | 3D stage, layouts and panels | build the stage, aim lamps, look at pictures of it, arrange the screen |
 | Chat and notes | checklists and messages for you |

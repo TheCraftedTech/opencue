@@ -226,9 +226,14 @@ class Translator {
     document.querySelectorAll("[data-i18n-tip]").forEach((element) => {
       element.title = this.t(element.dataset.i18nTip);
     });
+    document.querySelectorAll("[data-i18n-title]").forEach((element) => {
+      element.title = this.t(element.dataset.i18nTitle);
+    });
     // Texte, die der Theme-Editor aus Code erzeugt, folgen dem Sprachwechsel
     if (typeof ThemeUI !== "undefined") ThemeUI.relabel();
     if (typeof _renderLayoutChip === "function") _renderLayoutChip();
+    try { updateWindowTitle(client.state.showfile_name); } catch (error) { /* vor dem ersten Zustand: kein Name */ }          // "Unbenannt"/"Untitled" in der Werkzeugleiste folgt dem Sprachwechsel
+    if (typeof _refreshLayoutsSubmenu === "function") _refreshLayoutsSubmenu();          // Tooltips der Layout-Eintraege (Favorit, Loeschen)
     if (window.FixtureLibrary) window.FixtureLibrary.relabel();
     // Dynamisch aufgebaute Panels (Livestream, Player, Timecode ...) beschriften sich bei jedem Laden/Wechseln der Sprache neu: egal, in welcher
     // Reihenfolge Sprachdatei und Panel-Aufbau eintreffen, nie bleibt ein Roh-Schluessel stehen.
@@ -847,7 +852,16 @@ class OpenCueClient {
         if (window.__syncCommandPanels) window.__syncCommandPanels();
         if (window.__mirrorGrandMaster) window.__mirrorGrandMaster();
         break;
+      case "show_load_failed": {
+        window.__pendingOpenToast = null;
+        const payload = message.payload || {};
+        const reason = i18n("SHOW_LOAD_REASON_" + String(payload.code || "error").toUpperCase());
+        _showToast(i18n("SHOW_LOAD_FAILED").replace("{name}", payload.name || "").replace("{reason}", reason), "error", 8000);
+        break;
+      }
       case "show_loaded":
+        if (window.__pendingOpenToast && Date.now() - window.__pendingOpenToast.at < 15000) _showToast(window.__pendingOpenToast.text, "info", 3000);          // "... geoeffnet" erst jetzt, nachdem der Server die Show geladen hat
+        window.__pendingOpenToast = null;
         // Neue/geladene Show: Programmer-Zustand der alten Show verwerfen; der Snapshot und der
         // wiederhergestellte Live-Zustand folgen unmittelbar.
         if (window.ProgrammerState) window.ProgrammerState.reset();
@@ -886,6 +900,18 @@ class OpenCueClient {
       case "midi_changed":
         window.__midi = message.payload.midi || { enabled: true, output: "", ignore: [], clock: false, mtc: false, bindings: [] };          // MIDI-Belegung (static/js/midi.js)
         document.dispatchEvent(new CustomEvent("midi-changed"));
+        break;
+      case "controller_changed":
+        window.__controller = message.payload.controller || null;                        // Belegung des DJ-Pults (static/js/controller.js)
+        document.dispatchEvent(new CustomEvent("controller-changed"));
+        if (window.OCFileManager) window.OCFileManager.changed("controller");
+        break;
+      case "controller_status":
+      case "controller_input":
+      case "controller_fired":
+      case "controller_blocked":
+      case "controller_mode_result":
+        document.dispatchEvent(new CustomEvent("oc-controller-event", { detail: message }));      // Verbindung, Bewegungen, ausgefuehrte Befehle (app/controller_engine.py)
         break;
       case "midi_status":
       case "midi_monitor":
@@ -936,6 +962,8 @@ class OpenCueClient {
         document.dispatchEvent(new CustomEvent("hotkeys-changed"));
         window.__midi = message.payload.midi || { enabled: true, output: "", ignore: [], clock: false, mtc: false, bindings: [] };
         document.dispatchEvent(new CustomEvent("midi-changed"));
+        window.__controller = message.payload.controller || null;
+        document.dispatchEvent(new CustomEvent("controller-changed"));
         if (window.__syncCommandPanels) window.__syncCommandPanels();
         if (window.__mirrorGrandMaster) window.__mirrorGrandMaster();
         // Port-Liste sofort befüllen – unabhängig vom Enable-Status
@@ -1318,7 +1346,11 @@ class OpenCueClient {
   }
 
   _dispatchToPanelPlugins(message) {
-    document.querySelectorAll("[data-panel-type]").forEach((panelEl) => {
+    // Letzter Stand je Universum, unabhaengig davon, welche Panels offen sind: ein neu geoeffneter oder umgestellter DMX-Monitor zeigt ihn sofort
+    if (message.type === "dmx_universe_changed" && message.payload?.universe !== undefined) {
+      (window.__dmxUniverseValueCache ||= {})[message.payload.universe] = message.payload.values || [];
+    }
+    document.querySelectorAll("[data-panel-id][data-panel-type]").forEach((panelEl) => {
       const plugin = window.__panelPlugins.get(panelEl.dataset.panelType);
       if (plugin?.onMessage) plugin.onMessage(panelEl, message.type, message.payload || {});
     });
@@ -3770,21 +3802,21 @@ document.addEventListener("contextmenu", (event) => {
     buildPropertiesPane: function (moduleConfig, api) {
       var mc = moduleConfig || {};
       var frag = document.createDocumentFragment();
-      var cmdField = document.createElement("div"); cmdField.className = "modal__field";
+      var cmdField = document.createElement("div"); cmdField.className = "modal__field modal__field--aligned";
       var cmdLabel = document.createElement("label"); cmdLabel.htmlFor = "panel-button-command";
       cmdLabel.textContent = api.i18n("BUTTON_SETTINGS_COMMAND");
       var cmdInput = document.createElement("input"); cmdInput.type = "text";
       cmdInput.id = "panel-button-command"; cmdInput.className = "modal__input";
       cmdInput.value = mc.command || ""; cmdInput.placeholder = "Fixture 1 At Full";
       cmdField.appendChild(cmdLabel); cmdField.appendChild(cmdInput); frag.appendChild(cmdField);
-      var lblField = document.createElement("div"); lblField.className = "modal__field";
+      var lblField = document.createElement("div"); lblField.className = "modal__field modal__field--aligned";
       var lblLabel = document.createElement("label"); lblLabel.htmlFor = "panel-button-label";
       lblLabel.textContent = api.i18n("BUTTON_SETTINGS_LABEL");
       var lblInput = document.createElement("input"); lblInput.type = "text";
       lblInput.id = "panel-button-label"; lblInput.className = "modal__input";
       lblInput.value = mc.label || "";
       lblField.appendChild(lblLabel); lblField.appendChild(lblInput); frag.appendChild(lblField);
-      var fsField = document.createElement("div"); fsField.className = "modal__field";
+      var fsField = document.createElement("div"); fsField.className = "modal__field modal__field--aligned";
       var fsLabel = document.createElement("label"); fsLabel.htmlFor = "panel-button-fontsize";
       fsLabel.textContent = api.i18n("BUTTON_SETTINGS_FONT_SIZE");
       var fsInput = document.createElement("input"); fsInput.type = "number";
@@ -3825,6 +3857,7 @@ document.addEventListener("contextmenu", (event) => {
   var FADER_THROTTLE_MS = 40;
 
   function _applyFaderVal(fill, track, thumb, value, min, max) {
+    if (Number.isFinite(min) && Number.isFinite(max)) value = Math.max(Math.min(min, max), Math.min(Math.max(min, max), value));      // nie eine Zahl ausserhalb des Bereichs zeigen
     var range = max - min;
     var fraction = range === 0 ? 0 : Math.max(0, Math.min(1, (value - min) / range));
     var pct = Math.round(fraction * 100);
@@ -3983,7 +4016,7 @@ document.addEventListener("contextmenu", (event) => {
       // Der Endwert darf nicht im Throttle verloren gehen.
       if (getMc().action_mode === "write" || lastSent === null || Math.round(finalValue) !== lastSent) sendCommand(finalValue, true);
       var currentMc = getMc();
-      currentMc.fader_value = finalValue;
+      currentMc.fader_value = Math.round(finalValue);           // derselbe Wert wie im Befehl: nach dem Neuladen steht keine Kommazahl da
       window.__panelAPI.sendToServer("update_panel", { id: panelEl.dataset.panelId, module_config: currentMc });
     };
     document.addEventListener("mousemove", onMove);
@@ -4038,33 +4071,32 @@ document.addEventListener("contextmenu", (event) => {
     buildPropertiesPane: function (moduleConfig, api) {
       var mc = moduleConfig || {};
       var frag = document.createDocumentFragment();
-      var lblField = document.createElement("div"); lblField.className = "modal__field";
+      var lblField = document.createElement("div"); lblField.className = "modal__field modal__field--aligned";
       var lblLabel = document.createElement("label"); lblLabel.htmlFor = "panel-fader-label";
       lblLabel.textContent = api.i18n("FADER_SETTINGS_LABEL");
       var lblInput = document.createElement("input"); lblInput.type = "text";
       lblInput.id = "panel-fader-label"; lblInput.className = "modal__input"; lblInput.value = mc.label || "";
       lblField.appendChild(lblLabel); lblField.appendChild(lblInput); frag.appendChild(lblField);
       var slField = document.createElement("div"); slField.className = "modal__field modal__field--checkbox";
-      var slCb = document.createElement("input"); slCb.type = "checkbox";
-      slCb.id = "panel-fader-show-label"; slCb.checked = mc.show_label !== false;
+      var slTgl = makeToggleSwitch("panel-fader-show-label", mc.show_label !== false);
       var slLabel = document.createElement("label"); slLabel.htmlFor = "panel-fader-show-label";
       slLabel.textContent = api.i18n("FADER_SETTINGS_SHOW_LABEL");
-      slField.appendChild(slCb); slField.appendChild(slLabel); frag.appendChild(slField);
-      var cmdField = document.createElement("div"); cmdField.className = "modal__field";
+      slField.appendChild(slTgl.label); slField.appendChild(slLabel); frag.appendChild(slField);
+      var cmdField = document.createElement("div"); cmdField.className = "modal__field modal__field--aligned";
       var cmdLabel = document.createElement("label"); cmdLabel.htmlFor = "panel-fader-command";
       cmdLabel.textContent = api.i18n("FADER_SETTINGS_COMMAND");
       var cmdInput = document.createElement("input"); cmdInput.type = "text";
       cmdInput.id = "panel-fader-command"; cmdInput.className = "modal__input";
       cmdInput.value = mc.command || ""; cmdInput.placeholder = "Fixture 1 At {value}";
       cmdField.appendChild(cmdLabel); cmdField.appendChild(cmdInput); frag.appendChild(cmdField);
-      var minField = document.createElement("div"); minField.className = "modal__field";
+      var minField = document.createElement("div"); minField.className = "modal__field modal__field--aligned";
       var minLabel = document.createElement("label"); minLabel.htmlFor = "panel-fader-min";
       minLabel.textContent = api.i18n("FADER_SETTINGS_MIN");
       var minInput = document.createElement("input"); minInput.type = "number";
       minInput.id = "panel-fader-min"; minInput.className = "modal__input";
       minInput.value = mc.fader_min != null ? mc.fader_min : 0; minInput.step = "1";
       minField.appendChild(minLabel); minField.appendChild(minInput); frag.appendChild(minField);
-      var maxField = document.createElement("div"); maxField.className = "modal__field";
+      var maxField = document.createElement("div"); maxField.className = "modal__field modal__field--aligned";
       var maxLabel = document.createElement("label"); maxLabel.htmlFor = "panel-fader-max";
       maxLabel.textContent = api.i18n("FADER_SETTINGS_MAX");
       var maxInput = document.createElement("input"); maxInput.type = "number";
@@ -5356,6 +5388,8 @@ const ThemeUI = (() => {
     refs.profileName.maxLength = 60;
     refs.profileName.dataset.i18nPlaceholder = "THEME_PROFILE_NAME_PLACEHOLDER";
     refs.profileName.placeholder = tr("THEME_PROFILE_NAME_PLACEHOLDER");
+    refs.profileName.dataset.i18nAria = "THEME_PROFILE_NAME_PLACEHOLDER";
+    refs.profileName.setAttribute("aria-label", tr("THEME_PROFILE_NAME_PLACEHOLDER"));
     const saveBtn = el("button", "btn btn--primary");
     saveBtn.type = "button";
     label(saveBtn, "THEME_PROFILE_SAVE");
@@ -5385,6 +5419,8 @@ const ThemeUI = (() => {
     refs.transfer.spellcheck = false;
     refs.transfer.dataset.i18nPlaceholder = "THEME_TRANSFER_PLACEHOLDER";
     refs.transfer.placeholder = tr("THEME_TRANSFER_PLACEHOLDER");
+    refs.transfer.dataset.i18nAria = "THEME_GROUP_TRANSFER";
+    refs.transfer.setAttribute("aria-label", tr("THEME_GROUP_TRANSFER"));
     const buttons = el("div", "theme-transfer-buttons");
     const exportBtn = el("button", "btn"); exportBtn.type = "button"; label(exportBtn, "THEME_EXPORT");
     const importBtn = el("button", "btn"); importBtn.type = "button"; label(importBtn, "THEME_IMPORT");
@@ -5959,7 +5995,8 @@ function _showToast(msg, type, duration, raw) {
   const container = document.getElementById("toast-container");
   if (!container) return;
   const toast = document.createElement("div");
-  toast.className = "toast toast--" + (type || "info");
+  const kind = { success: "ok", warning: "warn" }[type] || type || "info";          // manche Aufrufer sagen "success" / "warning"
+  toast.className = "toast toast--" + kind;
   toast.textContent = _toastText(msg, raw);
   container.appendChild(toast);
   requestAnimationFrame(() => requestAnimationFrame(() => toast.classList.add("toast--visible")));
@@ -6007,7 +6044,10 @@ function _updateDmxHeart(stateObj) {
   } else {
     _heartWasError = false;
   }
-  if (btn) btn.title = i18n(anyActive || isError ? "DMX_HEART_ACTIVE" : "DMX_HEART_INACTIVE");
+  if (btn) {
+    btn.dataset.i18nTitle = anyActive || isError ? "DMX_HEART_ACTIVE" : "DMX_HEART_INACTIVE";    // bleibt auch nach einem Sprachwechsel beim aktuellen Zustand
+    btn.title = i18n(btn.dataset.i18nTitle);
+  }
 }
 
 /** Updates the Art-Net status badge in the open Settings modal. */
@@ -7461,8 +7501,11 @@ async function _loadLayoutByFilename(filename, name) {
       _closeAllMenus();
       _refreshLayoutsSubmenu(); // Hervorhebung sofort aktualisieren
       await _refreshLayoutStatus();
+      return true;
     }
+    if (res.status === 400 || res.status === 404) _showToast(i18n("LAYOUT_LOAD_FAILED").replace("{name}", name || filename), "error", 7000);
   } catch { /* noop */ }
+  return false;
 }
 
 // ---- Live-Sync: ein offenes Layout wurde von einem anderen Geraet ueberschrieben ------------------------------
@@ -7613,7 +7656,7 @@ async function _refreshLayoutsSubmenu() {
   // Unveraendert? Dann die vorhandenen Eintraege stehen lassen: ein Neuaufbau waehrend des Tippens (Touch loest
   // nach dem Tipp emulierte Hover-Ereignisse aus, die dieses Auffrischen anstossen) wuerde den Eintrag unter dem
   // Finger austauschen und den Tipp verschlucken.
-  const signature = JSON.stringify([layouts.map(l => [l.filename, l.name, !!l.is_favorite]), _activeLayoutFilename, i18n("LAYOUT_EMPTY")]);
+  const signature = JSON.stringify([layouts.map(l => [l.filename, l.name, !!l.is_favorite]), _activeLayoutFilename, i18n("LAYOUT_EMPTY"), i18n("LAYOUT_DELETE_TITLE")]);
   if (submenu.dataset.signature === signature && submenu.childElementCount) return;
   submenu.dataset.signature = signature;
   submenu.innerHTML = "";
@@ -8253,6 +8296,14 @@ window.__panelAPI = {
     }).join("|");
   }
 
+  // Werte des gewaehlten Universums aus dem Zwischenspeicher in die Zellen (unbekannt = 0)
+  function _loadCachedValues(monitorEl) {
+    var cached = window.__dmxUniverseValueCache[parseInt(monitorEl.dataset.universe, 10) || 1] || [];
+    monitorEl.querySelectorAll(".dmx-cell[data-channel]").forEach(function (cell) {
+      cell.dataset.value = String(cached[parseInt(cell.dataset.channel, 10) - 1] || 0);
+    });
+  }
+
   function _refreshMonitor(monitorEl, forceRebuild) {
     var info = _getChannelInfo(monitorEl, forceRebuild);
     applyFixtureGrouping(monitorEl, info);
@@ -8268,7 +8319,8 @@ window.__panelAPI = {
     var headerRow = document.createElement("tr");
     var corner = document.createElement("th");
     corner.className = "dmx-monitor__corner";
-    corner.textContent = "Address";
+    corner.dataset.i18n = "DMX_MONITOR_ADDRESS";
+    corner.textContent = i18n("DMX_MONITOR_ADDRESS");
     headerRow.appendChild(corner);
     for (var col = 1; col <= 10; col++) {
       var th = document.createElement("th");
@@ -8348,6 +8400,7 @@ window.__panelAPI = {
       var monitor = panelEl.querySelector(".dmx-monitor");
       if (!monitor) return;
       var universe = mc.universe || 1;
+      var otherUniverse = String(universe) !== monitor.dataset.universe;
       monitor.dataset.highlightColor = mc.highlight_color || "#00ff00";
       monitor.dataset.universe = universe;
       monitor.dataset.colorMode = mc.color_mode || "signal";
@@ -8357,6 +8410,7 @@ window.__panelAPI = {
         var startCh = parseInt(th.dataset.startChannel, 10);
         if (!isNaN(startCh)) th.textContent = universe + ". " + startCh;
       });
+      if (otherUniverse) { monitor._pendingPaint = null; _loadCachedValues(monitor); }
       _refreshMonitor(monitor, true);
     },
 
@@ -8364,55 +8418,47 @@ window.__panelAPI = {
       var mc = moduleConfig || {};
       var frag = document.createDocumentFragment();
 
-      var univRow = document.createElement("div");
-      univRow.className = "modal__field";
-      var univLabel = document.createElement("label");
-      univLabel.htmlFor = "module-settings-universe";
-      univLabel.dataset.i18n = "DMX_UNIVERSE";
-      univLabel.textContent = api.i18n("DMX_UNIVERSE");
-      var univInput = document.createElement("input");
-      univInput.type = "number";
-      univInput.id = "module-settings-universe";
-      univInput.className = "modal__input";
+      // Eine Zeile je Einstellung: Beschriftung links, Feld rechts (wie bei den anderen Panel-Einstellungen)
+      var row = function (forId, labelKey, controls, rowId) {
+        var line = document.createElement("div");
+        line.className = "modal__field modal__field--aligned";
+        if (rowId) line.id = rowId;
+        var label = document.createElement("label");
+        label.htmlFor = forId;
+        label.dataset.i18n = labelKey;
+        label.textContent = api.i18n(labelKey);
+        line.appendChild(label);
+        controls.forEach(function (control) { line.appendChild(control); });
+        frag.appendChild(line);
+        return line;
+      };
+      var field = function (type, id, className, value) {
+        var input = document.createElement("input");
+        input.type = type;
+        input.id = id;
+        input.className = className;
+        if (type === "text") input.maxLength = 7;
+        input.value = value;
+        return input;
+      };
+      var colorPair = function (prefix, value) {
+        return [field("color", prefix + "-swatch", "color-swatch-input", value), field("text", prefix + "-hex", "color-hex-input", value)];
+      };
+
+      var univInput = field("number", "module-settings-universe", "modal__input", mc.universe || 1);
       univInput.min = 1;
       univInput.max = 64;
       univInput.step = 1;
-      univInput.value = mc.universe || 1;
-      univRow.appendChild(univLabel);
-      univRow.appendChild(univInput);
-      frag.appendChild(univRow);
+      row("module-settings-universe", "DMX_UNIVERSE", [univInput]);
 
-      var hlLabelRow = document.createElement("div");
-      hlLabelRow.className = "modal__field";
-      var hlLabel = document.createElement("label");
-      hlLabel.htmlFor = "module-settings-highlight-hex";
-      hlLabel.dataset.i18n = "DMX_MONITOR_HIGHLIGHT_COLOR";
-      hlLabel.textContent = api.i18n("DMX_MONITOR_HIGHLIGHT_COLOR");
-      hlLabelRow.appendChild(hlLabel);
-      frag.appendChild(hlLabelRow);
-
-      var hlColorRow = document.createElement("div");
-      hlColorRow.className = "modal__field";
-      var hlSwatch = document.createElement("input");
-      hlSwatch.type = "color";
-      hlSwatch.id = "module-settings-highlight-swatch";
-      hlSwatch.className = "color-swatch-input";
-      hlSwatch.value = mc.highlight_color || "#00ff00";
-      var hlHex = document.createElement("input");
-      hlHex.type = "text";
-      hlHex.id = "module-settings-highlight-hex";
-      hlHex.className = "color-hex-input";
-      hlHex.maxLength = 7;
-      hlHex.value = mc.highlight_color || "#00ff00";
-      hlColorRow.appendChild(hlSwatch);
-      hlColorRow.appendChild(hlHex);
-      frag.appendChild(hlColorRow);
+      row("module-settings-highlight-hex", "DMX_MONITOR_HIGHLIGHT_COLOR", colorPair("module-settings-highlight", mc.highlight_color || "#00ff00"));
 
       // Modus 2: Kanal-Farben (bunt je Attribut) statt Standard-Signalfarbe
       var cmRow = document.createElement("div");
       cmRow.className = "modal__field modal__field--checkbox";
       var cmToggle = makeToggleSwitch("module-settings-color-mode", mc.color_mode === "channel");
-      var cmLabel = document.createElement("span");
+      var cmLabel = document.createElement("label");
+      cmLabel.htmlFor = "module-settings-color-mode";
       cmLabel.dataset.i18n = "DMX_MONITOR_CHANNEL_COLORS";
       cmLabel.textContent = api.i18n("DMX_MONITOR_CHANNEL_COLORS");
       cmRow.appendChild(cmToggle.label);
@@ -8422,17 +8468,6 @@ window.__panelAPI = {
       // Scheinwerfer-Umrandung: individuell/bunt, einheitlich (grau/custom),
       // oder nach Scheinwerfer-Typ gruppiert - strikt getrennt vom Signal-/
       // Kanal-Farbmodus der Zellen-FUELLUNG oben.
-      var bmLabelRow = document.createElement("div");
-      bmLabelRow.className = "modal__field";
-      var bmLabel = document.createElement("label");
-      bmLabel.htmlFor = "module-settings-border-mode";
-      bmLabel.dataset.i18n = "DMX_MONITOR_BORDER_MODE";
-      bmLabel.textContent = api.i18n("DMX_MONITOR_BORDER_MODE");
-      bmLabelRow.appendChild(bmLabel);
-      frag.appendChild(bmLabelRow);
-
-      var bmRow = document.createElement("div");
-      bmRow.className = "modal__field";
       var bmSelect = document.createElement("select");
       bmSelect.id = "module-settings-border-mode";
       bmSelect.className = "modal__input";
@@ -8448,32 +8483,23 @@ window.__panelAPI = {
         if (val === (mc.border_mode || "uniform")) opt.selected = true;
         bmSelect.appendChild(opt);
       });
-      bmRow.appendChild(bmSelect);
-      frag.appendChild(bmRow);
+      row("module-settings-border-mode", "DMX_MONITOR_BORDER_MODE", [bmSelect]);
 
-      var bcRow = document.createElement("div");
-      bcRow.className = "modal__field";
-      bcRow.id = "module-settings-border-color-row";
-      bcRow.style.display = (mc.border_mode === "uniform") ? "" : "none";
-      var bcSwatch = document.createElement("input");
-      bcSwatch.type = "color";
-      bcSwatch.id = "module-settings-border-color-swatch";
-      bcSwatch.className = "color-swatch-input";
-      bcSwatch.value = mc.border_color || "#888888";
-      var bcHex = document.createElement("input");
-      bcHex.type = "text";
-      bcHex.id = "module-settings-border-color-hex";
-      bcHex.className = "color-hex-input";
-      bcHex.maxLength = 7;
-      bcHex.value = mc.border_color || "#888888";
-      bcRow.appendChild(bcSwatch);
-      bcRow.appendChild(bcHex);
-      frag.appendChild(bcRow);
+      var bcRow = row("module-settings-border-color-hex", "DMX_MONITOR_BORDER_COLOR", colorPair("module-settings-border-color", mc.border_color || "#888888"), "module-settings-border-color-row");
+      bcRow.style.display = ((mc.border_mode || "uniform") === "uniform") ? "" : "none";
 
       return frag;
     },
 
     afterPropertiesPaneInserted: function (paneEl, targetPanelId, api) {
+      var univInput = paneEl.querySelector("#module-settings-universe");
+      if (univInput) {                                       // Live-Vorschau wie bei den anderen Feldern ("Abbrechen" stellt den alten Stand wieder her)
+        univInput.addEventListener("input", function () {
+          var u = parseInt(univInput.value, 10);
+          var el = document.querySelector('[data-panel-id="' + targetPanelId + '"]');
+          if (el && u >= 1 && u <= 64) window.__panelPlugins.get("dmx_monitor").onModuleConfigChanged(el, window.__panelPlugins.get("dmx_monitor").readPropertiesPane());
+        });
+      }
       api.wireColorPair(
         "module-settings-highlight-swatch",
         "module-settings-highlight-hex",
@@ -10361,7 +10387,8 @@ window.__panelAPI = {
     wrap.dataset.axis = axis;
     wrap.dataset.kind = "fine";
     wrap.setAttribute("role", "slider");
-    wrap.setAttribute("aria-label", t(axis === "pan" ? "FXPROG_POS_PAN_FINE" : "FXPROG_POS_TILT_FINE"));
+    wrap.dataset.i18nAria = axis === "pan" ? "FXPROG_POS_PAN_FINE" : "FXPROG_POS_TILT_FINE";
+    wrap.setAttribute("aria-label", t(wrap.dataset.i18nAria));
     const up = document.createElement("span");
     up.className = "fxprog-finestrip__arrow fxprog-finestrip__arrow--up";
     const down = document.createElement("span");
@@ -10463,6 +10490,7 @@ window.__panelAPI = {
     readout.className = "fxprog-joy__readout";
     const hint = document.createElement("div");
     hint.className = "fxprog-joy__hint";
+    hint.dataset.i18n = "FXPROG_POS_JOY_HINT";
     hint.textContent = t("FXPROG_POS_JOY_HINT");
     root.append(pad, readout, hint);
 
@@ -10588,9 +10616,8 @@ window.__panelAPI = {
     fine.dataset.fine = state;
     const hint = fine.querySelector(".fxprog-posfine__hint");
     if (hint) {
-      if (state === "none") hint.textContent = t("FXPROG_POS_FINE_NONE");
-      else if (state === "some") hint.textContent = t("FXPROG_POS_FINE_SOME", { n: Math.max(sup.pan, sup.tilt), m: sup.total });
-      else hint.textContent = t("FXPROG_POS_SWIPE_HINT");
+      if (state === "some") { delete hint.dataset.i18n; hint.textContent = t("FXPROG_POS_FINE_SOME", { n: Math.max(sup.pan, sup.tilt), m: sup.total }); }
+      else { hint.dataset.i18n = state === "none" ? "FXPROG_POS_FINE_NONE" : "FXPROG_POS_SWIPE_HINT"; hint.textContent = t(hint.dataset.i18n); }
     }
   }
 
@@ -12647,7 +12674,7 @@ window.__panelAPI = {
             mode:              _addFxSel.modeName,
             name_prefix:       prefix,
             name_start_index:  _nextNameIndex(_fixturesFromGlobal(), prefix),
-            quantity:    Math.max(1, parseInt(document.getElementById("__fx_add_qty")?.value, 10) || 1),
+            quantity:    Math.min(512, Math.max(1, parseInt(document.getElementById("__fx_add_qty")?.value, 10) || 1)),
             universe:    parseInt(document.getElementById("__fx_add_univ")?.value, 10) || 1,
             start_channel: parseInt(document.getElementById("__fx_add_addr")?.value, 10) || 1,
           });
@@ -13188,18 +13215,15 @@ window.__panelAPI = {
         el.textContent = api.i18n(i18nKey);
         frag.appendChild(el);
       };
-      // Erzeugt Label + Farbpicker-Zeile.
+      // Erzeugt Label + Farbpicker in einer Zeile.
       const _colorRow = (labelKey, swatchId, hexId, defaultVal) => {
-        const lbl = document.createElement("div");
-        lbl.className = "modal__field";
+        const row = document.createElement("div");
+        row.className = "modal__field modal__field--aligned";
         const l = document.createElement("label");
         l.htmlFor = hexId;
         l.dataset.i18n = labelKey;
         l.textContent = api.i18n(labelKey);
-        lbl.appendChild(l);
-        frag.appendChild(lbl);
-        const row = document.createElement("div");
-        row.className = "modal__field";
+        row.appendChild(l);
         const sw = document.createElement("input");
         sw.type = "color";
         sw.id = swatchId;
@@ -13261,7 +13285,7 @@ window.__panelAPI = {
       // ─── 1. Ansicht ──────────────────────────────────────────────────
       _sec("FXPROG_PROP_SECTION_VIEW");
       const viewRow = document.createElement("div");
-      viewRow.className = "modal__field";
+      viewRow.className = "modal__field modal__field--aligned";
       const viewLabel = document.createElement("label");
       viewLabel.htmlFor = "prog-module-view-mode";
       viewLabel.dataset.i18n = "FXPROG_PROP_VIEW_MODE";
@@ -13299,7 +13323,7 @@ window.__panelAPI = {
       ].forEach(([field, labelKey, fallback, options]) => {
         const id = "prog-module-" + field.replace(/_/g, "-");
         const row = document.createElement("div");
-        row.className = "modal__field";
+        row.className = "modal__field modal__field--aligned";
         const lbl = document.createElement("label");
         lbl.htmlFor = id;
         lbl.dataset.i18n = labelKey;
@@ -13668,7 +13692,9 @@ window.__panelAPI = {
       const gPresets = grouped[gname];
       const hdr = document.createElement("div");
       hdr.className = "preset-group-header";
-      hdr.innerHTML = `<span>${gname}</span>`;
+      const gTitle = document.createElement("span");
+      gTitle.textContent = gname;                           // der Name ist Text, nie HTML
+      hdr.appendChild(gTitle);
       const delBtn = document.createElement("button");
       delBtn.type = "button";
       delBtn.className = "preset-group-header__delete";
@@ -14918,6 +14944,7 @@ window.__panelAPI = {
       search.autocomplete = "off";
       search.placeholder = i18n("PRESET_SEARCH_PH");
       search.setAttribute("aria-label", i18n("PRESET_SEARCH_PH"));
+      search.dataset.i18nAria = "PRESET_SEARCH_PH";
       search.addEventListener("input", () => {
         const panelEl = wrap.closest("[data-panel-type='presets']") || wrap;
         panelEl.dataset.presetQuery = search.value;
@@ -15350,7 +15377,7 @@ window.__panelAPI = {
 
     if (!cl || !cl.cues.length) {
       if (tableWrap) tableWrap.hidden = true;
-      if (emptyEl) { emptyEl.hidden = false; emptyEl.textContent = i18n("CUELIST_EMPTY"); }
+      if (emptyEl) { emptyEl.hidden = false; emptyEl.textContent = i18n(cl ? "CUELIST_EMPTY" : "CUELIST_EMPTY_NOLIST"); }
       _updateActions(panelEl);
       return;
     }
@@ -16813,7 +16840,7 @@ window.__panelAPI = {
       tb.className = "fx-toolbar cuelist-toolbar";
 
       const selectEl = document.createElement("select");
-      selectEl.className = "cuelist-select";
+      selectEl.className = "cuelist-select"; selectEl.setAttribute("aria-label", i18n("PANEL_CUELIST")); selectEl.dataset.i18nAria = "PANEL_CUELIST";
       selectEl.addEventListener("change", () => {
         window.__panelAPI.sendToServer("set_active_cuelist", { id: selectEl.value });
       });
@@ -16946,7 +16973,7 @@ window.__panelAPI = {
       };
       toggle("cuelist-prop-show-select", "CUELIST_PROP_SHOW_SELECT", mc.show_list_select !== false);
       const row = document.createElement("div");
-      row.className = "modal__field";
+      row.className = "modal__field modal__field--aligned";
       row.id = "cuelist-prop-list-row";
       const label = document.createElement("label");
       label.htmlFor = "cuelist-prop-list";
@@ -16959,12 +16986,12 @@ window.__panelAPI = {
       add("", api.i18n("CUELIST_PROP_LIST_AUTO"));
       Object.values(_allCuelists).forEach((cl) => add(cl.id, cl.name));
       select.value = mc.cuelist_id && _allCuelists[mc.cuelist_id] ? mc.cuelist_id : "";
-      const hint = document.createElement("div");
-      hint.className = "modal__hint";
+      const hint = document.createElement("p");
+      hint.className = "settings-field-hint";
       hint.dataset.i18n = "CUELIST_PROP_LIST_HINT";
       hint.textContent = api.i18n("CUELIST_PROP_LIST_HINT");
-      row.append(label, select, hint);
-      frag.appendChild(row);
+      row.append(label, select);
+      frag.append(row, hint);
       toggle("cuelist-prop-progress", "CUELIST_PROP_SHOW_PROGRESS", mc.show_progress_bar !== false);
       return frag;
     },
@@ -17332,7 +17359,7 @@ window.__panelAPI = {
       const mc = moduleConfig || {};
       const frag = document.createDocumentFragment();
       const row = document.createElement("div");
-      row.className = "modal__field";
+      row.className = "modal__field modal__field--aligned";
       const label = document.createElement("label");
       label.htmlFor = "executor-cuelist";
       label.dataset.i18n = "EXEC_PROP_CUELIST";
@@ -17360,7 +17387,7 @@ window.__panelAPI = {
       };
       const sizePicker = (def) => {
         const field = document.createElement("div");
-        field.className = "modal__field";
+        field.className = "modal__field modal__field--aligned";
         const lbl = document.createElement("label");
         lbl.htmlFor = "executor-" + def.size.replace(/_/g, "-");
         lbl.textContent = api.i18n("EXEC_PROP_SIZE").replace("{button}", api.i18n(def.i18n));
@@ -17389,9 +17416,10 @@ window.__panelAPI = {
       // Fader-Farbe: dieselbe Farbwahl (Swatch + Hex) wie in den anderen Panel-Eigenschaften; "Akzentfarbe" = keine eigene
       toggle("executor-fader-accent", "EXEC_PROP_FADER_ACCENT", !mc.fader_color);
       const colorRow = document.createElement("div");
-      colorRow.className = "modal__field";
+      colorRow.className = "modal__field modal__field--aligned";
       colorRow.id = "executor-fader-color-row";
       const colorLabel = document.createElement("label");
+      colorLabel.htmlFor = "executor-fader-color-hex";
       colorLabel.dataset.i18n = "EXEC_PROP_FADER_COLOR";
       colorLabel.textContent = api.i18n("EXEC_PROP_FADER_COLOR");
       const sw = document.createElement("input");
@@ -17710,6 +17738,7 @@ const CommandBuffer = (() => {
       suggInput.className = "cmdline-sugg__input";
       suggInput.checked = _suggestionsOn();
       suggInput.setAttribute("aria-label", i18n("CMDLINE_SUGGESTIONS_TOGGLE"));
+      suggInput.dataset.i18nAria = "CMDLINE_SUGGESTIONS_TOGGLE";
       const suggTrack = document.createElement("span");
       suggTrack.className = "toggle-switch__track";
       suggSwitch.appendChild(suggInput);
@@ -17883,8 +17912,9 @@ const CommandBuffer = (() => {
         { key: "CMDLINE_PROP_ERROR_COLOR",     sw: "cmdline-error-color-sw",    hex: "cmdline-error-color-hex",   cfgKey: "error_color",      def: "#ff5555" },
       ].forEach(function (item) {
         var row = document.createElement("div");
-        row.className = "modal__field";
+        row.className = "modal__field modal__field--aligned";
         var lbl = document.createElement("label");
+        lbl.htmlFor = item.hex;
         lbl.dataset.i18n = item.key;
         lbl.textContent = api.i18n(item.key);
         var swEl = document.createElement("input");
@@ -18031,7 +18061,8 @@ const CommandBuffer = (() => {
       display.setAttribute("role", "status");
       grid.appendChild(display);
       let resultTimer = null;
-      const hasCommandLine = () => !!document.querySelector("[data-panel-type='command_line']");
+      // [data-panel-id]: nur echte Panels - auch die Eintraege in "Panel hinzufuegen" tragen data-panel-type
+      const hasCommandLine = () => !!document.querySelector("[data-panel-id][data-panel-type='command_line']");
       const refresh = () => {
         if (!grid.isConnected) { if (grid._seen) { unsubscribe(); document.removeEventListener("panels-rendered", refresh); } return; }
         grid._seen = true;
@@ -18169,6 +18200,7 @@ function _fitCommandButtons(grid) {
   };
   const studios = new Set();
   const model = new WeakMap();       // Studio-Wurzel -> Zustand
+  const byPanel = new Map();         // Panel-Id -> letzte Studio-Wurzel: nach einem Layoutwechsel steht derselbe Text wieder da (auch ungespeichert)
   let files = [];
   let previewSeq = 0;
   let onFilesChanged = null;         // der offene "Oeffnen"-Dialog zeichnet sich bei neuer Dateiliste neu
@@ -19120,7 +19152,7 @@ function _fitCommandButtons(grid) {
     const band = el("div", "fxs-errband");
     band.hidden = true;
     const text = el("textarea", "fxs-text");
-    text.spellcheck = false;
+    text.spellcheck = false; text.setAttribute("aria-label", i18n("PANEL_FX_STUDIO")); text.dataset.i18nAria = "PANEL_FX_STUDIO";
     text.wrap = "off";
     text.setAttribute("autocomplete", "off");
     text.setAttribute("autocapitalize", "off");
@@ -19194,7 +19226,15 @@ function _fitCommandButtons(grid) {
     send("fx_script_list");
     // Ein neues Studio beginnt mit der Vorlage "Sinus" (Dimmer, volle Rate): 1 Scheinwerfer, 2 Sekunden, speed 1
     const first = TEMPLATES.dimmer.find((x) => x.id === "SINE");
-    setScript(root, { name: null, origin: "", text: first.code(RATE_MAX) });
+    const panelId = root.closest("[data-panel-id]")?.dataset.panelId || "";
+    const before = panelId ? byPanel.get(panelId) : null;
+    const old = before && before !== root ? model.get(before) : null;
+    if (panelId) byPanel.set(panelId, root);
+    if (old) {
+      setScript(root, { name: old.name, origin: old.origin, text: textOf(before) });
+      model.get(root).savedText = old.savedText;                      // "ungespeichert" bleibt ungespeichert
+      renderTitle(root);
+    } else setScript(root, { name: null, origin: "", text: first.code(RATE_MAX) });
   }
 
   fetch("/api/effects").then((r) => r.json()).then((data) => {

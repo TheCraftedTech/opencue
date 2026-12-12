@@ -21,7 +21,7 @@
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
   const MODAL = "file-manager";
   const EXPORT_MODAL = "file-export";
-  const KINDS = ["shows", "layouts", "stages", "models", "media", "effects", "themes", "fixtures"];
+  const KINDS = ["shows", "layouts", "stages", "models", "media", "effects", "themes", "fixtures", "controller"];
   const BACKUP_KINDS = KINDS.filter((k) => k !== "media").concat(["notebook"]);                  // die Sicherung enthaelt Dateien mit Endung; Medien liegen unter ihrer Pruefsumme (Export-Paket der Show nimmt sie mit)
   const KIND_UI = {
     shows: { icon: "cuelist", label: "FM_KIND_SHOWS", hint: "FM_HINT_SHOWS", detail: "FM_DETAIL_SHOWS", accept: ".json,.zip,.ocshow" },
@@ -31,13 +31,14 @@
     media: { icon: "film", label: "FM_KIND_MEDIA", hint: "FM_HINT_MEDIA", detail: "FM_DETAIL_MEDIA", accept: "video/*,audio/*,image/*,.mp4,.m4v,.mov,.webm,.ogg,.ogv,.wav,.mp3,.flac,.aac,.m4a,.png,.jpg,.jpeg,.gif,.webp" },
     effects: { icon: "fx", label: "FM_KIND_EFFECTS", hint: "FM_HINT_EFFECTS", detail: "FM_DETAIL_EFFECTS", accept: ".fx,.zip" },
     themes: { icon: "palette", label: "FM_KIND_THEMES", hint: "FM_HINT_THEMES", detail: "FM_DETAIL_THEMES", accept: ".json,.zip" },
+    controller: { icon: "joystick", label: "FM_KIND_CONTROLLER", hint: "FM_HINT_CONTROLLER", detail: "FM_DETAIL_CONTROLLER", accept: ".json,.zip" },
     fixtures: { icon: "fixture", label: "FM_KIND_FIXTURES", hint: "FM_HINT_FIXTURES", detail: "FM_DETAIL_FIXTURES", accept: ".gdtf,.zip" },
   };
   const TRASH = "trash";                                                  // eigene Ansicht: Geloeschtes (7 Tage), app/trash.py
   KIND_UI[TRASH] = { icon: "trash", label: "FM_KIND_TRASH", hint: "FM_HINT_TRASH", detail: "FM_COL_TYPE", accept: "" };
   const TRASH_TYPE = { shows: "FM_KIND_SHOWS", layouts: "FM_KIND_LAYOUTS", stages: "FM_KIND_STAGES", models: "FM_KIND_MODELS", media: "FM_KIND_MEDIA", effects: "FM_KIND_EFFECTS",
-    themes: "FM_KIND_THEMES", fixtures: "FM_KIND_FIXTURES", notebook: "FM_TYPE_NOTEBOOK", assistant: "FM_TYPE_ASSISTANT", backups: "FM_TYPE_BACKUP", file: "FM_TYPE_FILE", folder: "FM_TYPE_FOLDER" };
-  const EXT = { shows: ".json", layouts: ".json", stages: ".json", models: ".stl", media: "", effects: ".fx", themes: ".json", fixtures: ".gdtf" };
+    themes: "FM_KIND_THEMES", fixtures: "FM_KIND_FIXTURES", controller: "FM_KIND_CONTROLLER", notebook: "FM_TYPE_NOTEBOOK", assistant: "FM_TYPE_ASSISTANT", backups: "FM_TYPE_BACKUP", file: "FM_TYPE_FILE", folder: "FM_TYPE_FOLDER" };
+  const EXT = { shows: ".json", layouts: ".json", stages: ".json", models: ".stl", media: "", effects: ".fx", themes: ".json", fixtures: ".gdtf", controller: ".json" };
   const UPLOAD_EXT = { models: [".stl", ".obj"], media: [".mp4", ".m4v", ".mov", ".webm", ".ogg", ".ogv", ".oga", ".opus", ".wav", ".mp3", ".flac", ".aac", ".m4a", ".png", ".jpg", ".jpeg", ".gif", ".webp"] };                            // 3D-Modelle: OBJ wird beim Einlesen zu STL
   /** Anzeigename einer Zeile: die eingebauten Farbprofile (Dunkel/Hell) sind uebersetzt. */
   const rowName = (row) => (row.name_key ? t(row.name_key) : row.name);
@@ -217,9 +218,18 @@
   const fmtDate = (seconds) => (seconds ? new Date(seconds * 1000).toLocaleString([], { dateStyle: "short", timeStyle: "short" }) : "–");
   const stem = (filename) => String(filename || "").replace(/\.[^.]+$/, "");
   const toast = (text, type) => _showToast(text, type || "success", type === "error" ? 5000 : 3000);
+  /** Text eines Server-Fehlers in der Sprache der Oberflaeche: nach Fehlercode (FM_ERR_CODE_*); Meldungen mit Einzelheiten (z. B. Skriptfehler mit Zeile) bleiben im Wortlaut. */
+  function errorText(data, fallbackKey) {
+    data = data || {};
+    if (data.error && data.line === undefined) {
+      const key = "FM_ERR_CODE_" + String(data.error).toUpperCase();
+      const text = i18n(key);
+      if (text && text !== key) return text;
+    }
+    return data.message || t(data.error === "locked" ? "FM_ERR_LOCKED" : (fallbackKey || "FM_ERR_GENERIC"));
+  }
   function failToast(result, fallbackKey) {
-    const data = result && result.data ? result.data : {};
-    toast(data.message || t(data.error === "locked" ? "FM_ERR_LOCKED" : (fallbackKey || "FM_ERR_GENERIC")), "error");
+    toast(errorText(result && result.data, fallbackKey), "error");
   }
   const confirmBox = (title, body, confirmKey) => _askLayoutConfirm({ title, body, confirmKey });
 
@@ -281,9 +291,12 @@
   // ------------------------------------------------------------------------------------------ Aktionen je Art
   function openRow(row) {
     if (state.kind === "shows") {
-      _guardUnsavedChanges(() => { client.send("load_show", { path: row.path }); Modal.close(MODAL); toast(t("FM_OPENED", { name: row.name })); });
+      _guardUnsavedChanges(() => { client.send("load_show", { path: row.path }); Modal.close(MODAL); window.__pendingOpenToast = { text: t("FM_OPENED", { name: row.name }), at: Date.now() }; });
     } else if (state.kind === "layouts") {
-      _loadLayoutByFilename(row.id, row.name).then(() => { toast(t("FM_OPENED", { name: row.name })); reload(); });
+      _loadLayoutByFilename(row.id, row.name).then((ok) => { if (ok) toast(t("FM_OPENED", { name: row.name })); reload(); });
+    } else if (state.kind === "controller") {
+      client.send("controller_mode", { action: "select", id: row.mode });
+      toast(t("FM_OPENED", { name: rowName(row) }));
     } else if (state.kind === "themes") {
       client.send("set_theme", row.theme);                                  // anwenden und speichern wie ein Klick auf ein Profil in den Einstellungen
       toast(t("FM_OPENED", { name: rowName(row) }));
@@ -316,6 +329,7 @@
         else if (state.kind === "models") result = await call("POST", "/api/sim-models/rename", { filename: row.id, new_name: name });
         else if (state.kind === "media") result = await call("PATCH", "/api/media/" + encodeURIComponent(row.id), { name });
         else if (state.kind === "themes") { client.send("rename_theme_profile", { name: row.name, new_name: name }); result = { ok: true, data: {} }; }
+        else if (state.kind === "controller") { client.send("controller_mode", { action: "rename", id: row.mode, name }); result = { ok: true, data: {} }; }
         else result = await call("POST", "/api/files/effects/rename", { id: row.id, new_name: name });
       }
       if (result && result.ok) {
@@ -355,6 +369,15 @@
       setTimeout(reload, 300);                                              // die Antwort kommt als theme_profiles_changed; changed() frischt die Liste ebenfalls auf
       return;
     }
+    else if (state.kind === "controller") {
+      const taken = (name) => state.rows.some((r) => rowName(r).toLowerCase() === name.toLowerCase());
+      let copy = `${rowName(row)} 2`;
+      for (let n = 3; taken(copy); n++) copy = `${rowName(row)} ${n}`;
+      client.send("controller_mode", { action: "copy", id: row.mode, name: copy });
+      toast(t("FM_DUPLICATED", { name: copy }));
+      setTimeout(reload, 300);                                              // die Liste kommt ausserdem ueber controller_changed
+      return;
+    }
     else result = await call("POST", "/api/files/effects/duplicate", { id: row.id });
     if (!result.ok) { failToast(result); return; }
     toast(t("FM_DUPLICATED", { name: result.data.name || row.name }));
@@ -367,6 +390,7 @@
     if (state.kind === "models") return call("POST", "/api/sim-models/delete", { filename: row.id });
     if (state.kind === "media") return call("DELETE", "/api/media/" + encodeURIComponent(row.id));
     if (state.kind === "themes") { client.send("delete_theme_profile", { name: row.name }); return { ok: true, data: {} }; }
+    if (state.kind === "controller") { client.send("controller_mode", { action: "delete", id: row.mode }); return { ok: true, data: {} }; }
     if (state.kind === "effects") return call("DELETE", "/api/effects/" + encodeURIComponent(stem(row.id)));
     return call("DELETE", "/api/library/installed/" + encodeURIComponent(stem(row.id)));
   }
@@ -444,7 +468,7 @@
   async function uploadOne(kind, file, relativeName) {
     const name = relativeName || file.name;
     const result = await call("POST", "/api/files/" + kind + "/upload?filename=" + encodeURIComponent(file.name), undefined, await file.arrayBuffer());
-    if (!result.ok) { toast(t("FM_UPLOAD_FAILED", { name, message: (result.data && result.data.message) || t("FM_ERR_GENERIC") }), "error"); return { failed: true }; }
+    if (!result.ok) { toast(t("FM_UPLOAD_FAILED", { name, message: errorText(result.data) }), "error"); return { failed: true }; }
     return { ok: true, data: result.data };
   }
   function importSummary(data) {
@@ -667,6 +691,19 @@
       box.append(el("span", "fm__current-info", t("FM_FIXLIB_INFO")), acts);
       return;
     }
+    if (kind === "controller") {
+      box.hidden = false;
+      box.classList.remove("fm__current--dirty");
+      const open = el("button", "modal__button");
+      open.type = "button";
+      open.id = "fm-open-controller";
+      open.dataset.action = "open-controller-modal";          // der Dialog "DJ-Pult" reagiert selbst auf dieses Attribut
+      open.append(Icons.svg("joystick"), el("span", "", t("CTL_FM_OPEN")));
+      const acts = el("div", "fm__current-acts");
+      acts.appendChild(open);
+      box.append(el("span", "fm__current-info", t("CTL_FM_INFO")), acts);
+      return;
+    }
     if (kind === "effects") {
       box.hidden = false;
       box.classList.remove("fm__current--dirty");
@@ -770,6 +807,7 @@
     if (kind === "stages") return t("FM_OBJECTS", { n: row.detail });
     if (kind === "models") return row.ok === false ? t("FM_MODEL_BROKEN") : t("FM_TRIANGLES", { n: Number(row.detail).toLocaleString() });
     if (kind === "themes") return t(row.detail === "light" ? "THEME_BASE_LIGHT" : "THEME_BASE_DARK");
+    if (kind === "controller") return t("CTL_FM_COUNT", { n: row.detail });
     if (kind === "fixtures") { const [category, modes] = String(row.detail).split(" · "); return `${category} · ${t("FM_MODES", { n: modes })}`; }
     return row.detail || "";
   }
@@ -785,6 +823,11 @@
     }
     else if (state.kind === "models" && row.active) add(t("FM_BADGE_ON_STAGE"), "active");
     else if (state.kind === "models" && row.in_saved_stage) add(t("FM_BADGE_SAVED_STAGE"));
+    if (state.kind === "controller") {
+      if (row.builtin) add(t("THEME_PROFILE_BUILTIN"));
+      if (row.builtin && row.changed) add(t("CTL_FM_CHANGED"));
+      if (row.active) add(t("FM_BADGE_ACTIVE"), "active");
+    }
     if (state.kind === "themes") {
       const swatches = el("span", "fm__swatches");
       swatches.title = rowName(row);
@@ -885,7 +928,7 @@
       const node = el("div", "fm__row" + (state.selected.has(row.id) ? " fm__row--selected" : "") + (row.active ? " fm__row--active" : ""));
       node.dataset.id = row.id;
       const check = el("input");
-      check.type = "checkbox";
+      check.type = "checkbox"; check.setAttribute("aria-label", rowName(row));
       check.disabled = !!row.builtin;                                     // eingebaute Farbprofile: nichts auszuwaehlen (kein Loeschen/Herunterladen)
       check.checked = state.selected.has(row.id);
       check.addEventListener("change", () => { if (check.checked) state.selected.add(row.id); else state.selected.delete(row.id); node.classList.toggle("fm__row--selected", check.checked); renderFoot(); renderHead(); });
@@ -909,7 +952,7 @@
       }
       if (state.kind === "layouts") acts.appendChild(actionButton("star", row.favorite ? "LAYOUT_UNFAVORITE" : "LAYOUT_FAVORITE", () => toggleFavorite(row), row.favorite ? "fm__act--on" : ""));
       if (state.kind === "effects") acts.appendChild(actionButton("star", row.favorite ? "FXS_UNFAVORITE" : "FXS_FAVORITE", () => toggleFavorite(row), row.favorite ? "fm__act--on" : ""));
-      if (["shows", "layouts", "stages", "themes"].includes(state.kind)) acts.appendChild(actionButton("play", "FM_OPEN", () => openRow(row)));
+      if (["shows", "layouts", "stages", "themes", "controller"].includes(state.kind)) acts.appendChild(actionButton("play", "FM_OPEN", () => openRow(row)));
       if (state.kind === "shows") acts.appendChild(actionButton(row.locked ? "lock" : "unlock", row.locked ? "FM_UNLOCK" : "FM_LOCK", () => toggleLock(row), row.locked ? "fm__act--on" : ""));
       if (state.kind !== "fixtures" && !row.builtin) acts.appendChild(actionButton("edit", "FM_RENAME", () => renameRow(row)));
       if (state.kind !== "fixtures" && state.kind !== "media") acts.appendChild(actionButton("copy", "FM_DUPLICATE", () => duplicateRow(row)));
@@ -918,7 +961,7 @@
       if (!row.builtin) acts.appendChild(actionButton("download", "FM_DOWNLOAD_ONE", () => startDownload(downloadUrl(state.kind, [row.id]))));
       if (!row.builtin) acts.appendChild(actionButton("trash", "FM_DELETE", () => deleteRows([row]), "fm__act--danger"));
       node.append(check, name, el("div", "fm__cell", detailText(row)), el("div", "fm__cell", fmtSize(row.size)), el("div", "fm__cell", fmtDate(row.modified)), acts);
-      if (["shows", "layouts", "stages", "themes"].includes(state.kind)) node.addEventListener("dblclick", () => openRow(row));
+      if (["shows", "layouts", "stages", "themes", "controller"].includes(state.kind)) node.addEventListener("dblclick", () => openRow(row));
       if (state.pick) {                                                      // Auswahl: anklicken = markieren, Doppelklick = nehmen
         node.addEventListener("click", (e) => {
           if (e.target.closest("button, input")) return;
@@ -989,7 +1032,7 @@
   function renderFoot() {
     const info = document.getElementById("fm-foot-info");
     const n = state.selected.size;
-    info.textContent = n ? t("FM_SELECTED", { n }) : t("FM_COUNT", { n: state.pick ? visibleRows().length : state.rows.length });
+    info.textContent = n ? t("FM_SELECTED", { n }) : (() => { const c = state.pick ? visibleRows().length : state.rows.length; return c === 1 ? t("FM_COUNT_ONE") : t("FM_COUNT", { n: c }); })();
     const dl = document.getElementById("fm-dl-selected");
     const del = document.getElementById("fm-del-selected");
     dl.disabled = del.disabled = n === 0;
@@ -1143,6 +1186,8 @@
       { key: "media", label: "FM_EXPORT_MEDIA", param: "media", on: true, items: media },
       { key: "layouts", label: "FM_EXPORT_LAYOUTS", param: "layout", on: false, items: info.layouts.map((l) => ({ id: l.id, name: l.name, detail: "", present: true })) },
       { key: "streams", label: "FM_EXPORT_STREAMS", param: "stream", on: false, items: info.streams.map((x) => ({ id: x.id, name: x.name, detail: x.url, present: true })) },
+      { key: "controller", label: "FM_EXPORT_CONTROLLER", param: "controller", on: false, items: (info.controller || []).map((m) => ({ id: m.id, name: m.builtin ? t("CTL_MODE_" + m.id.toUpperCase()) : m.name,
+        detail: t(m.builtin ? (m.changed ? "FM_EXPORT_CONTROLLER_CHANGED" : "FM_EXPORT_CONTROLLER_DEFAULT") : "FM_EXPORT_CONTROLLER_OWN", { n: m.count }), present: true })) },
       { key: "notebook", label: "FM_EXPORT_NOTEBOOK", param: "notebook", on: false, items: (info.notebook || []).map((n) => ({ id: n.id, name: n.name, detail: t(n.kind === "note" ? "CHP_DEFAULT_NOTE" : "CHP_DEFAULT_CHAT") + " · " + fmtSize(n.size), present: true })) },
     ];
   }

@@ -61,6 +61,7 @@ Jede Funktion hat einen eigenen Schalter. Die Schalter sind nach **Bereichen** s
 | Effekt-Skripte | neue Effekte selbst schreiben, vorher ohne Scheinwerfer prüfen |
 | Musik und Timeline | Musik analysieren und eine Lichtshow dazu bauen |
 | Zeitplan, Tastenkürzel, MIDI, OSC, DMX-Eingang | zum Beispiel „um 19 Uhr Cue 1 starten“ oder „Taste F6 führt einen Befehl aus“ |
+| DJ-Pult | zum Beispiel „Lege die Keypads links auf meine Cue-Listen“; die KI sieht Belegung und Bild des Pults |
 | DMX-Ausgabe und Einstellungen | Art-Net, sACN, USB, Port, Sprache, Farben, Standardwerte |
 | 3D-Bühne, Layouts und Panels | Bühne bauen, Lampen ausrichten, Bilder davon ansehen, Oberfläche einrichten |
 | Chat und Notizen | Checklisten und Nachrichten für dich |

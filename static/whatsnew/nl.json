@@ -1,6 +1,43 @@
 {
  "releases": [
   {
+   "version": "2.6.0",
+   "date": "2026-12-12",
+   "title": "Een DJ-controller als lichttafel en veel oplossingen",
+   "items": [
+    {
+     "icon": "joystick",
+     "title": "Een DJ-controller bedient de show",
+     "text": "De Hercules DJ Console RMX via USB, zonder stuurprogramma: knoppen, faders, draaiknoppen en jogwheels voeren commando's uit, de lampjes tonen wat loopt (Bedieningen → DJ-controller)."
+    },
+    {
+     "icon": "loop",
+     "title": "Programmeren en Afspelen",
+     "text": "Twee kant-en-klare modi en je eigen. Beat Lock wisselt."
+    },
+    {
+     "icon": "grid",
+     "title": "Nieuw paneel en eigen opschriften",
+     "text": "De controller als afbeelding: zie wat elk onderdeel doet en bedien het met muis of vinger, ook zonder het apparaat."
+    },
+    {
+     "icon": "save",
+     "title": "Toewijzingen meenemen",
+     "text": "Als bestanden in het bestandsbeheer en desgewenst in een geëxporteerde show."
+    },
+    {
+     "icon": "check",
+     "title": "Grondig getest",
+     "text": "Veel oplossingen in panelen, instellingen, vensters en talen; kleine panelen snijden niets meer af."
+    },
+    {
+     "icon": "folder",
+     "title": "Shows veiliger openen",
+     "text": "Beschadigde of verkeerde bestanden worden eerst gecontroleerd en de reden wordt gemeld; je show blijft zoals hij is."
+    }
+   ]
+  },
+  {
    "version": "2.5.0",
    "date": "2026-12-08",
    "title": "AI doet mee, een prullenbak, follow gerepareerd",

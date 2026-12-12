@@ -149,6 +149,24 @@
   "text": "Envoie du MIDI vers la sortie choisie (voir le guide *MIDI*) : `Midi Note 60 [velocity] [Ch 2] [Len 0.5]` joue une note et la coupe ensuite, `Midi On 60` / `Midi Off 60` séparément, `Midi CC 7 100` règle un contrôleur, `Midi PC 3` un changement de programme, `Midi Panic` coupe toutes les notes."
  },
  {
+  "id": "commands-042",
+  "page": "commands",
+  "path": [
+   "Ligne de commande – Référence des commandes",
+   "3. Régler des valeurs : At / Full",
+   "Contrôleur DJ : DJ"
+  ],
+  "title": "Contrôleur DJ : DJ",
+  "keywords": [
+   "dj",
+   "hercules",
+   "pult",
+   "controller",
+   "mode"
+  ],
+  "text": "Choisit le mode du contrôleur DJ (voir le guide *Contrôleur DJ*) : `DJ Program`, `DJ Play`, `DJ \"Mon mode\"`, `DJ Next` (le mode suivant)."
+ },
+ {
   "id": "commands-014",
   "page": "commands",
   "path": [

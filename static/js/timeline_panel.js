@@ -532,6 +532,7 @@
         first = cmdIn;
         apply = () => {
           const ms = OC().parse(timeIn.value);
+          if (ms === null && typeof _showToast === "function") _showToast("TC_ERR_PARSE", "warn", 3500);       // Tippfehler: alte Zeit bleibt, aber sichtbar sagen
           view.updateEvent(ref.track.id, ref.event.id, { ms: ms === null ? ref.event.ms : ms, command: cmdIn.value.trim() });
         };
         const del = el("button", "tl__btn", t("TL_CMD_DELETE"));
@@ -542,7 +543,7 @@
       } else if (kind === "audio") {
         const timeIn = field("TL_AUDIO_START", input(OC().fmt(ref.lane.start_ms), true));
         first = timeIn;
-        apply = () => { const ms = OC().parse(timeIn.value); if (ms !== null) view.setAudioStart(ref.lane, ms); };
+        apply = () => { const ms = OC().parse(timeIn.value); if (ms !== null) view.setAudioStart(ref.lane, ms); else if (typeof _showToast === "function") _showToast("TC_ERR_PARSE", "warn", 3500); };
       } else if (kind === "track") {
         const nameIn = field("TL_TRACK_RENAME", input(ref.track.name));
         first = nameIn;

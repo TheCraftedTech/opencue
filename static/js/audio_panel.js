@@ -104,7 +104,7 @@
     const row = el("div", "aup__row");
     const label = el("label", "aup__label", t(labelKey));
     label.dataset.i18n = labelKey;
-    const input = el("input", "aup__range");
+    const input = el("input", "aup__range"); input.setAttribute("aria-label", t(labelKey)); input.dataset.i18nAria = labelKey;
     input.type = "range";
     input.min = String(min);
     input.max = String(max);
@@ -128,12 +128,13 @@
 
   function buildPanel(panel) {
     const root = el("div", "aup");
-    const view = { root, update: () => {}, draw: () => {} };
+    const view = { root, config: (panel && panel.module_config) || {}, update: () => {}, draw: () => {} };
 
     // ---- Quelle
     const top = el("div", "aup__top");
     const select = el("select", "aup__select");
     select.setAttribute("aria-label", t("AUDIO_SOURCE"));
+    select.dataset.i18nAria = "AUDIO_SOURCE";
     const refresh = el("button", "aup__icon");
     refresh.type = "button";
     refresh.appendChild(Icons.svg("refresh"));
@@ -325,7 +326,7 @@
       rows.forEach((r) => r._sync());
       autoGain._sync();
       follow._sync();
-      settings.hidden = (panel && panel.module_config && panel.module_config.show_settings === false);
+      settings.hidden = view.config.show_settings === false;
     };
 
     const accent = () => getComputedStyle(root).getPropertyValue("--accent-color").trim() || "#ffb000";
@@ -384,8 +385,8 @@
   window.__panelPlugins.register({
     type: "audio",
     buildContent: buildPanel,
-    onModuleConfigChanged(panelEl) {
-      views.forEach((v) => { if (panelEl.contains(v.root)) v.update(); });
+    onModuleConfigChanged(panelEl, moduleConfig) {
+      views.forEach((v) => { if (panelEl.contains(v.root)) { v.config = moduleConfig || {}; v.update(); } });
     },
     buildPropertiesPane(moduleConfig, api) {
       const mc = moduleConfig || {};

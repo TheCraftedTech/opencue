@@ -61,6 +61,7 @@ Elke functie heeft een eigen schakelaar. Ze zijn per **onderdeel** gesorteerd, e
 | Effectscripts | nieuwe effecten schrijven en eerst zonder lampen controleren |
 | Muziek en tijdlijn | muziek analyseren en er een lichtshow bij bouwen |
 | Tijdschema, sneltoetsen, MIDI, OSC, DMX-ingang | bijvoorbeeld „start cue 1 om 19 uur” of „toets F6 voert een opdracht uit” |
+| DJ-controller | bijvoorbeeld "zet mijn cuelijsten op de linker keypads"; de AI ziet de toewijzing en een afbeelding van het apparaat |
 | DMX-uitgang en instellingen | Art-Net, sACN, USB, poort, taal, kleuren, standaardwaarden |
 | 3D-podium, indelingen en panelen | podium bouwen, lampen richten, er beelden van bekijken, het scherm indelen |
 | Chat en notities | checklists en berichten voor jou |

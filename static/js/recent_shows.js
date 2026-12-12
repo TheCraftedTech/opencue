@@ -15,7 +15,7 @@
   const isLocal = () => !!(typeof client !== "undefined" && client.state && client.state.is_local);
 
   function openShow(path, name) {
-    const run = () => { client.send("load_show", { path }); toast(t("RECENT_OPENED", { name })); };
+    const run = () => { client.send("load_show", { path }); window.__pendingOpenToast = { text: t("RECENT_OPENED", { name }), at: Date.now() }; };
     if (typeof _guardUnsavedChanges === "function") _guardUnsavedChanges(run); else run();
   }
 

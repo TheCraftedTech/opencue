@@ -127,6 +127,24 @@
   "text": "Sends MIDI to the chosen output (see the *MIDI* guide): `Midi Note 60 [velocity] [Ch 2] [Len 0.5]` plays a note and switches it off again, `Midi On 60` / `Midi Off 60` individually, `Midi CC 7 100` sets a controller, `Midi PC 3` a program change, `Midi Panic` switches all notes off."
  },
  {
+  "id": "commands-039",
+  "page": "commands",
+  "path": [
+   "Command Line – Command Reference",
+   "3. Setting values: At / Full",
+   "DJ controller: DJ"
+  ],
+  "title": "DJ controller: DJ",
+  "keywords": [
+   "dj",
+   "hercules",
+   "pult",
+   "controller",
+   "mode"
+  ],
+  "text": "Selects the mode of the DJ controller (see the *DJ controller* guide): `DJ Program`, `DJ Play`, `DJ \"My mode\"`, `DJ Next` (the next mode)."
+ },
+ {
   "id": "commands-012",
   "page": "commands",
   "path": [

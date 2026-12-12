@@ -126,7 +126,7 @@ ABOUT = {
     "timecode": "The global timecode clock with transport.", "timeline": "Timecode cues on a time axis with audio.", "media_player": "Video / audio player.", "stream": "Live stream or camera.",
     "divider": "A line to separate the areas of a dashboard (colour, thickness, style, optional caption). It may lie across other panels.",
     "textbox": "A free text or heading for a dashboard.",
-    "audio": "Audio analysis: spectrum, beat, tempo.", "assistant": "Chat with a local AI model.", "chat": "Chat between devices, notes and checklists.",
+    "audio": "Audio analysis: spectrum, beat, tempo.", "assistant": "Chat with a local AI model.", "chat": "Chat between devices, notes and checklists.", "dj_controller": "The DJ console as a picture: shows what every part does and runs it with mouse or finger.",
 }
 RULE_FORMAT = ('rules = [{"match": "all"|"any", "conditions": [{"signal": <signal or own.value|own.on|own.pressed|own.source>, "op": on|off|gte|lte|between|outside|eq|ne|is|isnot, '
                '"a": 80, "b": 90, "hex": "#ff0000" (colour ops), "fid": 3 (fix.*), "panel": <panel> (signal panel)}], "bg": "#ff0000", "text": "#ffffff", "accent": "#00ff00", '
@@ -419,7 +419,7 @@ _history: List[Dict[str, Any]] = []          # {"layout": Datei, "before": Panel
 
 def _stripped() -> List[Dict[str, Any]]:
     from app import server
-    return server._strip_panels(_state().panels)
+    return server._strip_panels(_state().panels, positions=True)
 
 
 def _layout_file() -> Optional[str]:

@@ -1,6 +1,43 @@
 {
  "releases": [
   {
+   "version": "2.6.0",
+   "date": "2026-12-12",
+   "title": "A DJ controller as a lighting desk, many fixes",
+   "items": [
+    {
+     "icon": "joystick",
+     "title": "A DJ controller runs the show",
+     "text": "The Hercules DJ Console RMX over USB, without a driver: buttons, faders, knobs and jog wheels run commands, the lamps show what is running (Controls → DJ controller)."
+    },
+    {
+     "icon": "loop",
+     "title": "Program and Play",
+     "text": "Two ready-made modes and your own. Beat Lock switches."
+    },
+    {
+     "icon": "grid",
+     "title": "New panel and your own labels",
+     "text": "The controller as a picture: see what every part does and operate it with mouse or finger – also without the device."
+    },
+    {
+     "icon": "save",
+     "title": "Take your mappings with you",
+     "text": "As files in the file manager and, on request, inside an exported show."
+    },
+    {
+     "icon": "check",
+     "title": "Thoroughly tested",
+     "text": "Many fixes in panels, settings, dialogs and languages; small panels no longer cut things off."
+    },
+    {
+     "icon": "folder",
+     "title": "Safer opening of shows",
+     "text": "Damaged or wrong files are checked first and reported with a reason; your show stays as it is."
+    }
+   ]
+  },
+  {
    "version": "2.5.0",
    "date": "2026-12-08",
    "title": "AI joins in, a trash, follow fixed",

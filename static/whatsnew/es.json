@@ -1,6 +1,43 @@
 {
  "releases": [
   {
+   "version": "2.6.0",
+   "date": "2026-12-12",
+   "title": "Una mesa DJ como mesa de luces y muchas correcciones",
+   "items": [
+    {
+     "icon": "joystick",
+     "title": "Una mesa DJ dirige el show",
+     "text": "La Hercules DJ Console RMX por USB, sin controlador: botones, faders, potenciómetros y platos ejecutan comandos y las lámparas muestran lo que funciona (Controles → Controlador DJ)."
+    },
+    {
+     "icon": "loop",
+     "title": "Programar y Reproducir",
+     "text": "Dos modos listos y los tuyos. Beat Lock cambia entre ellos."
+    },
+    {
+     "icon": "grid",
+     "title": "Nuevo panel y etiquetas propias",
+     "text": "La mesa como imagen: ve qué hace cada elemento y manéjalo con ratón o dedo, también sin el aparato."
+    },
+    {
+     "icon": "save",
+     "title": "Llévate tus asignaciones",
+     "text": "Como archivos en el gestor de archivos y, si quieres, dentro de un show exportado."
+    },
+    {
+     "icon": "check",
+     "title": "Probado a fondo",
+     "text": "Muchas correcciones en paneles, ajustes, diálogos e idiomas; los paneles pequeños ya no cortan nada."
+    },
+    {
+     "icon": "folder",
+     "title": "Abrir shows con más seguridad",
+     "text": "Los archivos dañados o erróneos se comprueban antes y se explica el motivo; tu show no cambia."
+    }
+   ]
+  },
+  {
    "version": "2.5.0",
    "date": "2026-12-08",
    "title": "La IA colabora, una papelera, follow reparado",

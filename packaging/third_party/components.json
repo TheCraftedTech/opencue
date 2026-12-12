@@ -402,6 +402,19 @@
     ]
   },
   {
+    "name": "hidapi",
+    "version": "0.16.0",
+    "license": "BSD License, GNU General Public License v3 (GPLv3)",
+    "purpose": "HID input and lamps of the DJ controller",
+    "url": "https://github.com/trezor/cython-hidapi",
+    "files": [
+      "hidapi/LICENSE-bsd.txt",
+      "hidapi/LICENSE-gpl3.txt",
+      "hidapi/LICENSE-orig.txt",
+      "hidapi/LICENSE.txt"
+    ]
+  },
+  {
     "name": "vosk",
     "version": "0.3.45",
     "license": "Apache Software License",

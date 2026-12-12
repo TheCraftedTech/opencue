@@ -1,6 +1,43 @@
 {
  "releases": [
   {
+   "version": "2.6.0",
+   "date": "2026-12-12",
+   "title": "DJ-Pult als Lichtpult, viele Fehler behoben",
+   "items": [
+    {
+     "icon": "joystick",
+     "title": "DJ-Pult steuert die Show",
+     "text": "Die Hercules DJ Console RMX per USB, ohne Treiber: Tasten, Fader, Drehregler und Jogräder führen Befehle aus, die Lampen zeigen, was läuft (Steuerung → DJ-Pult)."
+    },
+    {
+     "icon": "loop",
+     "title": "Programmieren und Abspielen",
+     "text": "Zwei fertige Modi und eigene. Beat Lock schaltet um."
+    },
+    {
+     "icon": "grid",
+     "title": "Neues Panel und eigene Beschriftungen",
+     "text": "Das Pult als Bild: sehen, was jedes Teil tut, und mit Maus oder Finger bedienen – auch ohne Gerät."
+    },
+    {
+     "icon": "save",
+     "title": "Belegungen mitnehmen",
+     "text": "Als Datei im Dateimanager und auf Wunsch im Show-Export."
+    },
+    {
+     "icon": "check",
+     "title": "Gründlich getestet",
+     "text": "Viele Fehler in Panels, Einstellungen, Dialogen und Sprachen behoben; kleine Panels schneiden nichts mehr ab."
+    },
+    {
+     "icon": "folder",
+     "title": "Shows sicherer öffnen",
+     "text": "Kaputte oder falsche Dateien werden vorher geprüft und mit Grund gemeldet; deine Show bleibt unverändert."
+    }
+   ]
+  },
+  {
    "version": "2.5.0",
    "date": "2026-12-08",
    "title": "KI programmiert mit, Papierkorb, Follow repariert",

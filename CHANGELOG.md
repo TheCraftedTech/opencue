@@ -4,6 +4,58 @@
 
 All notable changes to OpenCue, newest first. Each entry describes **what you get**, not how it was built. The date is the day the feature was finished. The version number lives in `app/version.py`; every release gets a `vMAJOR.MINOR.PATCH` tag. The format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## v2.6.0 – 2026-12-12
+
+OpenCue 2.6.0 turns a **DJ controller into a lighting desk** (Hercules DJ Console RMX over USB) and fixes **many small and a few bigger problems** that turned up in a long round of tests through the whole program: every panel, the settings and dialogs, damaged files and bad input.
+
+### Added: run the show with a DJ controller
+
+- **Hercules DJ Console RMX** (the first version) over USB, **without any driver**: *Controls -> DJ controller...*. Buttons, faders, knobs and jog wheels run command line commands, and the 15 button lamps show what is running.
+- **Assign it on a picture of the controller** that moves live: click a part (or just touch it on the device), pick a command or a template and give it your **own label**.
+- **Two modes, ready to use:** *Program* for setting up the light and *Play* for running the finished show, plus as many of your own as you like. *Beat Lock* switches between them. New command `DJ Program` / `DJ Play` / `DJ "name"` / `DJ Next`.
+- **New panel DJ controller:** see what every part does and operate it with mouse or finger - also without the device.
+- **Keep and share your mappings:** as files in the file manager, and on request inside an exported show (off by default).
+- The **AI (MCP server)** can read and set up the controller, if you allow it.
+- New guide *DJ controller* in all six languages.
+
+### Changed
+
+- The settings of the DMX monitor, executor, command line, button, fader, media player, stream and programmer panels are lined up like the others.
+- *Add fixtures* takes at most 512 at once.
+
+### Fixed: shows and files
+
+- Opening a **damaged or wrong show file** said "opened" and did nothing, or could leave the current show half overwritten. The file is now checked first, and a message names the reason. Layout files are checked the same way.
+- Names such as `a/b`, `CON` or very long ones no longer fail with a system error when saving a show or layout.
+- *Save as* onto a show that is open in another OpenCue no longer changes the name of the current show.
+- Creating a 3D stage with a name that is already taken no longer empties the stage you are editing.
+- File manager: refused uploads are explained in your language, and one file is no longer "1 files".
+
+### Fixed: panels
+
+- A variable group whose name contains `<` could break the variables panel or run code.
+- The effect studio no longer throws away an unsaved script when you switch layouts.
+- Small and narrow panels scroll or wrap instead of cutting things off (programmer, fixtures, variables, cue list, effect studio, chat, assistant, patch, 3D, timeline, media player).
+- DMX monitor: shows the current values right after choosing a universe; "Address" is translated.
+- Fader panel: shows the same value after a reload, and moving it no longer marks the layout as unsaved.
+- Number pad: you can see what you type in layouts without a command line.
+- Simple control panel: a look button is lit exactly when its effect runs.
+- Media player, audio and timecode panels: settings apply at once, and a mistyped start time no longer resets it to zero.
+- An empty cue list now tells you to create a list first.
+
+### Fixed: settings, dialogs and languages
+
+- Settings are aligned in all categories, the (i) buttons sit next to their label, and long labels no longer wrap.
+- Tooltips and the closing screen are no longer hidden behind open dialogs; success messages are green.
+- Switching the language now updates the texts that stayed in the old one.
+- Screen readers: the switches, fields and sliders have names.
+
+### Fixed: connections
+
+- MIDI fader pickup also works for a cue list addressed by its number.
+- Malformed requests no longer cause an "Internal Server Error" or cut the connection of the console or a remote device.
+- Adding fixtures with 0 channels could create an endless number of fixtures at one address.
+
 ## v2.5.0 – 2026-12-08
 
 OpenCue 2.5.0 lets an **AI program your show** (new MCP server, off by default), adds a **trash**, **aim lines** in the 3D view and **dashboard panels**, and fixes **follow cues that stopped in the middle of a show**.

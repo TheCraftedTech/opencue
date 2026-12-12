@@ -127,6 +127,13 @@ def themes_dir() -> Path:
     return directory
 
 
+def controller_dir() -> Path:
+    """Ordner fuer die Modi des DJ-Pults (je Modus eine .json) - im aktuellen Datenverzeichnis; der Dateimanager zeigt ihn als Art 'DJ-Pult'."""
+    directory = get_data_root() / "controller"
+    directory.mkdir(parents=True, exist_ok=True)
+    return directory
+
+
 def effects_dir() -> Path:
     """Ordner fuer Effekt-Skripte (.fx) - im aktuellen Datenverzeichnis."""
     directory = get_data_root() / "effects"

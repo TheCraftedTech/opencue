@@ -1,0 +1,235 @@
+[
+ {
+  "id": "dj-controller-001",
+  "page": "dj-controller",
+  "path": [
+   "DJ-Pult (Hercules DJ Console RMX)"
+  ],
+  "title": "DJ-Pult (Hercules DJ Console RMX)",
+  "keywords": [
+   "hercules",
+   "rmx",
+   "dj",
+   "jogwheel",
+   "controller",
+   "pult"
+  ],
+  "text": "Die **Hercules DJ Console RMX** (erste Ausführung) lässt sich als Pult für die Show benutzen: Tasten starten Cues, Fader regeln Cue-Listen und Master, die Jogwheels bewegen Scheinwerfer, und die Lampen an den Tasten zeigen, was gerade läuft."
+ },
+ {
+  "id": "dj-controller-002",
+  "page": "dj-controller",
+  "path": [
+   "DJ-Pult (Hercules DJ Console RMX)",
+   "Anschließen"
+  ],
+  "title": "Anschließen",
+  "keywords": [
+   "hercules",
+   "rmx",
+   "dj",
+   "jogwheel",
+   "controller",
+   "pult"
+  ],
+  "text": "Das Pult per USB an den Rechner stecken, auf dem OpenCue läuft. **Ein Treiber ist nicht nötig.** Dann **Steuerung → DJ-Pult …** öffnen. Oben steht *Verbunden*, sobald das Pult gefunden ist.\n\nAndere DJ-Programme am besten schließen: Sie können das Pult belegen oder gleichzeitig auf dieselben Tasten reagieren."
+ },
+ {
+  "id": "dj-controller-003",
+  "page": "dj-controller",
+  "path": [
+   "DJ-Pult (Hercules DJ Console RMX)",
+   "Herausfinden, was was ist"
+  ],
+  "title": "Herausfinden, was was ist",
+  "keywords": [
+   "hercules",
+   "rmx",
+   "dj",
+   "jogwheel",
+   "controller",
+   "pult"
+  ],
+  "text": "- **Funktionen im Bild** schreibt auf jedes Teil, was es tut.\n- Unter dem Bild steht **Zuletzt bewegt**: Bewege etwas am Pult, und du siehst Namen, Stellung in Prozent und den Befehl.\n- Rechts ist die ganze **Belegung**, nach Deck A, Mitte und Deck B und nach Art geordnet, mit Suche. Zeigst du auf eine Zeile, wird das Teil im Bild markiert.\n- **Klick auf ein Teil** (im Bild oder in der Liste) öffnet seinen Befehl.\n- **Am Pult auswählen**: Was du am Gerät anfasst, wird rechts ausgewählt und löst dabei **nichts** aus.\n- **Ausprobieren** führt die Belegung sofort aus, auch ohne angeschlossenes Pult. **Lampen testen** schaltet alle 15 Lampen für zwei Sekunden ein."
+ },
+ {
+  "id": "dj-controller-004",
+  "page": "dj-controller",
+  "path": [
+   "DJ-Pult (Hercules DJ Console RMX)",
+   "Als Panel: anschauen und bedienen"
+  ],
+  "title": "Als Panel: anschauen und bedienen",
+  "keywords": [
+   "hercules",
+   "rmx",
+   "dj",
+   "jogwheel",
+   "controller",
+   "pult"
+  ],
+  "text": "**Panel hinzufügen → Eingabe → DJ-Pult** legt das Pult als Bild in die Oberfläche. Auf jedem Teil steht, was es tut, und man bedient es direkt, **auch ohne angeschlossenes Gerät** (auch am Tablet). Die Belegung ändert man dort nicht.\n\n- **Tasten** anklicken; gedrückt halten wirkt wie am Gerät (zum Beispiel *Blackout halten*).\n- **Regler** ziehen oder mit dem Mausrad drehen, **Fader** ziehen oder an die Stelle klicken, **Jogwheels** im Kreis ziehen.\n- Die Knöpfe oben wechseln den **Modus**. Unbelegte Teile sind blass, unten steht zum Teil unter der Maus der ganze Befehl.\n- Fader zeigen, wo möglich, den echten Wert der Konsole (Master, Cue-Listen, Helligkeit)."
+ },
+ {
+  "id": "dj-controller-005",
+  "page": "dj-controller",
+  "path": [
+   "DJ-Pult (Hercules DJ Console RMX)",
+   "Modi"
+  ],
+  "title": "Modi",
+  "keywords": [
+   "hercules",
+   "rmx",
+   "dj",
+   "jogwheel",
+   "controller",
+   "pult"
+  ],
+  "text": "Ein Modus ist eine vollständige Belegung. Es gibt zwei feste und beliebig viele eigene.\n\n- **Programmieren**: Licht einstellen.\n- **Abspielen**: die fertige Show fahren.\n- **Neu …** legt eine Kopie des jetzigen Modus unter eigenem Namen an. *Umbenennen …* und *Löschen …* gibt es für eigene Modi.\n- **Vorbelegung …** stellt bei den festen Modi den ausgelieferten Stand wieder her.\n\n**Umschalten:** oben im Fenster, am Pult mit **Beat Lock** (links oder rechts: wechselt zwischen Programmieren und Abspielen; eigene Modi kommen danach an die Reihe; außerhalb von Programmieren leuchten die Lampen) oder in der Befehlszeile mit `DJ Program`, `DJ Play`, `DJ \"Mein Modus\"`, `DJ Next`.\n\nDie Modi liegen auch im **Dateimanager** unter *DJ-Pult*: öffnen (wählen), umbenennen, kopieren, herunterladen, hochladen, löschen (Papierkorb)."
+ },
+ {
+  "id": "dj-controller-006",
+  "page": "dj-controller",
+  "path": [
+   "DJ-Pult (Hercules DJ Console RMX)",
+   "Vorbelegung: in beiden Modi gleich"
+  ],
+  "title": "Vorbelegung: in beiden Modi gleich",
+  "keywords": [
+   "hercules",
+   "rmx",
+   "dj",
+   "jogwheel",
+   "controller",
+   "pult"
+  ],
+  "text": "| Teil | Wirkung |\n|---|---|\n| Play | Go der Cue-Liste (Deck A = Liste 1, Deck B = Liste 2); Lampe an, wenn sie läuft |\n| Cue | Pause / Weiter (Lampe an, wenn pausiert) |\n| Stop | Überblendung abbrechen, Effekte beenden |\n| Zurück / Vor | vorheriger Cue / Go |\n| Cue Select | Cue-Liste auswählen |\n| Load Deck | zum Cue 1 der Liste |\n| Vol. Deck A / B | Fader der Cue-Liste 1 / 2 |\n| Vol. Main | Grand Master |\n| Sync | Tempo antippen |\n| Pitch A | Tempo 60 bis 180 BPM |\n| Scratch | Blackout (mit Lampe) |\n| Beat Lock A / B | Modus wechseln (Programmieren ↔ Abspielen) |"
+ },
+ {
+  "id": "dj-controller-007",
+  "page": "dj-controller",
+  "path": [
+   "DJ-Pult (Hercules DJ Console RMX)",
+   "Vorbelegung: Programmieren"
+  ],
+  "title": "Vorbelegung: Programmieren",
+  "keywords": [
+   "hercules",
+   "rmx",
+   "dj",
+   "jogwheel",
+   "controller",
+   "pult"
+  ],
+  "text": "Alles wirkt auf die **ausgewählten** Scheinwerfer.\n\n| Teil | Wirkung |\n|---|---|\n| Jogwheel A / B | Pan / Tilt |\n| Treble, Medium, Bass (Deck A) | Farbe mischen: Rot, Grün, Blau. Links aus, rechts voll |\n| Treble, Medium, Bass (Deck B) | Fokus, Prisma, Frost |\n| Gain A / B | Dimmer / Gobo |\n| Crossfader | Zoom |\n| Keypad 1–6 (A) | Gruppe 1 bis 6 auswählen |\n| Keypad 1–6 (B) | Rot, Grün, Blau, Weiß, Amber, Magenta |\n| Kill (A) | Dimmer 100 %, 50 %, 0 % |\n| Kill (B) | Gelb, Cyan, Effekte aus |\n| Source 1 / 2 | Clear / alles an |\n| Pitch Reset A / B | Tempo automatisch / Pan und Tilt in die Mitte |\n| Up / Down | Dimmer +10 / −10 |\n| Left / Right | vorigen / nächsten Scheinwerfer wählen |"
+ },
+ {
+  "id": "dj-controller-008",
+  "page": "dj-controller",
+  "path": [
+   "DJ-Pult (Hercules DJ Console RMX)",
+   "Vorbelegung: Abspielen"
+  ],
+  "title": "Vorbelegung: Abspielen",
+  "keywords": [
+   "hercules",
+   "rmx",
+   "dj",
+   "jogwheel",
+   "controller",
+   "pult"
+  ],
+  "text": "| Teil | Wirkung |\n|---|---|\n| Keypad 1–6 (A) | Cue-Liste 3 bis 8: starten bzw. nächster Cue |\n| Treble, Medium, Bass (Deck A) | Fader der Cue-Listen 3, 4, 5 |\n| Treble, Medium, Bass (Deck B) | Fader der Cue-Listen 6, 7, 8 |\n| Keypad 1–6 (B) | Cue 1 bis 6 der ausgewählten Liste |\n| Kill Treble / Medium (A) | Clear / Effekte aus |\n| Kill Treble / Medium (B) | alles auf 100 % / 0 % |\n| Kill Bass (A, B) | dunkel, solange gedrückt |\n| Source 1 | Clear |\n| Pitch Reset A | Tempo automatisch |\n| Up / Down / Left | Timecode Start / Stopp / Pause |"
+ },
+ {
+  "id": "dj-controller-009",
+  "page": "dj-controller",
+  "path": [
+   "DJ-Pult (Hercules DJ Console RMX)",
+   "Selbst belegen"
+  ],
+  "title": "Selbst belegen",
+  "keywords": [
+   "hercules",
+   "rmx",
+   "dj",
+   "jogwheel",
+   "controller",
+   "pult"
+  ],
+  "text": "Jedes Teil löst einen Befehl der **Befehlszeile** aus. Alles, was man dort tippen kann, geht auch hier (siehe die Anleitung *Befehlsreferenz*). *Vorlage einsetzen …* füllt häufige Befehle ein.\n\n- **Tasten** haben die Arten *Taste*, *Schalter* (abwechselnd zwei Befehle), *Halten* (ein Befehl beim Drücken, einer beim Loslassen), *Doppelklick* und *Lang halten*.\n- **Fader und Drehregler** setzen ihren Wert für `{value}` ein. Der **ganze Weg** geht von *Von* bis *Bis* (Standard 0 bis 100): links 0 %, Mitte 50 %, rechts 100 %, in Schritten von 0,5.\n- **Jogwheels** setzen ihre Schritte für `{delta}` ein, mit Vorzeichen: `Pan {delta}`.\n- Ein Regler kann die Stellung **anderer Regler** mitbenutzen: `Color {a.high} {a.mid} {a.bass}` (Kennungen: `a.` = Deck A, `b.` = Deck B, `m.` = Mitte).\n- **Aufnehmen**: Der Fader greift erst, wenn er den aktuellen Wert erreicht. So springt beim ersten Anfassen nichts.\n- **Lampe leuchtet bei**: 15 Tasten haben eine Lampe (Scratch und je Deck Play, Cue, Cue Select, Source, Sync, Beat Lock, Pitch Reset).\n- **Beschriftung:** Unter dem Befehl kann man selbst benennen, was auf dem Teil steht (zum Beispiel *Refrain*). Leer = automatisch aus dem Befehl. Eigene Texte sind blau hinterlegt."
+ },
+ {
+  "id": "dj-controller-010",
+  "page": "dj-controller",
+  "path": [
+   "DJ-Pult (Hercules DJ Console RMX)",
+   "Auf einen anderen Rechner mitnehmen"
+  ],
+  "title": "Auf einen anderen Rechner mitnehmen",
+  "keywords": [
+   "hercules",
+   "rmx",
+   "dj",
+   "jogwheel",
+   "controller",
+   "pult"
+  ],
+  "text": "**Exportieren …** speichert den angezeigten Modus als kleine Datei. **Importieren …** legt ihn am anderen Rechner als Modus an und wählt ihn. Nichts wird überschrieben. Die Modi gehören zum Programm, nicht zur Show; die *Sicherung* im Dateimanager nimmt sie mit. Auch *Show exportieren …* kann sie ins Paket legen: dort **DJ-Pult (Tastenbelegungen)** aufklappen und die Modi wählen (standardmäßig aus)."
+ },
+ {
+  "id": "dj-controller-011",
+  "page": "dj-controller",
+  "path": [
+   "DJ-Pult (Hercules DJ Console RMX)",
+   "Von der KI belegen lassen"
+  ],
+  "title": "Von der KI belegen lassen",
+  "keywords": [
+   "hercules",
+   "rmx",
+   "dj",
+   "jogwheel",
+   "controller",
+   "pult"
+  ],
+  "text": "Mit dem **MCP-Server** (Anleitung *MCP*) kann eine KI das Pult ansehen (Liste aller Teile und ein Bild), Befehle zuweisen, Modi anlegen und umschalten. Beispiel: „Lege die Keypads links auf meine sechs Cue-Listen.“"
+ },
+ {
+  "id": "dj-controller-012",
+  "page": "dj-controller",
+  "path": [
+   "DJ-Pult (Hercules DJ Console RMX)",
+   "Gut zu wissen"
+  ],
+  "title": "Gut zu wissen",
+  "keywords": [
+   "hercules",
+   "rmx",
+   "dj",
+   "jogwheel",
+   "controller",
+   "pult"
+  ],
+  "text": "- Die Regler **Mic Vol.** und **Phones Vol.** sind rein analog und senden nichts.\n- **Löschen und Überschreiben sind vom Pult aus gesperrt**, damit eine versehentlich getroffene Taste keine Daten vernichtet.\n- Das Pult hängt am Hauptrechner. Belegen kann man auch von einem Tablet oder zweiten Rechner aus."
+ },
+ {
+  "id": "dj-controller-013",
+  "page": "dj-controller",
+  "path": [
+   "DJ-Pult (Hercules DJ Console RMX)",
+   "Wenn nichts ankommt"
+  ],
+  "title": "Wenn nichts ankommt",
+  "keywords": [
+   "hercules",
+   "rmx",
+   "dj",
+   "jogwheel",
+   "controller",
+   "pult"
+  ],
+  "text": "1. Steht oben *Pult an* auf eingeschaltet?\n2. Andere DJ-Programme schließen und das Pult neu einstecken, möglichst direkt am Rechner.\n3. Ist *Am Pult auswählen* eingeschaltet? Dann wird absichtlich nichts ausgelöst.\n4. Regler und Jogwheels im Modus Programmieren wirken nur, wenn Scheinwerfer **ausgewählt** sind, die die Eigenschaft auch haben."
+ }
+]

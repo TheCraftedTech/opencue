@@ -613,7 +613,7 @@
     wrap.appendChild(stage);
 
     wrap._mp = { mc: { ...(panel && panel.module_config) }, video, audio, audioName, empty, emptyText, pick, unlock, bar, status, tcLabel, tcOverlay, mute, media: null, src: "", failed: false, blocked: false, lastSeek: 0 };
-    wrap._relabel = () => { unlock.querySelector("span").textContent = t("MEDIA_UNLOCK"); full.title = t(OCFullscreen.isFull(wrap) ? "MEDIA_FULLSCREEN_EXIT" : "MEDIA_FULLSCREEN"); renderState(wrap); };
+    wrap._relabel = () => { unlock.querySelector("span").textContent = t("MEDIA_UNLOCK"); full.title = t(OCFullscreen.isFull(wrap) ? "MEDIA_FULLSCREEN_EXIT" : "MEDIA_FULLSCREEN"); full.setAttribute("aria-label", full.title); renderState(wrap); };
     const onTranslated = () => {
       if (wrap.isConnected) wrap._wasConnected = true;
       if (!wrap.isConnected && wrap._wasConnected && !OCFullscreen.isFull(wrap)) { document.removeEventListener("i18n-applied", onTranslated); return; }
@@ -695,7 +695,7 @@
     const mc = { media_id: "", sync: "timecode", tc_start_ms: 0, muted: false, volume: 100, loop: false, fit: "contain", show_tc: false, ...(moduleConfig || {}) };
     const frag = document.createDocumentFragment();
     const field = (labelKey, control, id) => {
-      const row = el("div", "modal__field");
+      const row = el("div", "modal__field modal__field--aligned");
       const label = el("label");
       if (id) label.htmlFor = id;
       label.dataset.i18n = labelKey;
@@ -761,7 +761,7 @@
     const mediaRow = el("div", "mp-prop__upload");
     mediaRow.append(chooser, clear, select);
     field("MEDIA_PROP_MEDIA", mediaRow);
-    const manageRow = el("div", "mp-prop__upload");
+    const manageRow = el("div", "mp-prop__upload mp-prop__indent");
     manageRow.appendChild(manage);
     frag.appendChild(manageRow);
     const stop = OCMedia.subscribe(() => { if (!document.body.contains(chooser)) { stop(); return; } fillSelect(select.value); paintChooser(); });
@@ -776,17 +776,17 @@
     const start = el("input", "modal__input");
     start.type = "text";
     start.id = "mp-prop-start";
-    start.value = OC().fmt(mc.tc_start_ms || 0);
+    start.defaultValue = start.value = OC().fmt(mc.tc_start_ms || 0);
     start.placeholder = "00:00:00.000";
     start.maxLength = 14;
     const startField = field("MEDIA_PROP_START", start, "mp-prop-start");
-    const startRow = el("div", "mp-prop__upload");
+    const startRow = el("div", "mp-prop__upload mp-prop__indent");
     const now = el("button", "modal__button");
     now.type = "button";
     now.id = "mp-prop-start-now";
     now.textContent = api.i18n("MEDIA_START_NOW_SHORT");
     now.addEventListener("click", () => { start.value = OC().fmt(Math.floor(OC().position())); });
-    const startHint = el("div", "mp-prop__hint", api.i18n("MEDIA_START_HINT"));
+    const startHint = el("div", "mp-prop__hint mp-prop__indent", api.i18n("MEDIA_START_HINT"));
     startRow.append(now);
     frag.append(startRow, startHint);
 
@@ -814,7 +814,7 @@
     const val = (id) => { const node = document.getElementById(id); return node ? node.value : ""; };
     const chk = (id) => { const node = document.getElementById(id); return node ? node.checked : false; };
     let start = OC().parse(val("mp-prop-start"));
-    if (start === null) { _showToast("TC_ERR_PARSE", "warn", 3500); start = 0; }
+    if (start === null) { _showToast("TC_ERR_PARSE", "warn", 3500); start = OC().parse(document.getElementById("mp-prop-start")?.defaultValue) || 0; }   // Tippfehler: alte Startzeit behalten
     return {
       media_id: val("mp-prop-media"), sync: val("mp-prop-sync") === "free" ? "free" : "timecode", tc_start_ms: start,
       muted: chk("mp-prop-muted"), volume: clamp(parseInt(val("mp-prop-volume"), 10) || 0, 0, 100), loop: chk("mp-prop-loop"),

@@ -9,6 +9,11 @@
   var HEX = /^#[0-9a-fA-F]{6}$/;
   var LINE_COLOR = "#6b6b73";          // Vorgabe der Linie (gespeichert als "" = Vorgabe)
   var TEXT_COLOR = "#ededf0";          // Vorgabe der Schrift (gespeichert als "" = Textfarbe des Panels)
+  var inheritedColor = TEXT_COLOR;     // die Farbe, die "Vorgabe" gerade bedeutet (Design / Textfarbe des Panels) - das Farbfeld zeigt sie an
+  var toHex = function (css) {
+    var m = /^rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(css || "");
+    return m ? "#" + [m[1], m[2], m[3]].map(function (v) { return ("0" + Number(v).toString(16)).slice(-2); }).join("") : TEXT_COLOR;
+  };
 
   var clamp = function (value, low, high, fallback) {
     var n = parseFloat(value);
@@ -218,13 +223,20 @@
     },
     afterPropertiesPaneInserted: function (paneEl, panelId, api) {
       api.wireColorPair("panel-textbox-color-sw", "panel-textbox-color-hex", function () {});
+      var wrap = document.querySelector('[data-panel-id="' + panelId + '"] .dash--textbox');
+      inheritedColor = wrap ? toHex(getComputedStyle(wrap).color) : TEXT_COLOR;
+      var body = wrap && wrap.querySelector(".dash__text");
+      if (body && !body.style.color) {                       // keine eigene Farbe: das Feld zeigt die wirklich sichtbare
+        document.getElementById("panel-textbox-color-sw").value = inheritedColor;
+        document.getElementById("panel-textbox-color-hex").value = inheritedColor;
+      }
       window.__widgetPreviewWiring(paneEl, panelId, "textbox");
     },
     readPropertiesPane: function () {
       return {
         text: valueOf("panel-textbox-text"),
         font_size: clamp(valueOf("panel-textbox-fontsize"), 0.4, 12, 1),
-        color: colorOf("panel-textbox-color-hex", TEXT_COLOR),
+        color: colorOf("panel-textbox-color-hex", inheritedColor),
         align: valueOf("panel-textbox-align") || "left",
         valign: valueOf("panel-textbox-valign") || "middle",
         bold: checked("panel-textbox-bold"),

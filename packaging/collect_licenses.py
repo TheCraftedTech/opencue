@@ -41,6 +41,7 @@ PACKAGES = [
     ("zeroconf", "Network name opencue.local (mDNS)"), ("ifaddr", "zeroconf"), ("cryptography", "Self-signed https certificate"),
     ("numpy", "Audio analysis (spectrum, beat detection)"), ("PyAudioWPatch", "Audio capture (PortAudio, WASAPI)"),
     ("python-rtmidi", "MIDI input and output (RtMidi)"),
+    ("hidapi", "HID input and lamps of the DJ controller"),
     ("vosk", "Offline speech recognition (wake word)"), ("requests", "vosk"), ("urllib3", "requests"), ("certifi", "requests"), ("charset_normalizer", "requests"),
     ("tqdm", "vosk"), ("colorama", "tqdm"), ("srt", "vosk"),
     ("faster-whisper", "Offline dictation: speech to text (Whisper)"), ("ctranslate2", "Inference engine of faster-whisper"), ("onnxruntime", "Voice activity detection (faster-whisper)"),

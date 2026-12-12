@@ -1,6 +1,43 @@
 {
  "releases": [
   {
+   "version": "2.6.0",
+   "date": "2026-12-12",
+   "title": "Un contrôleur DJ comme pupitre lumière, de nombreuses corrections",
+   "items": [
+    {
+     "icon": "joystick",
+     "title": "Un contrôleur DJ pilote le show",
+     "text": "La Hercules DJ Console RMX en USB, sans pilote : touches, faders, potentiomètres et molettes lancent des commandes, les voyants montrent ce qui tourne (Contrôles → Contrôleur DJ)."
+    },
+    {
+     "icon": "loop",
+     "title": "Programmer et Jouer",
+     "text": "Deux modes prêts à l'emploi et les vôtres. Beat Lock bascule."
+    },
+    {
+     "icon": "grid",
+     "title": "Nouveau panneau et vos libellés",
+     "text": "Le contrôleur en image : voyez le rôle de chaque élément et actionnez-le à la souris ou au doigt, même sans l'appareil."
+    },
+    {
+     "icon": "save",
+     "title": "Emportez vos affectations",
+     "text": "En fichiers dans le gestionnaire de fichiers et, si vous le souhaitez, dans un show exporté."
+    },
+    {
+     "icon": "check",
+     "title": "Testé en profondeur",
+     "text": "De nombreuses corrections dans les panneaux, réglages, fenêtres et langues ; les petits panneaux ne coupent plus rien."
+    },
+    {
+     "icon": "folder",
+     "title": "Ouverture des shows plus sûre",
+     "text": "Les fichiers abîmés ou erronés sont vérifiés d'abord et le motif est indiqué ; votre show reste intact."
+    }
+   ]
+  },
+  {
    "version": "2.5.0",
    "date": "2026-12-08",
    "title": "L'IA participe, une corbeille, follow réparé",
