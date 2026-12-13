@@ -1,0 +1,78 @@
+# OpenCue unter Linux: installiert auf Ubuntu (x86 und ARM) mit install.sh und prueft Start, Update (Git-Klon und Paket), das Paket selbst und die Befehle aus opencue.sh samt Autostart.
+# Ausloeser: ein Push auf main, der Programmcode aendert - oder von Hand: Actions -> "Linux" -> Run workflow. Baut und veroeffentlicht nichts.
+name: Linux
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - "main.py"
+      - "requirements.txt"
+      - "install.sh"
+      - "run.sh"
+      - "opencue.sh"
+      - "packaging/linux_*.py"
+      - ".github/workflows/linux.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04]
+        python: ["3.12", "3.13"]
+        include:
+          - os: ubuntu-24.04-arm            # wie ein Raspberry Pi mit 64-Bit-System
+            python: "3.13"
+    steps:
+      - name: Quellcode holen
+        uses: actions/checkout@v4
+
+      - name: Python ${{ matrix.python }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+
+      - name: Installieren (wie ein Benutzer, mit install.sh)
+        run: bash install.sh
+
+      - name: Start-Test
+        run: venv/bin/python packaging/linux_smoke.py
+
+      - name: Update-Test (eigenes Git mit erfundener Version)
+        run: venv/bin/python packaging/linux_update_smoke.py
+
+      - name: Befehle und Autostart (opencue.sh mit echtem systemd)
+        run: |
+          sudo loginctl enable-linger "$USER"
+          export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+          for i in $(seq 30); do systemctl --user show-environment >/dev/null 2>&1 && break; sleep 1; done
+          up() { for i in $(seq 90); do curl -fs http://127.0.0.1:8000/ >/dev/null && return 0; sleep 1; done; journalctl --user -u opencue --no-pager -n 60; return 1; }
+          bash opencue.sh autostart on
+          bash opencue.sh status | grep "Autostart: on"
+          up
+          bash opencue.sh password | grep "Password:"
+          bash opencue.sh reset-password | grep "Password:"
+          up
+          bash opencue.sh restart
+          up
+          bash opencue.sh log | tail -n 5
+          bash opencue.sh stop
+          bash opencue.sh autostart off | grep "autostart: off"
+
+      - name: Paket bauen, entpacken, installieren und starten
+        run: |
+          python packaging/linux_package.py "$RUNNER_TEMP/out"
+          tar xzf "$RUNNER_TEMP"/out/OpenCue-Linux-v*.tar.gz -C "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP/OpenCue"
+          test -x install.sh && test -x opencue.sh
+          bash install.sh
+          venv/bin/python packaging/linux_smoke.py

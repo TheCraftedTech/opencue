@@ -6468,9 +6468,6 @@ function _saveRemoteSettings() {
       }
     }
   }
-  if (enabled && enabled.checked !== !!remote.enabled) {
-    client.send("set_remote_enabled", { enabled: enabled.checked });
-  }
   const portInput = document.getElementById("settings-remote-port");
   if (portInput && Number(portInput.value) !== remote.configured_port) {
     const port = Number(portInput.value);
@@ -6486,6 +6483,9 @@ function _saveRemoteSettings() {
   if (controllerEnabled && controllerEnabled.checked !== !!remote.controller_enabled) client.send("set_controller_enabled", { enabled: controllerEnabled.checked });   // gilt sofort
   const httpsEnabled = document.getElementById("settings-remote-https-enabled");
   const httpsPort = document.getElementById("settings-remote-https-port");
+  // Erst einschalten, dann ausschalten: so bleibt beim Wechsel http <-> https immer ein Zugang offen (ein Server ohne Bildschirm lehnt sonst ab)
+  const httpChanged = !!enabled && enabled.checked !== !!remote.enabled;
+  if (httpChanged && enabled.checked) client.send("set_remote_enabled", { enabled: true });
   if (httpsEnabled && httpsPort && (httpsEnabled.checked !== !!remote.https_enabled || Number(httpsPort.value) !== remote.https_port)) {
     const port = Number(httpsPort.value);
     const httpPort = Number((portInput && portInput.value) || remote.configured_port);
@@ -6495,6 +6495,7 @@ function _saveRemoteSettings() {
       _showToast(i18n("SETTINGS_REMOTE_HTTPS_PORT_INVALID"), "error", 4000);
     }
   }
+  if (httpChanged && !enabled.checked) client.send("set_remote_enabled", { enabled: false });
 }
 
 document.addEventListener("change", (event) => {
@@ -6576,6 +6577,16 @@ document.addEventListener("change", async (event) => {
   _remoteGuard = true;
   try {
     const turnedOn = event.target.checked;
+    const remoteState = client.state && client.state.remote;
+    if (!turnedOn && remoteState && remoteState.network_only && !client.state.is_local) {       // Server ohne Bildschirm: nicht selbst aussperren
+      const last = id === "settings-remote-master" || !(id === "settings-remote-enabled" ? https.checked : http.checked);
+      if (last) {
+        event.target.checked = true;
+        _showToast(i18n("SETTINGS_REMOTE_LAST_ACCESS"), "error", 7000);
+        if (window.OCSettings) window.OCSettings.touch();
+        return;
+      }
+    }
     if (id === "settings-remote-master") {
       if (turnedOn) { if (!http.checked && !https.checked) _remoteSetChecked(http, true); }
       else { _remoteSetChecked(http, false); _remoteSetChecked(https, false); }

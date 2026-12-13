@@ -62,6 +62,44 @@ Protocols and standards: Art-Net · sACN (E1.31) · USB-DMX · GDTF · MVR · MI
 
 OpenCue shows its window with the Microsoft Edge WebView2 Runtime, which is part of current Windows; the setup installs it if it is missing.
 
+## Install on Linux (beta)
+
+**Beta: new and not yet tested on real hardware.** If something does not work, please [open an issue](https://github.com/TheCraftedTech/opencue/issues) with the output of `bash opencue.sh log`.
+
+On Linux OpenCue runs without a program window: it is a server that you operate in a web browser, on the same computer or from another device in the network. You need a 64-bit system (x86 or ARM) with Python 3.12 or newer: Ubuntu 24.04 has it, a Raspberry Pi needs the 64-bit Raspberry Pi OS based on Debian 13 or newer.
+
+**With the Linux package** (attached to the releases from the next version on):
+
+```
+tar xzf OpenCue-Linux-v<version>.tar.gz
+bash OpenCue/install.sh --service
+```
+
+Unpack it where it should stay. **Or with git** (also works before the first package exists):
+
+```
+sudo apt install git
+git clone https://github.com/TheCraftedTech/opencue.git
+cd opencue
+bash install.sh --service
+```
+
+`install.sh` creates the environment, offers to install what is missing (`python3-venv`, `ffmpeg`), asks for a password and, with `--service`, starts OpenCue at every boot (a systemd service of your user). Without it, start OpenCue with `bash run.sh --remote`. Then open `http://<address of the computer>:8000` in a browser. If you press Enter instead of typing a password, one is generated and shown.
+
+| Command | What it does |
+|---|---|
+| `bash opencue.sh password` | shows the address and the password again |
+| `bash opencue.sh reset-password` | creates a new password |
+| `bash opencue.sh set-password` | sets your own password |
+| `bash opencue.sh status` / `log` | is it running? / latest messages |
+| `bash opencue.sh stop` / `start` / `restart` | controls the server |
+| `bash opencue.sh autostart on` / `off` | start at boot or not (also a switch in the settings) |
+| `bash opencue.sh uninstall` | removes autostart and environment, your shows stay |
+
+Updates work like on Windows: OpenCue tells you about a new release, and **Install now** loads it and restarts. Your shows and settings are in `~/.local/share/OpenCue`, separate from the program folder.
+
+Not available on Linux yet: audio analysis, sound-based timecode (LTC), voice control and dictation, the desktop window and the firewall settings in the program (with `ufw`: `sudo ufw allow 8000/tcp`). Remembered passwords (GDTF Share, camera streams) are protected by the file permissions of your user. MIDI needs a compiler, USB devices need group rights (`install.sh` tells you what to type). The DJ controller, USB DMX adapters and cameras on the Linux computer have not been tried with real devices. If a USB DMX adapter does not show up at all, the Ubuntu package `brltty` may be grabbing it: `sudo apt remove brltty`.
+
 ## First steps
 
 1. **Library → Fixture Library** – install the fixtures you use (GDTF files, or search GDTF Share).

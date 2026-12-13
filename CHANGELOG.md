@@ -4,6 +4,21 @@
 
 All notable changes to OpenCue, newest first. Each entry describes **what you get**, not how it was built. The date is the day the feature was finished. The version number lives in `app/version.py`; every release gets a `vMAJOR.MINOR.PATCH` tag. The format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## Unreleased
+
+### Added
+- **Linux (beta, not yet tested on real hardware):** OpenCue runs as a server without a window on Linux (64-bit x86 and ARM) and is operated in the browser. A **Linux package** (`OpenCue-Linux-v….tar.gz`) is attached to each release: unpack it and run `bash OpenCue/install.sh --service`; a `git clone` works too. The installer offers to install what is missing and tells you about firewall and device rights.
+- **Linux:** `bash opencue.sh` for everyday commands: show the password again, set or reset it, start, stop, status, log, autostart on/off and uninstall.
+- **Linux:** on a computer without a screen, the first start creates a password, switches the network access on and shows both in the terminal. Data is stored in `~/.local/share/OpenCue`.
+- **Linux:** autostart can be switched on and off in the settings, and **Install now** in the update window loads the new release and restarts OpenCue. Passwords for GDTF Share and camera streams can be remembered.
+- **Linux:** a server without a screen refuses to switch off its last network access from another device, so you cannot lock yourself out.
+- New start options `--set-password`, `--show-password`, `--reset-password` (passwords in the terminal) and `--no-browser` (Linux: do not open the browser).
+
+Audio analysis, LTC, voice control and dictation are not available on Linux yet.
+
+### Fixed
+- Settings: with autostart switched on, the next change no longer counts the autostart switches as changed too.
+
 ## v2.6.0 – 2026-12-12
 
 OpenCue 2.6.0 turns a **DJ controller into a lighting desk** (Hercules DJ Console RMX over USB) and fixes **many small and a few bigger problems** that turned up in a long round of tests through the whole program: every panel, the settings and dialogs, damaged files and bad input.

@@ -144,6 +144,7 @@ OPTIONS = cli.parse()
 # Nur ein OpenCue je Datenordner: als ERSTES pruefen, noch vor Protokoll, Startbild, Server und Port (app/single_instance.py). Laeuft schon eines, kommt dessen
 # Fenster in den Vordergrund und das Fehlerfenster OC-1001 (app/error_window.py); dieses Programm beendet sich, ohne etwas anzufassen.
 from app import errors, single_instance  # noqa: E402
+from app.platform_support import IS_WINDOWS, has_display  # noqa: E402
 
 
 def _check_data_folder() -> None:
@@ -160,7 +161,15 @@ def _check_data_folder() -> None:
 
 
 _check_data_folder()
+if OPTIONS.show_password:                                          # nur lesen: geht auch, waehrend OpenCue laeuft
+    from app import headless_setup
+    cli.attach_console()
+    sys.exit(headless_setup.show_access(OPTIONS.port))
 if not single_instance.acquire():                                   # nie warten: das Startbild soll sofort kommen, ein Fehler ist besser als eine Pause ohne Rueckmeldung
+    if OPTIONS.set_password or OPTIONS.reset_password:              # das laufende Programm wuerde das neue Passwort beim naechsten Speichern wieder ueberschreiben
+        cli.attach_console()
+        print(f"[{APP_NAME}] OpenCue is running - stop it first, then set the password.")
+        sys.exit(1)
     _running = single_instance.read_runfile()
     _raised = single_instance.raise_running_window()
     print(f"[{APP_NAME}] another instance is already running (its window was raised: {_raised})")
@@ -168,10 +177,18 @@ if not single_instance.acquire():                                   # nie warten
         print(f"[{APP_NAME}] the file was handed to the running instance")
         sys.exit(0)
     if _running.get("headless") and _running.get("port"):                    # ein Server ohne Fenster laeuft: kein Fehler, sondern gleich die Konsole im Browser zeigen
-        webbrowser.open(f"http://127.0.0.1:{int(_running['port'])}")
+        print(f"[{APP_NAME}] the console is at http://127.0.0.1:{int(_running['port'])}")
+        if has_display():
+            webbrowser.open(f"http://127.0.0.1:{int(_running['port'])}")
         sys.exit(0)
     errors.present("OC-1001")
     sys.exit(1)
+
+if OPTIONS.set_password or OPTIONS.reset_password:                  # nur das Passwort setzen und beenden (ohne Server, ohne Protokoll)
+    from app import headless_setup
+    from app.state_manager import state as _state
+    cli.attach_console()
+    sys.exit(headless_setup.reset_password(_state) if OPTIONS.reset_password else headless_setup.set_password_interactive(_state))
 
 # Protokolldatei (opencue.log, vorige als opencue.previous.log) und Absturz-Haken - vor allen Importen, die Logging einrichten (uvicorn, app.server).
 from app import crash, logsetup  # noqa: E402
@@ -216,7 +233,7 @@ from app.lan_listener import lan
 startup_progress.report(26, "Loading console server")
 from app.server import app, request_close_prompt
 from app.state_manager import state
-if not state.first_start_done and (not OPTIONS.no_ui or os.environ.get("OPENCUE_ONBOARDING")) and not os.environ.get("OPENCUE_NO_ONBOARDING"):          # frische Installation: der Willkommens-Dialog fuehrt durch die ersten Einstellungen (static/js/welcome.js)
+if not state.first_start_done and (not OPTIONS.no_ui or os.environ.get("OPENCUE_ONBOARDING") or (not IS_WINDOWS and OPTIONS.open_browser)) and not os.environ.get("OPENCUE_NO_ONBOARDING"):          # frische Installation: der Willkommens-Dialog fuehrt durch die ersten Einstellungen (static/js/welcome.js)
     state.onboarding_pending = True
 startup_progress.report(40, "Checking display component")
 from app.window_signals import close_allowed, exit_requested, file_dialog, fullscreen_toggle_requested, ui_ready
@@ -228,6 +245,10 @@ PORT = OPTIONS.port or state.server_port   # Einstellung 'server_port'; Aenderun
 BIND_HOST = "127.0.0.1"
 remote.bound_host = BIND_HOST
 remote.bound_port = PORT
+GENERATED_PASSWORD = ""                                                    # nur Linux, erster Start: erzeugtes Passwort (wird nach dem Serverstart im Terminal angezeigt)
+if not IS_WINDOWS:
+    from app import headless_setup
+    GENERATED_PASSWORD = headless_setup.first_start_password(state, OPTIONS)
 if OPTIONS.remote and not state.remote_enabled:                       # --remote: Netzwerk-Zugriff (Fernzugriff) einschalten und in den Einstellungen merken
     if not state.remote_password:                                     # es gibt kein Standardpasswort: ohne eigenes Passwort bleibt der Fernzugriff aus
         print(f"[{APP_NAME}] --remote ignored: no password set yet. Open OpenCue on this computer and set one (Settings -> Security), then start again.")
@@ -537,6 +558,13 @@ def _main_headless() -> None:
     url = f"http://{HOST}:{PORT}"
     single_instance.write_runfile(PORT, True)
     print(f"[{APP_NAME}] Server only - open {url} in a browser" + ("" if state.remote_enabled else "  (network access is off: only this computer; start with --remote or switch it on in Settings -> Remote access)"))
+    if not IS_WINDOWS:
+        network_urls = [f"http://{ip}:{PORT}" for ip in remote.lan_addresses()] if state.remote_enabled else []
+        if GENERATED_PASSWORD:
+            headless_setup.announce_password(GENERATED_PASSWORD, network_urls)
+        else:
+            for address in network_urls:
+                print(f"[{APP_NAME}] In the network: {address}")
 
     def _open_browser() -> None:
         webbrowser.open(url)
@@ -566,12 +594,18 @@ def _main_headless() -> None:
         extra = tr("SRV_TRAY_TIP_UNSAVED", getattr(state, "language", "en")) if state.is_dirty else ""
         return f"OpenCue {APP_VERSION_LABEL} - {url}{extra}"
 
-    from app.tray import Tray
-    tray = Tray(_tray_tooltip(), _tray_labels, _open_browser, _open_logs, _quit, on_end_session=exit_requested.set, icon_path=_window_icon(), info=_tray_info, on_url=lambda address: webbrowser.open(address))
-    if not tray.start():
-        print(f"[{APP_NAME}] WARNING: the tray icon is not available - quit with Ctrl+C, from the web interface (File -> Exit) or by ending the process")
-    for sig in ("SIGINT", "SIGBREAK", "SIGTERM"):                        # Ctrl+C / Konsole schliessen / beenden
+    tray = None
+    if IS_WINDOWS:
+        from app.tray import Tray
+        tray = Tray(_tray_tooltip(), _tray_labels, _open_browser, _open_logs, _quit, on_end_session=exit_requested.set, icon_path=_window_icon(), info=_tray_info, on_url=lambda address: webbrowser.open(address))
+        if not tray.start():
+            print(f"[{APP_NAME}] WARNING: the tray icon is not available - quit with Ctrl+C, from the web interface (File -> Exit) or by ending the process")
+    else:
+        print(f"[{APP_NAME}] Quit with Ctrl+C or in the web interface (File -> Exit)")
+    for sig in ("SIGINT", "SIGBREAK", "SIGTERM", "SIGHUP"):              # Ctrl+C / Konsole schliessen / beenden / Terminal (SSH) geschlossen
         try:
+            if sig == "SIGHUP" and signal.getsignal(signal.SIGHUP) == signal.SIG_IGN:
+                continue                                                 # mit nohup gestartet: soll das Terminal ueberleben
             signal.signal(getattr(signal, sig), lambda *_a: exit_requested.set())
         except (AttributeError, ValueError, OSError):
             pass
@@ -582,7 +616,7 @@ def _main_headless() -> None:
         while not exit_requested.is_set() and server_thread.is_alive():
             exit_requested.wait(timeout=0.5)
             tip = _tray_tooltip()                                        # das Symbol warnt bei ungespeicherten Aenderungen (Hinweistext)
-            if tip != last_tip:
+            if tray is not None and tip != last_tip:
                 last_tip = tip
                 tray.set_tooltip(tip)
     except KeyboardInterrupt:
@@ -591,7 +625,8 @@ def _main_headless() -> None:
         crash.dialogs_enabled = False
         print(f"[{APP_NAME}] Shutting down ...")
         host_cameras.stop_all()
-        tray.stop()
+        if tray is not None:
+            tray.stop()
         _stop_everything(server, server_thread)
 
 

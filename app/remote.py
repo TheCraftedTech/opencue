@@ -21,6 +21,7 @@ import ipaddress
 import re
 import secrets
 import socket
+import sys
 import time
 import uuid
 from contextlib import contextmanager
@@ -31,6 +32,7 @@ from pathlib import Path
 
 from app import paths as _paths
 from app import remote_pwa
+from app.platform_support import IS_WINDOWS, has_display
 from app.state_manager import DEFAULT_SERVER_PORT, PanelUndoHistory, panels_from_dicts, state
 
 _STATIC_DIR = _paths.project_root() / "static"
@@ -102,6 +104,16 @@ def local_request_allowed(host_header: Optional[str], origin_header: Optional[st
     return True
 
 
+def _adapter_addresses() -> List[str]:
+    """Linux: der Rechnername zeigt dort meist nur auf 127.0.1.1, und in einem Lichtnetz ohne Router gibt es keine Standardroute - deshalb jede Netzwerkkarte abfragen."""
+    try:
+        import ifaddr                                                        # kommt mit zeroconf
+        return [ip.ip for adapter in ifaddr.get_adapters() if adapter.nice_name != "lo" and not adapter.nice_name.startswith(("docker", "br-", "veth", "virbr"))
+                for ip in adapter.ips if ip.is_IPv4]
+    except Exception:                                                        # noqa: BLE001
+        return []
+
+
 def lan_addresses() -> List[str]:
     """IPv4-Adressen der Konsole im lokalen Netzwerk (beste Adresse zuerst)."""
     found: List[str] = []
@@ -111,11 +123,14 @@ def lan_addresses() -> List[str]:
             found.append(sock.getsockname()[0])
     except OSError:
         pass
-    try:
-        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
-            found.append(info[4][0])
-    except OSError:
-        pass
+    if sys.platform == "win32":
+        try:
+            for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+                found.append(info[4][0])
+        except OSError:
+            pass
+    else:
+        found.extend(_adapter_addresses())
     result: List[str] = []
     for ip in found:
         if ip.startswith("127.") or ip.startswith("169.254.") or ip == "0.0.0.0":
@@ -164,6 +179,7 @@ def remote_info(include_password: bool) -> Dict[str, Any]:
     https_urls = name_https + https_urls
     info: Dict[str, Any] = {
         "enabled": state.http_enabled,            # der http-Schalter
+        "network_only": not IS_WINDOWS and not has_display(),   # Server ohne Bildschirm: den letzten Netzwerk-Zugang kann man nicht aus der Ferne abschalten
         "any_enabled": state.remote_enabled,      # Netzwerk-Zugriff insgesamt (http oder https)
         "port": bound_port,                       # Port, auf dem der Server gerade laeuft
         "configured_port": state.server_port,     # gespeicherter Port (gilt nach dem Neustart)

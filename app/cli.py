@@ -15,6 +15,12 @@ Umgebungsvariablen, die erst beim Import des Datenordners / der Zustandsverwaltu
   --fullscreen             Programmfenster im Vollbild starten.
   --priority STUFE         Prozess-Prioritaet: normal | above (Standard) | high. Hoehere Prioritaet haelt das Zeitverhalten der DMX-Ausgabe stabil, wenn der Rechner ausgelastet ist.
   --no-splash              kein Startbild (auch OPENCUE_NO_SPLASH=1).
+  --set-password           Passwort fuer den Netzwerk-Zugriff im Terminal festlegen und beenden (OpenCue darf dabei nicht laufen).
+  --show-password          Adresse und Passwort im Terminal anzeigen und beenden (auch waehrend OpenCue laeuft).
+  --reset-password         neues zufaelliges Passwort erzeugen, Netzwerk-Zugriff einschalten, anzeigen und beenden (OpenCue darf dabei nicht laufen).
+
+LINUX: es gibt kein Programmfenster - OpenCue laeuft immer wie mit --no-ui. Mit Bildschirm oeffnet sich der Browser von selbst (abschaltbar mit --no-browser); ohne Bildschirm wird beim
+ersten Start ein Passwort erzeugt und der Netzwerk-Zugriff eingeschaltet (app/headless_setup.py).
   --version, --help
 
 Ein Programm ohne Konsole (die gebaute OpenCue.exe) haengt sich fuer die Ausgabe von --help / --version / Fehlern an die Konsole an, aus der es gestartet wurde.
@@ -29,6 +35,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import List, Optional
 
+from app.platform_support import IS_WINDOWS, has_display
 from app.version import APP_DESCRIPTION, APP_NAME, APP_VERSION_LABEL
 
 PRIORITIES = ("normal", "above", "high")
@@ -46,6 +53,9 @@ class Options:
     fullscreen: bool = False
     priority: str = "above"
     no_splash: bool = False
+    set_password: bool = False
+    show_password: bool = False
+    reset_password: bool = False
 
 
 def attach_console() -> None:
@@ -96,6 +106,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--fullscreen", action="store_true", help="start the program window in full screen")
     parser.add_argument("--priority", choices=PRIORITIES, default="above", help="process priority (default: above = above normal)")
     parser.add_argument("--no-splash", action="store_true", help="no start screen (also OPENCUE_NO_SPLASH=1)")
+    parser.add_argument("--no-browser", action="store_true", help="Linux: do not open the browser at start")
+    parser.add_argument("--set-password", action="store_true", help="set the password for remote access in the terminal, then exit")
+    parser.add_argument("--show-password", action="store_true", help="show the address and the password for remote access in the terminal, then exit")
+    parser.add_argument("--reset-password", action="store_true", help="create a new random password, switch network access on, show both, then exit")
     parser.add_argument("--version", action="version", version=f"{APP_NAME} {APP_VERSION_LABEL}")
     return parser
 
@@ -111,7 +125,11 @@ def parse(argv: Optional[List[str]] = None, apply: bool = True) -> Options:
     if show and ns.new_show:
         build_parser().error("--show and --new-show exclude each other")
     options = Options(no_ui=ns.no_ui, open_browser=ns.open_browser, show=show, new_show=ns.new_show, port=port, remote=ns.remote, data_dir=ns.data_dir,
-                      fullscreen=ns.fullscreen, priority=ns.priority, no_splash=ns.no_splash)
+                      fullscreen=ns.fullscreen, priority=ns.priority, no_splash=ns.no_splash, set_password=ns.set_password,
+                      show_password=ns.show_password, reset_password=ns.reset_password)
+    if not IS_WINDOWS:                                                    # Linux: kein Programmfenster, immer Server + Browser
+        options.no_ui = True
+        options.open_browser = (ns.open_browser or has_display()) and not ns.no_browser
     if apply:
         apply_environment(options)
     return options

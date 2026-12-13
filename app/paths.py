@@ -5,7 +5,7 @@ paths.py
 Zentrale Pfadverwaltung von OpenCue.
 
 Schreibbare Benutzerdaten (Konfiguration, Shows, Layouts, Fixtures) liegen
-immer unter %LOCALAPPDATA%\\OpenCue (Windows) bzw. ~/.opencue (Linux/macOS).
+immer unter %LOCALAPPDATA%\\OpenCue (Windows) bzw. ~/.local/share/OpenCue (Linux/macOS).
 app_config.json ist der Bootstrapping-Anker und liegt immer im Standard-
 Konfigurationsverzeichnis - auch wenn ein benutzerdefinierter Datenpfad gesetzt ist.
 """
@@ -22,10 +22,16 @@ logger = logging.getLogger("opencue.paths")
 
 
 def _default_data_root() -> Path:
-    """Windows: %LOCALAPPDATA%\\OpenCue  |  Fallback (Linux/macOS Dev): ~/.opencue"""
+    """Windows: %LOCALAPPDATA%\\OpenCue  |  Linux/macOS: ~/.local/share/OpenCue (bzw. $XDG_DATA_HOME/OpenCue)"""
     override = os.environ.get("OPENCUE_DATA_DIR", "").strip()       # ein Ordner fuer ALLES (Konfiguration, Shows, Layouts ...): Tests und tragbare Installationen; der echte Datenordner bleibt unberuehrt
     if override:
         return Path(override)
+    if sys.platform != "win32":
+        legacy = Path.home() / ".opencue"                                # ein schon vorhandener alter Ordner bleibt in Benutzung
+        if legacy.is_dir():
+            return legacy
+        xdg = os.environ.get("XDG_DATA_HOME", "").strip()                # Linux-Standard: $XDG_DATA_HOME, sonst ~/.local/share
+        return (Path(xdg) if os.path.isabs(xdg) else Path.home() / ".local" / "share") / "OpenCue"
     local = os.environ.get("LOCALAPPDATA", "")
     if local:
         return Path(local) / "OpenCue"
@@ -40,6 +46,11 @@ def default_data_root() -> Path:
 # Config-Verzeichnis liegt IMMER am Standard-Ort (Bootstrapping-Anker).
 _CONFIG_DIR: Path = _default_data_root() / "config"
 _CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+if sys.platform != "win32":                                              # hier liegt das Passwort fuer den Fernzugriff: nur der eigene Benutzer (unter Windows regelt das der Ordner selbst)
+    try:
+        os.chmod(_CONFIG_DIR, 0o700)
+    except OSError:
+        pass
 
 APP_CONFIG_PATH: Path = _CONFIG_DIR / "app_config.json"
 

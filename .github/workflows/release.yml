@@ -135,6 +135,13 @@ jobs:
           python packaging/ci_smoke.py --languages english,german,french,dutch,italian,spanish
           if ($LASTEXITCODE -ne 0) { throw "ci_smoke.py: Pruefungen fehlgeschlagen" }
 
+      - name: Linux-Paket bauen (Beta, fuer install.sh und den Update-Knopf unter Linux)
+        if: steps.plan.outputs.build == 'true'
+        shell: powershell
+        run: |
+          python packaging/linux_package.py dist/installer
+          if ($LASTEXITCODE -ne 0) { throw "linux_package.py fehlgeschlagen" }
+
       - name: Installer als Artefakt speichern
         if: steps.plan.outputs.build == 'true'
         uses: actions/upload-artifact@v4
@@ -143,6 +150,7 @@ jobs:
           path: |
             dist/installer/OpenCue-Setup-v*.exe
             dist/installer/SHA256SUMS.txt
+            dist/installer/OpenCue-Linux-v*.tar.gz*
           if-no-files-found: error
           retention-days: 30
 
@@ -159,6 +167,9 @@ jobs:
           $setup = (Get-ChildItem "dist/installer/OpenCue-Setup-v*.exe" | Select-Object -First 1).FullName
           $sums = (Resolve-Path "dist/installer/SHA256SUMS.txt").Path
           $hash = ((Get-Content $sums -Raw) -split "\s+")[0]
+          $linux = (Get-ChildItem "dist/installer/OpenCue-Linux-v*.tar.gz" | Select-Object -First 1).FullName
+          $linuxSum = "$linux.sha256"
+          $linuxHash = ((Get-Content $linuxSum -Raw) -split "\s+")[0]
           $changes = (Get-Content -LiteralPath $env:CHANGELOG_SECTION -Raw -Encoding UTF8).Trim()
           $owner, $repoName = "${{ github.repository }}".Split("/")
           $site = "https://$($owner.ToLower()).github.io/$repoName/"          # GitHub Pages der Website (Quelle: main / docs)
@@ -174,8 +185,13 @@ jobs:
             "### Installation",
             "Download ``OpenCue-Setup-$($env:TAG).exe`` and run it (Windows 10/11, 64-bit). The setup is available in English, German, French, Dutch, Italian and Spanish.",
             "",
+            "### Linux (beta)",
+            "New and not yet tested on real hardware - please report what does not work. 64-bit, Python 3.12 or newer; OpenCue runs as a server and is used in a browser:",
+            "``tar xzf OpenCue-Linux-$($env:TAG).tar.gz && bash OpenCue/install.sh --service``",
+            "",
             "### Verification",
-            "* **SHA-256:** ``$hash``",
+            "* **SHA-256 (Windows setup):** ``$hash``",
+            "* **SHA-256 (Linux package):** ``$linuxHash``",
             "",
             "### Credits & Licenses",
             "Includes FFmpeg (GPL build by gyan.dev, FFmpeg 8.1) as a separate program.",
@@ -189,7 +205,7 @@ jobs:
           $opts = @("--title", "OpenCue $env:TAG", "--target", "${{ github.sha }}", "--notes-file", $notesFile)
           if ($env:PRERELEASE -eq "true") { $opts += "--prerelease" }
           if ($env:PUBLISH_AUTOMATICALLY -ne "true") { $opts += "--draft" }
-          gh release create $env:TAG $setup $sums @opts
+          gh release create $env:TAG $setup $sums $linux $linuxSum @opts
           if ($LASTEXITCODE -ne 0) { throw "gh release create fehlgeschlagen" }
           $state = if ($env:PUBLISH_AUTOMATICALLY -eq "true") { "veroeffentlicht" } else { "als ENTWURF angelegt - unter Releases pruefen und 'Publish release' klicken" }
           "### Release $env:TAG $state`nSHA-256: ``$hash``" | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY

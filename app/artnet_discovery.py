@@ -18,6 +18,7 @@ from __future__ import annotations
 import logging
 import socket
 import struct
+import sys
 import time
 from typing import Any, Dict, List, Optional
 
@@ -60,6 +61,9 @@ def parse_reply(data: bytes, source_ip: str = "") -> Optional[Dict[str, Any]]:
 
 def local_addresses() -> List[str]:
     """IPv4-Adressen dieses Rechners (ohne 127.x)."""
+    if sys.platform != "win32":                                             # Linux: Rechnername -> 127.0.1.1; die Karten einzeln abfragen (app/remote.py)
+        from app.remote import lan_addresses
+        return lan_addresses()
     found: List[str] = []
     try:
         for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):

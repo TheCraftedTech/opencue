@@ -32,7 +32,7 @@ CALLBACK_MESSAGE = WM_USER + 1
 CLASS_NAME = "OpenCueTray"
 
 LRESULT = ctypes.c_ssize_t
-WNDPROC = ctypes.WINFUNCTYPE(LRESULT, wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM)
+WNDPROC = getattr(ctypes, "WINFUNCTYPE", ctypes.CFUNCTYPE)(LRESULT, wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM)   # (WINFUNCTYPE gibt es nur unter Windows; das Modul muss sich ueberall laden lassen)
 
 
 class WNDCLASSW(ctypes.Structure):

@@ -14,6 +14,10 @@
 !/main.py
 !/requirements.txt
 !/run.bat
+!/run.sh
+!/install.sh
+!/opencue.sh
+!/.gitattributes
 
 # GitHub Actions: baut den Installer und legt das Release an (.github/workflows/release.yml)
 !/.github/

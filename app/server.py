@@ -37,6 +37,7 @@ from fastapi.templating import Jinja2Templates
 import app.panel_registry  # registriert alle Panel-Typen beim Start
 from app.startup_progress import report as _startup_report         # Fortschritt im Startbild (app/splash.py); ohne Startbild ein No-op
 from app import command_line as command_line_mod
+from app import platform_support
 from app.command_line import (
     apply_full_baseline_reset,
     apply_preset_to_fixtures,
@@ -511,6 +512,11 @@ async def _broadcast_remote_clients() -> None:
     await event_bus.broadcast({"type": "remote_client_count",
                                "payload": {"count": len(clients), "enabled": state.remote_enabled}})
     await event_bus.broadcast({"type": "remote_clients_changed", "payload": {"clients": clients}})
+
+
+def _would_lock_out(websocket: WebSocket, http_on: bool, https_on: bool) -> bool:
+    """Linux-Server ohne Bildschirm: schaltet ein Geraet aus dem Netzwerk beide Zugaenge ab, kaeme niemand mehr an die Konsole."""
+    return not platform_support.IS_WINDOWS and not platform_support.has_display() and not event_bus.is_local(websocket) and not (http_on or https_on)
 
 
 async def _kick_client(client_id: str) -> bool:
@@ -2036,7 +2042,7 @@ async def open_data_folder(request: Request) -> JSONResponse:
     if not remote.is_local(request.client.host if request.client else None):
         return JSONResponse({"ok": False, "error": "local_only"}, status_code=403)
     try:
-        os.startfile(str(_paths.get_data_root()))
+        platform_support.open_path(_paths.get_data_root())
         return JSONResponse({"ok": True})
     except Exception as exc:
         return JSONResponse({"error": str(exc)}, status_code=500)
@@ -4050,6 +4056,9 @@ async def _process_client_message(websocket: WebSocket, message_type: str, paylo
         return
 
     if message_type == "set_remote_enabled":                 # der http-Schalter
+        if not payload.get("enabled", False) and _would_lock_out(websocket, False, state.https_enabled):
+            await event_bus.broadcast({"type": "remote_changed", "payload": remote.remote_info(True)})
+            return
         was = state.http_enabled
         enabled = state.set_remote_enabled(payload.get("enabled", False))
         if was and not state.http_enabled:                   # ein Zugang wurde geschlossen: bestehende Fernverbindungen enden (sie melden sich ueber den anderen neu an)
@@ -4114,6 +4123,9 @@ async def _process_client_message(websocket: WebSocket, message_type: str, paylo
     if message_type == "set_https":
         # https-Adresse (ein/aus, Port): wirkt sofort - die Listener werden neu eingerichtet
         was = state.https_enabled
+        if was and not payload.get("enabled", False) and _would_lock_out(websocket, state.http_enabled, False):
+            await event_bus.broadcast({"type": "remote_changed", "payload": remote.remote_info(True)})
+            return
         if state.set_https(payload.get("enabled", False), payload.get("port")):
             if was and not state.https_enabled:
                 remote.revoke_all()

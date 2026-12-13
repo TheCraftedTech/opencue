@@ -13,6 +13,9 @@ Ablauf
      Beenden (keine gesperrten Dateien) und startet OpenCue am Ende wieder (OpenCue.iss, stiller Modus). Bricht der Benutzer den Dialog ab, wird disarm() aufgerufen; ein
      scharf geschaltetes Setup verfaellt ausserdem nach 15 Minuten.
 
+Linux hat kein Setup: dort holt app/linux_update.py den Release-Stand (git, oder bei einer Installation aus dem Paket den Anhang "OpenCue-Linux-v<Version>.tar.gz");
+Download, Fortschritt und Vormerken laufen ueber dieses Modul.
+
 Test/Entwicklung: Umgebungsvariable OPENCUE_UPDATE_URL ersetzt die API-Adresse (z. B. lokaler Testserver oder Datei); app/updater._fetch_json und _open lassen sich in Tests austauschen.
 """
 from __future__ import annotations
@@ -44,6 +47,7 @@ MAX_INSTALLER_BYTES = 600 * 1024 * 1024
 NOTES_LIMIT = 12000
 _UA = {"User-Agent": f"{version.APP_NAME}/{version.APP_VERSION}", "Accept": "application/vnd.github+json"}
 _INSTALLER_NAME = re.compile(r"^OpenCue-Setup-v[0-9A-Za-z.+-]+\.exe$")
+PACKAGE_NAME = re.compile(r"^OpenCue-Linux-v[0-9A-Za-z.+-]+\.tar\.gz$")
 _VERSION = re.compile(r"^[vV]?(\d+)\.(\d+)\.(\d+)(?:[-+.]?([0-9A-Za-z.-]+))?$")
 
 _lock = threading.Lock()
@@ -94,12 +98,19 @@ def _open(url: str):
     return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": _UA["User-Agent"]}), timeout=FETCH_TIMEOUT)
 
 
-def _installer_from(release: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-    prefix = version.SOURCE_URL.rstrip("/") + "/releases/download/"
+def _download_allowed(url: str) -> bool:
+    """Nur Anhaenge der eigenen Releases; fuer Tests zusaetzlich der lokale Server, auf den OPENCUE_UPDATE_URL zeigt."""
+    if url.startswith(version.SOURCE_URL.rstrip("/") + "/releases/download/"):
+        return True
+    local = re.match(r"^http://127\.0\.0\.1:\d+/", os.environ.get("OPENCUE_UPDATE_URL", ""))
+    return bool(local) and url.startswith(local.group(0))
+
+
+def _installer_from(release: Dict[str, Any], pattern: "re.Pattern" = _INSTALLER_NAME) -> Optional[Dict[str, Any]]:
     for asset in release.get("assets") or []:
         name = str(asset.get("name") or "")
         url = str(asset.get("browser_download_url") or "")
-        if _INSTALLER_NAME.match(name) and url.startswith(prefix):
+        if pattern.match(name) and _download_allowed(url):
             digest = str(asset.get("digest") or "")
             return {"name": name, "url": url, "size": int(asset.get("size") or 0), "sha256": digest[7:].lower() if digest.lower().startswith("sha256:") else ""}
     return None
@@ -115,6 +126,7 @@ def _evaluate(status: int, release: Any) -> Dict[str, Any]:
     available = is_newer(tag, version.APP_VERSION)
     return {**base, "state": "available" if available else "current", "latest": tag if tag.lower().startswith("v") else "v" + tag, "notes": str(release.get("body") or "")[:NOTES_LIMIT],
             "url": str(release.get("html_url") or version.SOURCE_URL + "/releases/latest"), "installer": _installer_from(release) if available else None,
+            "linux_package": _installer_from(release, PACKAGE_NAME) if available else None,
             "published_at": str(release.get("published_at") or "")}
 
 
@@ -163,17 +175,17 @@ def _set_progress(**values: Any) -> None:
         _progress.update(values)
 
 
-def download_blocking(installer: Dict[str, Any]) -> Path:
-    """Laedt das Setup (Thread). Gibt den Pfad zurueck oder wirft eine Ausnahme; Fortschritt in progress()."""
+def download_blocking(installer: Dict[str, Any], pattern: "re.Pattern" = _INSTALLER_NAME, ready: bool = True, **extra: Any) -> Path:
+    """Laedt das Setup (Thread). Gibt den Pfad zurueck oder wirft eine Ausnahme; Fortschritt in progress() (um `extra` ergaenzt). ready=False: danach folgt noch ein Schritt."""
     url = str(installer.get("url") or "")
-    if not url.startswith(version.SOURCE_URL.rstrip("/") + "/releases/download/") or not _INSTALLER_NAME.match(str(installer.get("name") or "")):
+    if not _download_allowed(url) or not pattern.match(str(installer.get("name") or "")):
         raise ValueError("invalid_installer")
     folder = Path(tempfile.mkdtemp(prefix="opencue-update-"))
     target = folder / installer["name"]
     total = int(installer.get("size") or 0)
     digest = hashlib.sha256()
     done = 0
-    _set_progress(state="downloading", done=0, total=total)
+    _set_progress(state="downloading", done=0, total=total, **extra)
     with _open(url) as response, open(target, "wb") as out:
         total = int(response.headers.get("Content-Length") or total or 0)
         while True:
@@ -185,12 +197,13 @@ def download_blocking(installer: Dict[str, Any]) -> Path:
                 raise ValueError("too_big")
             out.write(block)
             digest.update(block)
-            _set_progress(state="downloading", done=done, total=total)
+            _set_progress(state="downloading", done=done, total=total, **extra)
     expected = str(installer.get("sha256") or "").lower()
     if expected and digest.hexdigest() != expected:
         target.unlink(missing_ok=True)
         raise ValueError("checksum")
-    _set_progress(state="ready", done=done, total=done, path=str(target), verified=bool(expected), name=installer["name"])
+    if ready:
+        _set_progress(state="ready", done=done, total=done, path=str(target), verified=bool(expected), name=installer["name"])
     return target
 
 
@@ -213,14 +226,14 @@ def start_download(installer: Dict[str, Any]) -> bool:
 
 # ------------------------------------------------------------------------------------------------ Setup starten
 def arm() -> bool:
-    """Heruntergeladenes Setup fuer das Programmende vormerken (nur wenn der Download fertig ist)."""
+    """Vorbereitetes Update fuer das Programmende vormerken (nur wenn der Download fertig ist): Windows das Setup ("path"), Linux der Release-Stand ("tag", app/linux_update.py)."""
     info = progress()
-    path = info.get("path")
-    if info.get("state") != "ready" or not path or not Path(path).is_file():
+    path, tag = info.get("path"), info.get("tag")
+    if info.get("state") != "ready" or not (tag or (path and Path(path).is_file())):
         return False
     with _lock:
         _armed.clear()
-        _armed.update(path=str(path), at=time.time())
+        _armed.update(path=str(path or ""), tag=str(tag or ""), at=time.time())
     return True
 
 
@@ -237,8 +250,13 @@ def is_armed() -> bool:
 def launch_pending_installer() -> bool:
     """Von main.py nach dem Beenden aufgerufen: startet das vorgemerkte Setup (stiller Modus, startet OpenCue danach wieder). True, wenn gestartet."""
     with _lock:
-        path = _armed.get("path") if _armed and time.time() - _armed.get("at", 0) < ARM_SECONDS else None
+        fresh = bool(_armed) and time.time() - _armed.get("at", 0) < ARM_SECONDS
+        path = _armed.get("path") if fresh else None
+        tag = _armed.get("tag") if fresh else None
         _armed.clear()
+    if tag:
+        from app import linux_update
+        linux_update.apply_and_restart(tag)                                  # kehrt nicht zurueck (neuer Prozess)
     if not path or not Path(path).is_file() or sys.platform != "win32":
         return False
     flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)

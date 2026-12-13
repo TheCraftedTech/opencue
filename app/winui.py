@@ -18,7 +18,7 @@ from typing import Optional
 LRESULT = ctypes.c_ssize_t
 WPARAM = ctypes.c_size_t
 LPARAM = ctypes.c_ssize_t
-WNDPROC = ctypes.WINFUNCTYPE(LRESULT, wintypes.HWND, wintypes.UINT, WPARAM, LPARAM)
+WNDPROC = getattr(ctypes, "WINFUNCTYPE", ctypes.CFUNCTYPE)(LRESULT, wintypes.HWND, wintypes.UINT, WPARAM, LPARAM)   # (WINFUNCTYPE gibt es nur unter Windows; das Modul muss sich ueberall laden lassen)
 
 # Fensternachrichten und Konstanten, die die eigenen Fenster brauchen
 WM_DESTROY, WM_CLOSE, WM_PAINT, WM_ERASEBKGND = 0x0002, 0x0010, 0x000F, 0x0014

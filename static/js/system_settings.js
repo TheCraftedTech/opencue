@@ -52,6 +52,20 @@
     $("settings-autostart-enabled").disabled = !usable;
     $("settings-autostart-headless").disabled = !usable;
     $("settings-autostart-hint").textContent = t(usable ? "SYS_AUTOSTART_HINT" : "SYS_AUTOSTART_UNAVAILABLE");
+    if (a.platform === "linux") renderAutostartLinux(a, usable);
+    // Die Werte kommen erst nach dem Oeffnen vom Server: sie sind der Ausgangsstand, keine Aenderung des Benutzers
+    if (window.OCSettings) ["settings-autostart-enabled", "settings-autostart-headless"].forEach((id) => window.OCSettings.rebaseline(id));
+  }
+
+  /** Linux: systemd-Dienst des Benutzers. Immer ohne Fenster - der zweite Schalter ist fest an (er traegt die Erklaerung); ohne "linger" startet der Dienst erst bei der Anmeldung (Befehl anzeigen). */
+  function renderAutostartLinux(a, usable) {
+    const label = document.querySelector('label[for="settings-autostart-enabled"]');
+    label.dataset.i18n = "SYS_AUTOSTART_ENABLED_LINUX";
+    label.textContent = t("SYS_AUTOSTART_ENABLED_LINUX");
+    $("settings-autostart-headless").disabled = true;
+    let hint = t(usable ? "SYS_AUTOSTART_HINT_LINUX" : "SYS_AUTOSTART_UNAVAILABLE_LINUX");
+    if (usable && a.enabled && !a.linger) hint += " " + t("SYS_AUTOSTART_LINGER").split("{user}").join(a.user || "");
+    $("settings-autostart-hint").textContent = hint;
   }
 
   async function fillSettings() {
@@ -67,8 +81,12 @@
     const want = { enabled: $("settings-autostart-enabled").checked, headless: $("settings-autostart-headless").checked };
     if (want.enabled === autostartSaved.enabled && want.headless === autostartSaved.headless) return;
     const res = await api("POST", "/api/system/autostart", want);
-    if (res.ok && res.data.autostart) { autostartSaved = { enabled: res.data.autostart.enabled, headless: res.data.autostart.headless }; if (info) info.autostart = res.data.autostart; }
-    else toast(t("SYS_AUTOSTART_FAILED"), "error");
+    if (res.ok && res.data.autostart) {
+      autostartSaved = { enabled: res.data.autostart.enabled, headless: res.data.autostart.headless };
+      if (info) info.autostart = res.data.autostart;
+      if (res.data.autostart.error) toast(t("SYS_AUTOSTART_FAILED"), "error");
+      else if (res.data.autostart.platform === "linux" && res.data.autostart.enabled && !res.data.autostart.linger) toast(t("SYS_AUTOSTART_LINGER").split("{user}").join(res.data.autostart.user || ""), "warn");
+    } else toast(t("SYS_AUTOSTART_FAILED"), "error");
   }
 
   async function changeFirewall(enable) {

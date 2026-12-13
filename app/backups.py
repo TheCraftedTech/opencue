@@ -40,6 +40,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
 from app import paths as _paths
+from app import platform_support
 from app import show_safety
 from app import trash
 
@@ -317,7 +318,7 @@ async def open_folder(request: Request) -> JSONResponse:
     if not _local(request):
         return _denied()
     try:
-        os.startfile(str(_folder()))                                          # noqa: S606 - nur Windows (Explorer)
+        platform_support.open_path(_folder())
         return JSONResponse({"ok": True})
     except Exception as exc:                                                  # noqa: BLE001
         return JSONResponse({"ok": False, "error": str(exc)}, status_code=500)

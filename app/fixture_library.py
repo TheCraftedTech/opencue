@@ -24,6 +24,7 @@ import json
 import os
 import re
 import shutil
+import sys
 import tempfile
 import threading
 import time
@@ -484,7 +485,21 @@ _ENTROPY = b"OpenCue GDTF Share login v1"
 
 
 def remember_available() -> bool:
-    return os.name == "nt"
+    return True
+
+
+def _local_key() -> bytes:
+    """Linux/macOS (ohne DPAPI): ein Schluessel je Datenordner, nur fuer den eigenen Benutzer lesbar. Schuetzt so gut wie die Dateirechte - nicht gegen jemanden mit diesem Benutzerkonto."""
+    from cryptography.fernet import Fernet
+    target = _paths.default_data_root() / "config" / "secret.key"
+    try:
+        handle = os.open(str(target), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except FileExistsError:
+        return target.read_bytes()
+    key = Fernet.generate_key()
+    with os.fdopen(handle, "wb") as out:
+        out.write(key)
+    return key
 
 
 def _login_file() -> Path:
@@ -492,6 +507,13 @@ def _login_file() -> Path:
 
 
 def _dpapi(data: bytes, protect: bool) -> bytes:
+    if sys.platform != "win32":
+        from cryptography.fernet import Fernet, InvalidToken
+        try:
+            cipher = Fernet(_local_key())
+            return cipher.encrypt(data) if protect else cipher.decrypt(data)
+        except (InvalidToken, ValueError) as exc:
+            raise OSError("The stored password cannot be decrypted") from exc
     import ctypes
     from ctypes import wintypes
 

@@ -33,7 +33,7 @@ def acquire() -> bool:
     """True = wir sind das einzige OpenCue (Mutex gehalten bis zum Prozessende). False = es laeuft schon eines."""
     global _handle
     if not winui.available():
-        return True
+        return _acquire_lockfile()
     try:
         kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
         kernel32.CreateMutexW.argtypes = [ctypes.c_void_p, wintypes.BOOL, wintypes.LPCWSTR]
@@ -48,6 +48,26 @@ def acquire() -> bool:
     if error == ERROR_ALREADY_EXISTS:
         kernel32.CloseHandle(handle)
         return False
+    _handle = handle
+    return True
+
+
+def _acquire_lockfile() -> bool:
+    """Linux: Sperrdatei je Datenordner. Die Sperre haelt, solange der Prozess lebt (auch nach einem Absturz ist sie wieder frei)."""
+    global _handle
+    try:
+        import fcntl
+        from app import paths
+        handle = open(paths.default_data_root() / "config" / "instance.lock", "a")     # noqa: SIM115 - bleibt offen
+    except Exception:                                                        # noqa: BLE001 - im Zweifel starten
+        return True
+    try:
+        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        handle.close()
+        return False
+    except OSError:
+        pass                                                                 # Dateisystem ohne Sperren: starten
     _handle = handle
     return True
 

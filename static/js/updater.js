@@ -5,6 +5,7 @@
  *     "Jetzt installieren" (laedt das Setup, merkt es vor und beendet OpenCue ueber den normalen Beenden-Dialog; das Setup startet danach und oeffnet OpenCue wieder),
  *     "Spaeter erinnern" (beim naechsten Start wieder), "Diese Version nicht mehr anzeigen" (bis es eine neuere gibt).
  *   - Fernbediente Geraete (/remote/) bekommen keinen Hinweis und koennen nichts installieren.
+ *   - Linux (app/linux_update.py): jedes angemeldete Geraet darf; statt eines Setups wird der Stand mit git geholt, OpenCue startet nach dem Beenden neu und die Seite laedt neu.
  * Aufruf: window.OCUpdate.checkNow(true) = manuelle Pruefung mit Rueckmeldung. */
 (function () {
   "use strict";
@@ -57,7 +58,7 @@
     if (info.state === "available") {
       show({
         headline: fill(t("UPDATE_AVAILABLE", "OpenCue {latest} is available"), { latest: info.latest }),
-        sub: fill(t("UPDATE_YOU_HAVE", "You are using {version}."), { version: info.version || info.current }) + (info.can_install ? "" : " " + t("UPDATE_MAIN_DEVICE_ONLY", "Install it on the computer that runs OpenCue.")),
+        sub: fill(t("UPDATE_YOU_HAVE", "You are using {version}."), { version: info.version || info.current }) + (info.can_install ? "" : " " + (info.manual === "git" ? t("UPDATE_LINUX_MANUAL", "Update by hand: unpack the new package over this folder (or git pull), then run bash install.sh.") : t("UPDATE_MAIN_DEVICE_ONLY", "Install it on the computer that runs OpenCue."))),
         notes: (info.notes || "").trim(), install: info.can_install, skip: true, later: true, page: true,
       });
     } else if (manual) {
@@ -105,24 +106,43 @@
     for (;;) {
       await new Promise((r) => setTimeout(r, 500));
       const p = await api("GET", "/api/update/progress");
-      if (p.state === "downloading") {
+      if (p.state === "downloading" && p.step) {
+        $("#update-bar-fill").style.width = p.step === "fetch" ? "30%" : "70%";
+        $("#update-progress-text").textContent = p.step === "fetch" ? t("UPDATE_LINUX_FETCH", "Loading the new version ...") : t("UPDATE_LINUX_INSTALL", "Installing the requirements ...");
+      } else if (p.state === "downloading") {
         const pct = p.total ? Math.round((p.done / p.total) * 100) : 0;
         $("#update-bar-fill").style.width = pct + "%";
         $("#update-progress-text").textContent = fill(t("UPDATE_DOWNLOADING", "Downloading {done} of {total} MB"), { done: (p.done / 1048576).toFixed(1), total: (p.total / 1048576).toFixed(1) });
       } else if (p.state === "ready") {
         $("#update-bar-fill").style.width = "100%";
-        $("#update-progress-text").textContent = p.verified ? t("UPDATE_VERIFIED", "Download complete and verified.") : t("UPDATE_DONE", "Download complete.");
+        $("#update-progress-text").textContent = p.tag ? t("UPDATE_LINUX_READY", "Ready. OpenCue restarts after quitting.") : p.verified ? t("UPDATE_VERIFIED", "Download complete and verified.") : t("UPDATE_DONE", "Download complete.");
         const armed = await api("POST", "/api/update/arm");
         if (!armed.ok) { fail("network"); return; }
         Modal.close("update");
-        client.send("exit_app", {});                       // der normale Beenden-Dialog (Speichern?) - danach startet das Setup
+        client.send("exit_app", {});                       // der normale Beenden-Dialog (Speichern?) - danach startet das Setup bzw. (Linux) der Neustart
+        if (info.restarts) reloadAfterRestart(info.version);
         return;
       } else if (p.state === "error") { fail(p.error); return; }
     }
   }
 
+  /** Linux: warten, bis der neu gestartete Server eine andere Version meldet, dann die Seite neu laden (auch wenn er danach nach dem Passwort fragt). Gibt nach 10 Minuten auf. */
+  async function reloadAfterRestart(before) {
+    let wasDown = false;
+    for (let i = 0; i < 300; i += 1) {
+      await new Promise((r) => setTimeout(r, 2000));
+      try {
+        const res = await fetch("/api/update/status", { cache: "no-store" });
+        const now = res.ok ? await res.json() : null;
+        if ((now && now.version !== before) || (!now && wasDown)) { location.reload(); return; }
+      } catch (err) { wasDown = true; }
+    }
+  }
+
   function fail(code) {
-    const map = { checksum: t("UPDATE_ERR_CHECKSUM", "The download is damaged (checksum does not match). Nothing was installed."), main_device_only: t("UPDATE_MAIN_DEVICE_ONLY", "Install it on the computer that runs OpenCue."), too_big: t("UPDATE_ERR_CHECKSUM", "The download is damaged (checksum does not match). Nothing was installed.") };
+    const map = { checksum: t("UPDATE_ERR_CHECKSUM", "The download is damaged (checksum does not match). Nothing was installed."), main_device_only: t("UPDATE_MAIN_DEVICE_ONLY", "Install it on the computer that runs OpenCue."), too_big: t("UPDATE_ERR_CHECKSUM", "The download is damaged (checksum does not match). Nothing was installed."),
+      local_changes: t("UPDATE_ERR_LOCAL_CHANGES", "Files in the program folder were changed. Nothing was installed."), pip: t("UPDATE_ERR_PIP", "The requirements could not be installed. The program was not changed."),
+      git: t("UPDATE_ERR_GIT", "The new version could not be loaded. Check the internet connection."), diverged: t("UPDATE_ERR_LOCAL_CHANGES", "Files in the program folder were changed. Nothing was installed.") };
     const el = $("#update-error");
     el.textContent = map[code] || t("UPDATE_ERR_NETWORK", "The download failed. Check the connection or use the release page.");
     el.hidden = false;

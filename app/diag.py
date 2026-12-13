@@ -12,14 +12,13 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import os
 import time
 from typing import Any, Dict, Tuple
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
-from app import about, errors, logsetup, remote, version
+from app import about, errors, logsetup, platform_support, remote, version
 from app.window_signals import file_dialog
 
 logger = logging.getLogger("opencue.ui")
@@ -42,7 +41,7 @@ async def open_log_folder(request: Request) -> JSONResponse:
     try:
         folder = logsetup.log_dir()
         folder.mkdir(parents=True, exist_ok=True)
-        os.startfile(str(folder))                                  # noqa: S606 - nur Windows (Explorer)
+        platform_support.open_path(folder)
         return JSONResponse({"ok": True})
     except Exception as exc:                                       # noqa: BLE001
         return JSONResponse({"ok": False, "error": str(exc)}, status_code=500)

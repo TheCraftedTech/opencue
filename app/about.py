@@ -27,8 +27,10 @@ from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, PlainTextResponse
 
+from app import linux_update
 from app import paths as _paths
 from app import remote, updater, version
+from app.platform_support import IS_WINDOWS
 from app.state_manager import state
 from app.window_signals import file_dialog
 
@@ -121,8 +123,22 @@ def _is_main_device(request: Request) -> bool:
 
 def _update_payload(request: Request, info: Dict[str, Any]) -> Dict[str, Any]:
     latest = str(info.get("latest") or "")
-    return {**info, "enabled": state.update_check_enabled, "skipped": bool(latest) and state.update_skipped_version == latest,
-            "can_install": _is_main_device(request) and sys.platform == "win32" and bool(info.get("installer")), "version": version.APP_VERSION_LABEL}
+    extra: Dict[str, Any] = {}
+    if IS_WINDOWS:
+        can_install = _is_main_device(request) and bool(info.get("installer"))
+    else:                                                                   # Linux: Server ohne Bildschirm - jedes angemeldete Geraet darf (app/linux_update.py)
+        ready = linux_update.can_update(info)
+        can_install = ready and info.get("state") == "available"
+        extra = {"restarts": True, "manual": "" if ready else "git"}
+    return {**info, **extra, "enabled": state.update_check_enabled, "skipped": bool(latest) and state.update_skipped_version == latest,
+            "can_install": can_install, "version": version.APP_VERSION_LABEL}
+
+
+def _may_install(request: Request) -> Optional[JSONResponse]:
+    """Windows: nur am Hauptrechner (das Setup oeffnet dort Fenster). Linux: jedes angemeldete Geraet, solange die Konsole nicht gesperrt ist."""
+    if IS_WINDOWS:
+        return None if _is_main_device(request) else JSONResponse({"ok": False, "error": "main_device_only"}, status_code=403)
+    return JSONResponse({"ok": False, "error": "locked"}, status_code=403) if state.locked else None
 
 
 @router.get("/api/update/status")
@@ -158,9 +174,13 @@ async def update_enabled(request: Request) -> JSONResponse:
 
 @router.post("/api/update/download")
 async def update_download(request: Request) -> JSONResponse:
-    if not _is_main_device(request):
-        return JSONResponse({"ok": False, "error": "main_device_only"}, status_code=403)
+    if (denied := _may_install(request)) is not None:
+        return denied
     info = updater.cached()
+    if not IS_WINDOWS:
+        if info.get("state") != "available" or not linux_update.can_update(info):
+            return JSONResponse({"ok": False, "error": "no_installer"}, status_code=409)
+        return JSONResponse({"ok": True, "started": linux_update.start(str(info.get("latest") or ""), info.get("linux_package"))})
     installer = info.get("installer") if info.get("state") == "available" else None
     if not installer:
         return JSONResponse({"ok": False, "error": "no_installer"}, status_code=409)
@@ -177,8 +197,8 @@ async def update_progress() -> JSONResponse:
 @router.post("/api/update/arm")
 async def update_arm(request: Request) -> JSONResponse:
     """Setup fuer das Programmende vormerken; danach beendet der Benutzer OpenCue wie immer (Speichern-Dialog), und main.py startet das Setup."""
-    if not _is_main_device(request):
-        return JSONResponse({"ok": False, "error": "main_device_only"}, status_code=403)
+    if (denied := _may_install(request)) is not None:
+        return denied
     return JSONResponse({"ok": updater.arm()})
 
 

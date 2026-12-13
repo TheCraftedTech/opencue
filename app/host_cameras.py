@@ -139,6 +139,21 @@ def parse_dshow_list(text: str) -> List[Device]:
     return devices
 
 
+def _v4l2_captures(node: Path) -> bool:
+    """Liefert dieser /dev/video-Knoten Bilder? Eine Webcam legt meist zwei an, der zweite traegt nur Zusatzdaten. Im Zweifel (keine Rechte ...) True: dann erklaert die Fehlermeldung beim Start."""
+    try:
+        import fcntl
+        info = bytearray(104)                                            # struct v4l2_capability
+        with open(node, "rb", buffering=0) as handle:
+            fcntl.ioctl(handle, 0x80685600, info)                        # VIDIOC_QUERYCAP
+    except Exception:                                                    # noqa: BLE001
+        return True
+    flags = int.from_bytes(info[84:88], sys.byteorder)
+    if flags & 0x80000000:                                               # V4L2_CAP_DEVICE_CAPS: die Angaben zu genau diesem Knoten
+        flags = int.from_bytes(info[88:92], sys.byteorder)
+    return bool(flags & 0x00001001)                                      # VIDEO_CAPTURE oder VIDEO_CAPTURE_MPLANE
+
+
 def _enumerate(ffmpeg: str) -> List[Device]:
     if sys.platform == "win32":
         try:
@@ -148,7 +163,9 @@ def _enumerate(ffmpeg: str) -> List[Device]:
         return parse_dshow_list((done.stderr or b"").decode("utf-8", "replace"))
     if sys.platform.startswith("linux"):
         found = []
-        for node in sorted(Path("/dev").glob("video*")):
+        for node in sorted(Path("/dev").glob("video*"), key=lambda p: (len(p.name), p.name)):     # video2 vor video10
+            if not _v4l2_captures(node):
+                continue
             try:
                 label = (Path("/sys/class/video4linux") / node.name / "name").read_text(encoding="utf-8").strip() or node.name
             except OSError:
@@ -195,7 +212,9 @@ def _error_from(tail: str) -> Tuple[str, str]:
     """(Code, Meldung) aus der Fehlerausgabe von ffmpeg."""
     low = tail.lower()
     if any(x in low for x in ("access is denied", "permission denied", "zugriff")):
-        return "permission", "Windows verweigert den Kamerazugriff (Einstellungen > Datenschutz > Kamera)"
+        if sys.platform == "win32":
+            return "permission", "Windows verweigert den Kamerazugriff (Einstellungen > Datenschutz > Kamera)"
+        return "permission", "Kein Zugriff auf die Kamera: den Benutzer in die Gruppe 'video' aufnehmen (sudo usermod -aG video NAME) und neu anmelden"
     if any(x in low for x in ("could not run graph", "device or resource busy", "already in use")):
         return "in_use", "Die Kamera ist belegt (ein anderes Programm nutzt sie)"
     if any(x in low for x in ("could not find video device", "no such file", "cannot find")):
@@ -383,7 +402,8 @@ def acquire(dev_id: str, profile: str = DEFAULT_PROFILE) -> Capture:
     if not supported():
         raise StreamError("unsupported_os", "Cameras on the main device exist on Windows and Linux", 501)
     if not ffmpeg:
-        raise StreamError("no_ffmpeg", "ffmpeg is missing: put ffmpeg.exe in the ffmpeg folder of the program folder or add it to the PATH", 503)
+        hint = "put ffmpeg.exe in the ffmpeg folder of the program folder or add it to the PATH" if sys.platform == "win32" else "install it: sudo apt install ffmpeg"
+        raise StreamError("no_ffmpeg", f"ffmpeg is missing: {hint}", 503)
     device = get_device(dev_id)
     if device is None:
         raise StreamError("no_camera", "This camera is no longer connected to the main device", 404)

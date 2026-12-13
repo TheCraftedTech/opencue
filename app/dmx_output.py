@@ -182,10 +182,22 @@ class Overlay:
 # ===============================================================================================================================
 # Ausgabe-Prozess (Kindseite)
 # ===============================================================================================================================
+def _attach_shared_memory(name: str):
+    """Den Speicher des Hauptprogramms oeffnen. Linux: sonst meldet Python ihn im Ausgabe-Prozess als eigenen an und loescht ihn, wenn dieser endet (dann scheiterte der Neustart)."""
+    from multiprocessing import shared_memory
+    if sys.platform == "win32":
+        return shared_memory.SharedMemory(name=name)
+    if sys.version_info >= (3, 13):
+        return shared_memory.SharedMemory(name=name, track=False)
+    shm = shared_memory.SharedMemory(name=name)
+    from multiprocessing import resource_tracker
+    resource_tracker.unregister(shm._name, "shared_memory")                  # type: ignore[attr-defined]
+    return shm
+
+
 class _Child:
     def __init__(self, shm_name: str, parent_pid: int) -> None:
-        from multiprocessing import shared_memory
-        self.shm = shared_memory.SharedMemory(name=shm_name)
+        self.shm = _attach_shared_memory(shm_name)
         self.frames = Frames(self.shm.buf)
         self.ov = Overlay(self.shm.buf)
         self.parent_pid = parent_pid
@@ -809,7 +821,7 @@ class OutputProcess:
         command = self._command() + [self.shm.name, str(os.getpid())]
         flags = 0x08000000 if sys.platform == "win32" else 0                       # CREATE_NO_WINDOW
         try:
-            self.proc = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1, creationflags=flags)
+            self.proc = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1, creationflags=flags, start_new_session=True)   # (Linux: Strg+C trifft nur das Hauptprogramm; Windows ignoriert die Angabe)
         except Exception as exc:
             self.on_log("error", f"output process does not start: {exc}")
             return False
