@@ -26,7 +26,7 @@
   var BUILT_IN_RELEASE = { version: "2.7.0", date: "2026-12-13" };     // set by tools/website/build_version.py (shown until GitHub answers)
   var RELEASES_API = "https://api.github.com/repos/" + REPO + "/releases?per_page=30";
   var DOWNLOAD_PREFIX = "https://github.com/" + REPO + "/releases/download/";
-  var LIST_KEY = "opencue-releases-3";
+  var LIST_KEY = "opencue-releases-4";
   var FRESH_MS = 30 * 1000;                 // a cached list younger than this is used as is; older ones are checked against GitHub (ETag, free when unchanged)
 
   var LOCALES = window.OC_LOCALES = window.OC_LOCALES || {};     // dictionaries per language (assets/locales/<code>.js), loaded on demand
@@ -377,6 +377,7 @@
     releaseData = rel;
     releaseFresh = !!fresh;
     document.querySelectorAll("[data-direct]").forEach(function (a) { a.setAttribute("href", rel.url); });
+    document.querySelectorAll("[data-linux]").forEach(function (a) { if (rel.linux) { a.setAttribute("href", rel.linux); } });   // without a package it stays the releases page
     document.querySelectorAll("[data-version]").forEach(function (el) { el.textContent = "v" + rel.version; });
     document.querySelectorAll("[data-filename]").forEach(function (el) { el.textContent = rel.file; });
     document.querySelectorAll("[data-release-size]").forEach(function (el) { el.textContent = rel.size ? (rel.size / 1048576).toFixed(1) + " MB" : "–"; });
@@ -391,15 +392,18 @@
     listCallbacks.forEach(function (fn) { try { fn(list, listFresh); } catch (e) { /* ignore */ } });
   }
 
-  // GitHub release JSON -> { version, url, file, size, date } or null (only accepts this repository's installer)
+  // GitHub release JSON -> { version, url, file, size, date, linux } or null (only accepts this repository's installer)
   function parseRelease(json) {
     var assets = json && json.assets ? json.assets : [];
+    var linux = assets.filter(function (a) {
+      return /^OpenCue-Linux.*\.tar\.gz$/i.test(a.name || "") && String(a.browser_download_url || "").indexOf(DOWNLOAD_PREFIX) === 0;
+    }).map(function (a) { return a.browser_download_url; })[0] || "";
     for (var i = 0; i < assets.length; i++) {
       var a = assets[i];
       if (/^OpenCue-Setup.*\.exe$/i.test(a.name || "") && String(a.browser_download_url || "").indexOf(DOWNLOAD_PREFIX) === 0) {
         return {
           version: String(json.tag_name || "").replace(/^v/i, ""),
-          url: a.browser_download_url, file: a.name,
+          url: a.browser_download_url, file: a.name, linux: linux,
           size: Number(a.size) || 0, date: String(json.published_at || "")
         };
       }
@@ -430,7 +434,7 @@
 
   function forgetOldCaches() {
     // earlier versions of this script kept two separate caches (newest release and list) that could disagree
-    ["opencue-latest-release-2", "opencue-latest-release-3", "opencue-releases", "opencue-releases-2"].forEach(function (k) {
+    ["opencue-latest-release-2", "opencue-latest-release-3", "opencue-releases", "opencue-releases-2", "opencue-releases-3"].forEach(function (k) {
       try { window.localStorage.removeItem(k); } catch (e) { /* blocked: fine */ }
     });
   }

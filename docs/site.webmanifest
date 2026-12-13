@@ -1,7 +1,7 @@
 {
   "name": "OpenCue",
   "short_name": "OpenCue",
-  "description": "Free, open-source DMX lighting console for Windows.",
+  "description": "Free, open-source DMX lighting console for Windows and Linux (beta).",
   "start_url": "./",
   "scope": "./",
   "display": "browser",

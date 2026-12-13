@@ -4,22 +4,27 @@
 
 ### DMX Lighting Control Console
 
-**A free, open-source lighting console for your PC** – DMX over Art-Net, sACN and USB, cues and effects, a 3D stage, and a remote control on any tablet or phone. If you like, an AI such as Claude can help you program it.
+**A free, open-source lighting console for Windows – now also for Linux (beta)** – DMX over Art-Net, sACN and USB, cues and effects, a 3D stage, and a remote control on any tablet or phone. If you like, an AI such as Claude can help you program it.
 
 [![Version](https://img.shields.io/github/v/release/TheCraftedTech/opencue?include_prereleases&label=version&color=ffb000)](https://github.com/TheCraftedTech/opencue/releases)
 [![Licence](https://img.shields.io/github/license/TheCraftedTech/opencue?label=licence&color=blue)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078d4?logo=windows&logoColor=white)
+[![Linux](https://img.shields.io/badge/Linux-beta-ffb000?logo=linux&logoColor=white)](#install-on-linux-beta)
 ![Languages](https://img.shields.io/badge/UI-6%20languages-34d96b)
 
-[What it is](#what-is-opencue) · [Features](#what-it-can-do) · [Install](#install-windows-10--11-64-bit) · [First steps](#first-steps) · [Run from source](#run-from-source) · [Help](#help-bugs-ideas)
+[What it is](#what-is-opencue) · [Features](#what-it-can-do) · [Install on Windows](#install-windows-10--11-64-bit) · [Install on Linux (beta)](#install-on-linux-beta) · [First steps](#first-steps) · [Run from source](#run-from-source) · [Help](#help-bugs-ideas)
+
+**Download:** [Windows installer or Linux package (latest release)](https://github.com/TheCraftedTech/opencue/releases/latest)
 
 </div>
+
+> **New: OpenCue runs on Linux (beta).** As a server without a window, operated in the browser – also on ARM computers. Two commands install it: [Install on Linux](#install-on-linux-beta).
 
 ---
 
 ## What is OpenCue?
 
-**OpenCue – DMX Lighting Control Console** turns a Windows computer into a **complete lighting desk**. You patch your fixtures, program cues and effects, watch the result on a 3D stage, and run the show from the PC – or from an **iPad or phone in the same network**, which shows exactly the same console.
+**OpenCue – DMX Lighting Control Console** turns a Windows computer (or, in beta, a Linux computer or server) into a **complete lighting desk**. You patch your fixtures, program cues and effects, watch the result on a 3D stage, and run the show from the PC – or from an **iPad or phone in the same network**, which shows exactly the same console.
 
 - **It controls real lights.** DMX goes out as Art-Net, sACN (E1.31) or through a USB-DMX adapter to moving heads, LED bars, dimmers, fog machines and more.
 - **It is a full console, not a toy.** Fixture library, programmer, cue lists with fades and tracking, an effect engine, a command line, timecode and a timeline.
@@ -68,7 +73,7 @@ OpenCue shows its window with the Microsoft Edge WebView2 Runtime, which is part
 
 On Linux OpenCue runs without a program window: it is a server that you operate in a web browser, on the same computer or from another device in the network. You need a 64-bit system (x86 or ARM) with Python 3.12 or newer: Ubuntu 24.04 has it, a Raspberry Pi needs the 64-bit Raspberry Pi OS based on Debian 13 or newer.
 
-**With the Linux package** (`OpenCue-Linux-Beta-v….tar.gz`, attached to the [releases](https://github.com/TheCraftedTech/opencue/releases) from version 2.7.0 on):
+**With the Linux package** (`OpenCue-Linux-Beta-v….tar.gz`, download it from the [latest release](https://github.com/TheCraftedTech/opencue/releases/latest)):
 
 ```
 tar xzf OpenCue-Linux-Beta-v<version>.tar.gz

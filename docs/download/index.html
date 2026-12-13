@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Download OpenCue for Windows</title>
-  <meta name="description" content="Download the free OpenCue installer for Windows 10/11 (64-bit), see the requirements and all versions, or run OpenCue from source.">
+  <title>Download OpenCue for Windows and Linux</title>
+  <meta name="description" content="Download OpenCue for free: the installer for Windows 10/11 and the Linux package (beta), with install steps, requirements and all versions.">
   <!-- seo:start -->
   <link rel="canonical" href="https://thecraftedtech.github.io/opencue/download/">
   <meta name="robots" content="index, follow, max-image-preview:large">
@@ -16,8 +16,8 @@
   <meta name="theme-color" content="#0a0a0b">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="OpenCue">
-  <meta property="og:title" content="Download OpenCue for Windows">
-  <meta property="og:description" content="Download the free OpenCue installer for Windows 10/11 (64-bit), see the requirements and all versions, or run OpenCue from source.">
+  <meta property="og:title" content="Download OpenCue for Windows and Linux">
+  <meta property="og:description" content="Download OpenCue for free: the installer for Windows 10/11 and the Linux package (beta), with install steps, requirements and all versions.">
   <meta property="og:url" content="https://thecraftedtech.github.io/opencue/download/">
   <meta property="og:image" content="https://thecraftedtech.github.io/opencue/assets/img/og/download.jpg">
   <meta property="og:image:width" content="1200">
@@ -26,11 +26,11 @@
   <meta property="og:locale" content="en_US">
   <meta property="og:locale:alternate" content="de_DE">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Download OpenCue for Windows">
-  <meta name="twitter:description" content="Download the free OpenCue installer for Windows 10/11 (64-bit), see the requirements and all versions, or run OpenCue from source.">
+  <meta name="twitter:title" content="Download OpenCue for Windows and Linux">
+  <meta name="twitter:description" content="Download OpenCue for free: the installer for Windows 10/11 and the Linux package (beta), with install steps, requirements and all versions.">
   <meta name="twitter:image" content="https://thecraftedtech.github.io/opencue/assets/img/og/download.jpg">
   <meta name="twitter:image:alt" content="OpenCue – Download">
-  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://thecraftedtech.github.io/opencue/"},{"@type":"ListItem","position":2,"name":"Download","item":"https://thecraftedtech.github.io/opencue/download/"}]},{"@type":"SoftwareApplication","@id":"https://thecraftedtech.github.io/opencue/#app","name":"OpenCue","url":"https://thecraftedtech.github.io/opencue/","applicationCategory":"MultimediaApplication","operatingSystem":"Windows 10, Windows 11","downloadUrl":"https://github.com/TheCraftedTech/opencue/releases/latest","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"softwareVersion":"2.7.0","datePublished":"2026-10-19","dateModified":"2026-12-13","releaseNotes":"https://thecraftedtech.github.io/opencue/changelog/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://thecraftedtech.github.io/opencue/"},{"@type":"ListItem","position":2,"name":"Download","item":"https://thecraftedtech.github.io/opencue/download/"}]},{"@type":"SoftwareApplication","@id":"https://thecraftedtech.github.io/opencue/#app","name":"OpenCue","url":"https://thecraftedtech.github.io/opencue/","applicationCategory":"MultimediaApplication","operatingSystem":"Windows 10, Windows 11, Linux","downloadUrl":"https://github.com/TheCraftedTech/opencue/releases/latest","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"softwareVersion":"2.7.0","datePublished":"2026-10-19","dateModified":"2026-12-13","releaseNotes":"https://thecraftedtech.github.io/opencue/changelog/"}]}</script>
   <!-- seo:end -->
   <script src="../assets/boot.js"></script>
 </head>
@@ -44,7 +44,7 @@
           <a href="@" data-i18n="foot.home">Home</a><span aria-hidden="true">/</span><span data-i18n="nav.download">Download</span>
         </nav>
         <h1 data-i18n="dl.title">Download OpenCue</h1>
-        <p class="lead" data-i18n="dl.lead">The Windows installer lets you choose the language, program folder and data folder. Later versions update through the same installer, and OpenCue tells you when a new version is out.</p>
+        <p class="lead" data-i18n="dl.lead">Windows has an installer, Linux (beta) has a package and is used in the browser. Later versions update from inside the program, and OpenCue tells you when a new one is out.</p>
       </div>
     </div>
 
@@ -58,6 +58,7 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true"><path d="M12 3v13M6 11l6 6 6-6M4 21h16"/></svg>
               <span data-i18n="dl.button">Download installer</span><span class="btn-sub" data-version>v2.7.0</span>
             </a>
+            <a class="btn" href="#linux" data-i18n="dl.linux.jump">Linux (beta)</a>
             <a class="btn" href="#versions" data-i18n="dl.all">All versions</a>
             <a class="btn" href="@changelog/" data-i18n="dl.changelog">Changelog</a>
           </div>
@@ -72,6 +73,60 @@
         </div>
         <div class="dl-visual" data-reveal>
           <img class="dl-logo" data-src="@assets/logo.svg" width="272" height="272" alt="The OpenCue logo: a pixel-art spotlight with an amber light cone above the word OpenCue" data-i18n-alt="home.dl.logoAlt">
+        </div>
+      </div>
+    </section>
+
+    <section class="band alt pad" id="linux" aria-labelledby="linux-h">
+      <div class="wrap">
+        <div class="sec-head" data-reveal>
+          <p class="kicker" data-i18n="lx.kicker">Linux (beta)</p>
+          <h2 id="linux-h" data-i18n="lx.title">Install OpenCue on Linux</h2>
+          <p class="lead" data-i18n="lx.lead">On Linux, OpenCue runs as a server without a window. You operate it in a web browser, on the same computer or from any device in your network.</p>
+        </div>
+        <div class="grid-eq" style="margin-top:2.2rem">
+          <div class="info" data-reveal>
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M12 3v13M6 11l6 6 6-6M4 21h16"/></svg>
+            <h3 data-i18n="lx.pkg.t">With the Linux package</h3>
+            <p data-i18n="lx.pkg.d">Download the package to where OpenCue should stay, then run these two commands there.</p>
+            <div class="actions"><a class="btn primary" href="https://github.com/TheCraftedTech/opencue/releases/latest" rel="noopener" data-linux><span data-i18n="lx.pkg.btn">Download Linux package</span></a></div>
+            <figure class="code-block" data-label="Terminal">
+<pre><code>tar xzf OpenCue-Linux-Beta-v*.tar.gz
+bash OpenCue/install.sh --service</code></pre>
+            </figure>
+          </div>
+
+          <div class="info" data-reveal>
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M3 4h18v16H3zM7 9l3 3-3 3M12 15h5"/></svg>
+            <h3 data-i18n="lx.git.t">Or with git</h3>
+            <p data-i18n="lx.git.d">One block of commands, nothing to download by hand.</p>
+            <figure class="code-block" data-label="Terminal">
+<pre><code>sudo apt install git
+git clone https://github.com/TheCraftedTech/opencue.git
+cd opencue
+bash install.sh --service</code></pre>
+            </figure>
+          </div>
+
+          <div class="info" data-reveal>
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/></svg>
+            <h3 data-i18n="lx.req.t">Requirements (Linux)</h3>
+            <ul>
+              <li data-i18n="lx.req.1">64-bit computer, x86 or ARM</li>
+              <li data-i18n="lx.req.2">Python 3.12 or newer: Ubuntu 24.04 has it, a Raspberry Pi needs the 64-bit Raspberry Pi OS based on Debian 13 or newer</li>
+              <li data-i18n="lx.req.3">For real lights: an Art-Net or sACN node, or a USB DMX interface</li>
+            </ul>
+          </div>
+
+          <div class="info" data-reveal>
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v5M12 16.5v.5"/></svg>
+            <h3 data-i18n="lx.know.t">Good to know (Linux)</h3>
+            <ul>
+              <li data-i18n="lx.know.1">Beta: installation, start and update are tested automatically on Ubuntu 24.04, but not yet with real lighting hardware.</li>
+              <li data-i18n="lx.know.2">Not available yet: audio analysis, sound-based timecode (LTC), voice control and dictation.</li>
+              <li data-i18n="lx.know.3">Open the address the installer shows. “bash opencue.sh password” shows address and password again.</li>
+            </ul>
+          </div>
         </div>
       </div>
     </section>
@@ -98,7 +153,7 @@
         <div class="grid-eq" style="margin-top:1rem">
           <div class="info" data-reveal>
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M12 3v13M6 11l6 6 6-6M4 21h16"/></svg>
-            <h3 data-i18n="dl.install.title">Install in four steps</h3>
+            <h3 data-i18n="dl.install.title">Install on Windows in four steps</h3>
             <ol>
               <li data-i18n="dl.install.1">Download the installer and start it.</li>
               <li data-i18n="dl.install.2">Choose the language, the program folder and the data folder.</li>
@@ -109,7 +164,7 @@
 
           <div class="info" data-reveal>
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M3 4.5l8-1.3v8.3H3zM13 3l8-1.3v9.8h-8zM3 12.5h8v8.3l-8-1.3zM13 12.5h8v9.8l-8-1.3z"/></svg>
-            <h3 data-i18n="req.title">Requirements</h3>
+            <h3 data-i18n="req.title">Requirements (Windows)</h3>
             <ul>
               <li data-i18n="req.1">Windows 10 or 11, 64-bit</li>
               <li data-i18n="req.2">Microsoft Edge WebView2 Runtime – part of Windows 11; the installer fetches it if missing (internet needed once)</li>
@@ -130,7 +185,7 @@
           <div class="info" data-reveal>
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M3 4h18v16H3zM7 9l3 3-3 3M12 15h5"/></svg>
             <h3 data-i18n="src.title">Run from source</h3>
-            <p data-i18n="src.d">You need Python 3.13 (64-bit) and internet for the first start. run.bat sets everything up.</p>
+            <p data-i18n="src.d">On Windows you need Python 3.13 (64-bit) and internet for the first start. run.bat sets everything up.</p>
             <figure class="code-block" data-label="Terminal">
 <pre><code>git clone https://github.com/TheCraftedTech/opencue.git
 cd opencue
