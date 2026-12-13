@@ -1,6 +1,38 @@
 {
  "releases": [
   {
+   "version": "2.7.0",
+   "date": "2026-12-13",
+   "title": "Linux als bèta",
+   "items": [
+    {
+     "icon": "screen",
+     "title": "OpenCue draait op Linux",
+     "text": "Als server zonder venster, bediend in de browser – ook op ARM-computers. Bèta: nog niet geprobeerd met echte lichtapparatuur."
+    },
+    {
+     "icon": "download",
+     "title": "Linux-pakket",
+     "text": "Hangt aan de release: uitpakken en bash OpenCue/install.sh --service uitvoeren."
+    },
+    {
+     "icon": "terminal",
+     "title": "Opdrachten voor de server",
+     "text": "bash opencue.sh toont het wachtwoord opnieuw, start, stopt en regelt automatisch starten."
+    },
+    {
+     "icon": "info",
+     "title": "Wat op Linux nog ontbreekt",
+     "text": "Audioanalyse, geluidstimecode (LTC), spraakbesturing en dicteren."
+    },
+    {
+     "icon": "check",
+     "title": "Windows: automatisch starten",
+     "text": "In de instellingen tellen de schakelaars voor automatisch starten niet meer ten onrechte als gewijzigd."
+    }
+   ]
+  },
+  {
    "version": "2.6.0",
    "date": "2026-12-12",
    "title": "Een DJ-controller als lichttafel en veel oplossingen",

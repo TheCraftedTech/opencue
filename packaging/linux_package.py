@@ -1,8 +1,8 @@
 """
 Baut das Linux-Paket:  python packaging/linux_package.py [Zielordner]     (Standard: dist/installer; laeuft unter Windows und Linux)
 
-Ergebnis: OpenCue-Linux-v<Version>.tar.gz (+ .sha256) mit einem Ordner OpenCue/. Auf dem Zielrechner:
-    tar xzf OpenCue-Linux-v<Version>.tar.gz && bash OpenCue/install.sh --service
+Ergebnis: OpenCue-Linux-Beta-v<Version>.tar.gz (+ .sha256) mit einem Ordner OpenCue/ (darin LINUX-BETA.txt mit den ersten Schritten). Auf dem Zielrechner:
+    tar xzf OpenCue-Linux-Beta-v<Version>.tar.gz && bash OpenCue/install.sh --service
 Ein tar.gz (kein ZIP), weil es die Ausfuehr-Rechte behaelt. Drin ist nur, was OpenCue unter Linux braucht - kein ffmpeg.exe, keine Website, keine Windows-Baudateien; die
 Bibliotheken holt install.sh aus dem Internet. Die Datei .opencue-package kennzeichnet eine Installation aus dem Paket: an ihr erkennt der Update-Knopf, dass er das naechste
 Paket laden darf (app/linux_update.py).
@@ -25,6 +25,25 @@ MARKER = ".opencue-package"
 DIRS = ("app/", "static/", "templates/", "defaults/", "packaging/third_party/")
 FILES = ("main.py", "requirements.txt", "install.sh", "run.sh", "opencue.sh", "LICENSE", "README.md", "CHANGELOG.md", ".gitattributes",
          "packaging/linux_smoke.py", "packaging/linux_update_smoke.py", "packaging/linux_package.py")
+NAME = "OpenCue-Linux-Beta-v{}.tar.gz"                                   # muss zu PACKAGE_NAME in app/updater.py passen
+NOTE_NAME = "LINUX-BETA.txt"
+NOTE = """OpenCue {} for Linux - BETA
+
+The Linux version is new. Installation, start and update are tested automatically on Ubuntu 24.04 (x86 and ARM),
+but it has not been used with real lighting hardware yet. Try it before you rely on it for a show.
+
+Install (64-bit, Python 3.12 or newer) - unpack the folder where it should stay, then run inside it:
+
+    bash install.sh --service
+
+Open the address it prints in a web browser. Later:
+
+    bash opencue.sh password     shows address and password again
+    bash opencue.sh help         all commands
+
+Something does not work? Please open an issue with the output of "bash opencue.sh log":
+https://github.com/TheCraftedTech/opencue/issues
+"""
 
 
 def version() -> str:
@@ -60,7 +79,7 @@ def build(target_dir: Path, as_version: str = "") -> Path:
     if missing:
         raise SystemExit(f"Dateiliste unvollstaendig, es fehlt: {', '.join(missing)}")
     target_dir.mkdir(parents=True, exist_ok=True)
-    archive = target_dir / f"OpenCue-Linux-v{number}.tar.gz"
+    archive = target_dir / NAME.format(number)
     with tarfile.open(archive, "w:gz", compresslevel=6) as tar:
         for name in names:
             path = ROOT / name
@@ -70,6 +89,8 @@ def build(target_dir: Path, as_version: str = "") -> Path:
             if as_version and name == "app/version.py":
                 data = re.sub(rb'APP_VERSION = "[^"]+"', f'APP_VERSION = "{number}"'.encode(), data)
             tar.addfile(_entry(name, len(data), 0o755 if name.endswith(".sh") else 0o644, path.stat().st_mtime), io.BytesIO(data))
+        note = NOTE.format(number).encode("utf-8")
+        tar.addfile(_entry(NOTE_NAME, len(note), 0o644, os.path.getmtime(ROOT / "app" / "version.py")), io.BytesIO(note))
         marker = json.dumps({"version": number}).encode("utf-8")
         tar.addfile(_entry(MARKER, len(marker), 0o644, os.path.getmtime(ROOT / "app" / "version.py")), io.BytesIO(marker))
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()

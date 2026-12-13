@@ -298,7 +298,7 @@
   "feat.limits.lead": "Was OpenCue nicht ist – damit nichts überrascht.",
 
   "lim.title": "Gut zu wissen",
-  "lim.1": "Nur Windows – kein Installer für macOS oder Linux.",
+  "lim.1": "Keine macOS-Version. Linux ist eine Beta: ein Server ohne Fenster, bedient im Browser.",
   "lim.2": "Teste deine Show, bevor du dich live darauf verlässt.",
   "lim.3": "Scheinwerferdateien liegen nicht bei. Du importierst GDTF-Dateien oder lädst sie von GDTF Share (dafür ist dort ein kostenloses Konto nötig).",
 
@@ -718,7 +718,7 @@
   "home.r4.alt": "Das Effekt-Studio mit einem Sinus-Effekt: farbiges Skript links, Vorschau-Kurve rechts",
   "home.dl.logoAlt": "Das OpenCue-Logo: ein Pixel-Art-Scheinwerfer mit gelbem Lichtkegel über dem Schriftzug OpenCue",
   "req.win.t": "Windows 10 oder 11",
-  "req.win.d": "64 Bit. Linux und macOS werden noch nicht unterstützt.",
+  "req.win.d": "64 Bit. Linux: Beta, als Server mit Bedienung im Browser. macOS wird nicht unterstützt.",
   "req.wv.t": "WebView2-Laufzeit",
   "req.wv.d": "In Windows 11 enthalten. Der Installer lädt sie bei Bedarf nach.",
   "req.dmx.t": "Für echte Scheinwerfer",

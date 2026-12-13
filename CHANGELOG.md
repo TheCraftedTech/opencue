@@ -4,19 +4,26 @@
 
 All notable changes to OpenCue, newest first. Each entry describes **what you get**, not how it was built. The date is the day the feature was finished. The version number lives in `app/version.py`; every release gets a `vMAJOR.MINOR.PATCH` tag. The format follows [Keep a Changelog](https://keepachangelog.com/).
 
-## Unreleased
+## v2.7.0 – 2026-12-13
 
-### Added
-- **Linux (beta, not yet tested on real hardware):** OpenCue runs as a server without a window on Linux (64-bit x86 and ARM) and is operated in the browser. A **Linux package** (`OpenCue-Linux-v….tar.gz`) is attached to each release: unpack it and run `bash OpenCue/install.sh --service`; a `git clone` works too. The installer offers to install what is missing and tells you about firewall and device rights.
-- **Linux:** `bash opencue.sh` for everyday commands: show the password again, set or reset it, start, stop, status, log, autostart on/off and uninstall.
-- **Linux:** on a computer without a screen, the first start creates a password, switches the network access on and shows both in the terminal. Data is stored in `~/.local/share/OpenCue`.
-- **Linux:** autostart can be switched on and off in the settings, and **Install now** in the update window loads the new release and restarts OpenCue. Passwords for GDTF Share and camera streams can be remembered.
-- **Linux:** a server without a screen refuses to switch off its last network access from another device, so you cannot lock yourself out.
-- New start options `--set-password`, `--show-password`, `--reset-password` (passwords in the terminal) and `--no-browser` (Linux: do not open the browser).
+OpenCue 2.7.0 brings **Linux support, as a beta**: on Linux, OpenCue runs as a server and is operated in a web browser. On Windows nothing changes, apart from one small fix in the settings.
 
-Audio analysis, LTC, voice control and dictation are not available on Linux yet.
+### Added: Linux (beta)
+
+**Beta:** installation, start and update are tested automatically on Ubuntu (x86 and ARM), but the Linux version has not been used with real lighting hardware yet. Please try it before you rely on it, and report what does not work.
+
+- **OpenCue as a server without a window** on Linux (64-bit x86 and ARM, Python 3.12 or newer). You operate it in the browser, on the same computer or from any device in the network.
+- **A Linux package** (`OpenCue-Linux-Beta-v2.7.0.tar.gz`) is attached to the release: unpack it and run `bash OpenCue/install.sh --service`. A `git clone` works too. The installer offers to install what is missing and tells you about firewall and device rights.
+- **Everyday commands** with `bash opencue.sh`: show the password again, set or reset it, start, stop, status, log, autostart on/off and uninstall.
+- **First start on a computer without a screen:** a password is created, the network access is switched on and both are shown in the terminal. Your data is stored in `~/.local/share/OpenCue`.
+- **Autostart and updates** work from the program: a switch in the settings, and **Install now** in the update window loads the new release and restarts OpenCue. Passwords for GDTF Share and camera streams can be remembered.
+- **No locking yourself out:** a server without a screen refuses to switch off its last network access from another device.
+- New start options `--set-password`, `--show-password`, `--reset-password` and `--no-browser`.
+
+Not available on Linux yet: audio analysis, sound-based timecode (LTC), voice control and dictation.
 
 ### Fixed
+
 - Settings: with autostart switched on, the next change no longer counts the autostart switches as changed too.
 
 ## v2.6.0 – 2026-12-12

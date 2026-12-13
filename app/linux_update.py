@@ -1,7 +1,7 @@
 # Copyright (C) 2026 Samuel Zenker
 # SPDX-License-Identifier: GPL-3.0-or-later
 """
-Update unter Linux (dort gibt es kein Setup). Zwei Arten von Installation: aus einem `git clone` oder aus dem Paket OpenCue-Linux-v<Version>.tar.gz (packaging/linux_package.py).
+Update unter Linux (dort gibt es kein Setup). Zwei Arten von Installation: aus einem `git clone` oder aus dem Paket OpenCue-Linux-Beta-v<Version>.tar.gz (packaging/linux_package.py).
 
   1. prepare(tag): solange OpenCue noch laeuft - den Release-Stand holen (git fetch bzw. Paket laden, Pruefsumme, nach .update-new entpacken) und seine Pakete installieren.
      Alles, was scheitern kann (Netz, Pakete, veraenderte Dateien), passiert hier; die Programmdateien bleiben dabei unveraendert.

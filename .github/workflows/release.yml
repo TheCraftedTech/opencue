@@ -1,17 +1,17 @@
 # OpenCue: baut den Installer selbst und legt ein GitHub-Release an, sobald eine NEUE Versionsnummer in app/version.py steht.
 #
-#   * Ausloeser: ein Push auf main, der app/version.py aendert - oder von Hand: Actions -> "Release" -> Run workflow.
+#   * Ausloeser: ein Push auf main, der app/version.py aendert - oder von Hand: Actions -> "Release (Windows + Linux)" -> Run workflow.
 #   * Gibt es zur Versionsnummer schon ein Release (oder einen Tag v<Version>), passiert NICHTS (der Lauf endet nach einer Sekunde mit einem Hinweis).
 #   * Sonst: Python 3.13 + Abhaengigkeiten + Inno Setup -> packaging/build.ps1 -Installer (dasselbe Skript wie lokal) -> packaging/ci_smoke.py
 #     (startet das gebaute Programm, prueft es und installiert / deinstalliert den Installer in allen sechs Sprachen) -> Release v<Version> mit
-#     OpenCue-Setup-v<Version>.exe und SHA256SUMS.txt. Der Tag v<Version> entsteht beim Veroeffentlichen des Entwurfs (GitHub legt ihn dann am gebauten Commit an); bei sofortigem Veroeffentlichen beim Anlegen.
+#     OpenCue-Setup-v<Version>.exe und SHA256SUMS.txt, dazu das Linux-Paket OpenCue-Linux-Beta-v<Version>.tar.gz (+ .sha256). Der Tag v<Version> entsteht beim Veroeffentlichen des Entwurfs (GitHub legt ihn dann am gebauten Commit an); bei sofortigem Veroeffentlichen beim Anlegen.
 #   * Versionen mit Bindestrich (z. B. 2.1.0-beta.1) werden als Vorabversion markiert.
 #   * "build_only" beim manuellen Start: baut und prueft nur, legt KEIN Release an (der Installer steht dann 30 Tage lang unter "Artifacts" des Laufs).
 #
 # SICHERHEIT: Standard ist ein ENTWURF (Draft). Er ist nur fuer Sie sichtbar, Sie pruefen ihn und klicken "Publish release". Wenn Sie das nicht mehr wollen,
 # setzen Sie PUBLISH_AUTOMATICALLY auf "true" - dann wird sofort oeffentlich veroeffentlicht.
 # Signieren (SignPath Foundation) kommt spaeter als zusaetzlicher Schritt zwischen "Build" und "Release".
-name: Release
+name: Release (Windows + Linux)
 
 on:
   push:
@@ -42,10 +42,10 @@ jobs:
     timeout-minutes: 60
     steps:
       - name: Quellcode holen
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Python 3.13
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.13"
           cache: pip
@@ -144,13 +144,13 @@ jobs:
 
       - name: Installer als Artefakt speichern
         if: steps.plan.outputs.build == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: OpenCue-Setup-${{ steps.plan.outputs.tag }}
           path: |
             dist/installer/OpenCue-Setup-v*.exe
             dist/installer/SHA256SUMS.txt
-            dist/installer/OpenCue-Linux-v*.tar.gz*
+            dist/installer/OpenCue-Linux-*.tar.gz*
           if-no-files-found: error
           retention-days: 30
 
@@ -167,7 +167,7 @@ jobs:
           $setup = (Get-ChildItem "dist/installer/OpenCue-Setup-v*.exe" | Select-Object -First 1).FullName
           $sums = (Resolve-Path "dist/installer/SHA256SUMS.txt").Path
           $hash = ((Get-Content $sums -Raw) -split "\s+")[0]
-          $linux = (Get-ChildItem "dist/installer/OpenCue-Linux-v*.tar.gz" | Select-Object -First 1).FullName
+          $linux = (Get-ChildItem "dist/installer/OpenCue-Linux-*.tar.gz" | Select-Object -First 1).FullName
           $linuxSum = "$linux.sha256"
           $linuxHash = ((Get-Content $linuxSum -Raw) -split "\s+")[0]
           $changes = (Get-Content -LiteralPath $env:CHANGELOG_SECTION -Raw -Encoding UTF8).Trim()
@@ -186,8 +186,8 @@ jobs:
             "Download ``OpenCue-Setup-$($env:TAG).exe`` and run it (Windows 10/11, 64-bit). The setup is available in English, German, French, Dutch, Italian and Spanish.",
             "",
             "### Linux (beta)",
-            "New and not yet tested on real hardware - please report what does not work. 64-bit, Python 3.12 or newer; OpenCue runs as a server and is used in a browser:",
-            "``tar xzf OpenCue-Linux-$($env:TAG).tar.gz && bash OpenCue/install.sh --service``",
+            "**Beta:** tested automatically on Ubuntu (x86 and ARM), not yet used with real lighting hardware - please report what does not work. 64-bit, Python 3.12 or newer; OpenCue runs as a server and is used in a browser:",
+            "``tar xzf OpenCue-Linux-Beta-$($env:TAG).tar.gz && bash OpenCue/install.sh --service``",
             "",
             "### Verification",
             "* **SHA-256 (Windows setup):** ``$hash``",

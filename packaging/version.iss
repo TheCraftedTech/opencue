@@ -1,8 +1,8 @@
 ; Erzeugt von packaging/make_version_info.py aus app/version.py - nicht von Hand aendern.
 #define AppName "OpenCue"
-#define AppVersion "2.6.0"
-#define AppVersionLabel "v2.6.0"
-#define AppVersionNumeric "2.6.0.0"
+#define AppVersion "2.7.0"
+#define AppVersionLabel "v2.7.0"
+#define AppVersionNumeric "2.7.0.0"
 #define AppPublisher "Samuel Zenker"
 #define AppURL "https://thecraftedtech.github.io/opencue/"
 #define AppExeName "OpenCue.exe"

@@ -1,6 +1,6 @@
 # OpenCue unter Linux: installiert auf Ubuntu (x86 und ARM) mit install.sh und prueft Start, Update (Git-Klon und Paket), das Paket selbst und die Befehle aus opencue.sh samt Autostart.
-# Ausloeser: ein Push auf main, der Programmcode aendert - oder von Hand: Actions -> "Linux" -> Run workflow. Baut und veroeffentlicht nichts.
-name: Linux
+# Ausloeser: ein Push auf main, der Programmcode aendert - oder von Hand: Actions -> "Linux test" -> Run workflow. Baut und veroeffentlicht nichts.
+name: Linux test
 
 on:
   push:
@@ -33,10 +33,10 @@ jobs:
             python: "3.13"
     steps:
       - name: Quellcode holen
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Python ${{ matrix.python }}
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
           cache: pip
@@ -71,7 +71,7 @@ jobs:
       - name: Paket bauen, entpacken, installieren und starten
         run: |
           python packaging/linux_package.py "$RUNNER_TEMP/out"
-          tar xzf "$RUNNER_TEMP"/out/OpenCue-Linux-v*.tar.gz -C "$RUNNER_TEMP"
+          tar xzf "$RUNNER_TEMP"/out/OpenCue-Linux-Beta-v*.tar.gz -C "$RUNNER_TEMP"
           cd "$RUNNER_TEMP/OpenCue"
           test -x install.sh && test -x opencue.sh
           bash install.sh

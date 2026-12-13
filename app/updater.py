@@ -13,7 +13,7 @@ Ablauf
      Beenden (keine gesperrten Dateien) und startet OpenCue am Ende wieder (OpenCue.iss, stiller Modus). Bricht der Benutzer den Dialog ab, wird disarm() aufgerufen; ein
      scharf geschaltetes Setup verfaellt ausserdem nach 15 Minuten.
 
-Linux hat kein Setup: dort holt app/linux_update.py den Release-Stand (git, oder bei einer Installation aus dem Paket den Anhang "OpenCue-Linux-v<Version>.tar.gz");
+Linux hat kein Setup: dort holt app/linux_update.py den Release-Stand (git, oder bei einer Installation aus dem Paket den Anhang "OpenCue-Linux-Beta-v<Version>.tar.gz");
 Download, Fortschritt und Vormerken laufen ueber dieses Modul.
 
 Test/Entwicklung: Umgebungsvariable OPENCUE_UPDATE_URL ersetzt die API-Adresse (z. B. lokaler Testserver oder Datei); app/updater._fetch_json und _open lassen sich in Tests austauschen.
@@ -47,7 +47,7 @@ MAX_INSTALLER_BYTES = 600 * 1024 * 1024
 NOTES_LIMIT = 12000
 _UA = {"User-Agent": f"{version.APP_NAME}/{version.APP_VERSION}", "Accept": "application/vnd.github+json"}
 _INSTALLER_NAME = re.compile(r"^OpenCue-Setup-v[0-9A-Za-z.+-]+\.exe$")
-PACKAGE_NAME = re.compile(r"^OpenCue-Linux-v[0-9A-Za-z.+-]+\.tar\.gz$")
+PACKAGE_NAME = re.compile(r"^OpenCue-Linux-(?:Beta-)?v[0-9A-Za-z.+-]+\.tar\.gz$")
 _VERSION = re.compile(r"^[vV]?(\d+)\.(\d+)\.(\d+)(?:[-+.]?([0-9A-Za-z.-]+))?$")
 
 _lock = threading.Lock()

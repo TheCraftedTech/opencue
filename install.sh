@@ -134,6 +134,7 @@ else
 fi
 echo "  Open in a browser:   $ADDRESS"
 echo "  Password, commands:  bash opencue.sh help"
+echo "Linux support is a beta. Something wrong? Open an issue with the output of: bash opencue.sh log"
 
 if grep -qs '^ENABLED=yes' /etc/ufw/ufw.conf; then
   echo "The firewall (ufw) is on. Allow OpenCue:  sudo ufw allow ${PORT:-8000}/tcp"

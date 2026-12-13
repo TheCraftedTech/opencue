@@ -1,6 +1,38 @@
 {
  "releases": [
   {
+   "version": "2.7.0",
+   "date": "2026-12-13",
+   "title": "Linux en beta",
+   "items": [
+    {
+     "icon": "screen",
+     "title": "OpenCue funciona en Linux",
+     "text": "Como servidor sin ventana, manejado en el navegador – también en equipos ARM. Beta: aún sin probar con equipos de iluminación reales."
+    },
+    {
+     "icon": "download",
+     "title": "Paquete para Linux",
+     "text": "Adjunto a la versión: descomprímelo y ejecuta bash OpenCue/install.sh --service."
+    },
+    {
+     "icon": "terminal",
+     "title": "Órdenes para el servidor",
+     "text": "bash opencue.sh vuelve a mostrar la contraseña, inicia, detiene y configura el inicio automático."
+    },
+    {
+     "icon": "info",
+     "title": "Lo que aún falta en Linux",
+     "text": "Análisis de audio, código de tiempo por sonido (LTC), control por voz y dictado."
+    },
+    {
+     "icon": "check",
+     "title": "Windows: inicio automático",
+     "text": "En los ajustes, los interruptores de inicio automático ya no cuentan por error como modificados."
+    }
+   ]
+  },
+  {
    "version": "2.6.0",
    "date": "2026-12-12",
    "title": "Una mesa DJ como mesa de luces y muchas correcciones",

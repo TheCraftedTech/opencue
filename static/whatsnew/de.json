@@ -1,6 +1,38 @@
 {
  "releases": [
   {
+   "version": "2.7.0",
+   "date": "2026-12-13",
+   "title": "Linux als Beta",
+   "items": [
+    {
+     "icon": "screen",
+     "title": "OpenCue läuft unter Linux",
+     "text": "Als Server ohne Fenster, bedient im Browser – auch auf ARM-Rechnern. Beta: noch nicht mit echter Lichttechnik erprobt."
+    },
+    {
+     "icon": "download",
+     "title": "Linux-Paket",
+     "text": "Hängt am Release: entpacken und bash OpenCue/install.sh --service ausführen."
+    },
+    {
+     "icon": "terminal",
+     "title": "Befehle für den Server",
+     "text": "bash opencue.sh zeigt das Passwort erneut an, startet, stoppt und richtet den Autostart ein."
+    },
+    {
+     "icon": "info",
+     "title": "Was unter Linux noch fehlt",
+     "text": "Audio-Analyse, Sound-Timecode (LTC), Sprachsteuerung und Diktat."
+    },
+    {
+     "icon": "check",
+     "title": "Windows: Autostart",
+     "text": "In den Einstellungen zählen die Autostart-Schalter nicht mehr fälschlich als geändert."
+    }
+   ]
+  },
+  {
    "version": "2.6.0",
    "date": "2026-12-12",
    "title": "DJ-Pult als Lichtpult, viele Fehler behoben",

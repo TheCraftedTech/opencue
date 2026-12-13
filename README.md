@@ -64,18 +64,18 @@ OpenCue shows its window with the Microsoft Edge WebView2 Runtime, which is part
 
 ## Install on Linux (beta)
 
-**Beta: new and not yet tested on real hardware.** If something does not work, please [open an issue](https://github.com/TheCraftedTech/opencue/issues) with the output of `bash opencue.sh log`.
+**Beta:** installation, start and update are tested automatically on Ubuntu 24.04 (x86 and ARM), but the Linux version has not been used with real lighting hardware yet. If something does not work, please [open an issue](https://github.com/TheCraftedTech/opencue/issues) with the output of `bash opencue.sh log`.
 
 On Linux OpenCue runs without a program window: it is a server that you operate in a web browser, on the same computer or from another device in the network. You need a 64-bit system (x86 or ARM) with Python 3.12 or newer: Ubuntu 24.04 has it, a Raspberry Pi needs the 64-bit Raspberry Pi OS based on Debian 13 or newer.
 
-**With the Linux package** (attached to the releases from the next version on):
+**With the Linux package** (`OpenCue-Linux-Beta-v….tar.gz`, attached to the [releases](https://github.com/TheCraftedTech/opencue/releases) from version 2.7.0 on):
 
 ```
-tar xzf OpenCue-Linux-v<version>.tar.gz
+tar xzf OpenCue-Linux-Beta-v<version>.tar.gz
 bash OpenCue/install.sh --service
 ```
 
-Unpack it where it should stay. **Or with git** (also works before the first package exists):
+Unpack it where it should stay. **Or with git:**
 
 ```
 sudo apt install git
